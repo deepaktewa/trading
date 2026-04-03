@@ -43,11 +43,16 @@ This guide explains how to use your Trading Dashboard and the simple "story" beh
 
 ## ⚡ Key Features to Remember
 
-### ✅ Speed Optimization (The Cache)
-The system is built to be lightning-fast. If you've already scanned a stock today, clicking "Refresh" again will simply show you the existing results without making you wait.
+### ✅ Hierarchical Refresh (Lightning Fast)
+The system uses a three-layer check to ensure maximum speed:
+1. **RAM Check**: Instant retrieval if you've already scanned in this session.
+2. **File Check**: If you've scanned this stock for *any* strategy today, the system remembers and skips the market download for all other strategies.
+3. **API Fetch**: Only downloads from the broker if the stock hasn't been touched at all today.
 
 ### 🔄 Force Scan (The Reset)
 If you think the data is wrong or you've manually changed something in your files, check the **"Force Scan"** box in the sidebar. This tells the system: *"Forget the cache, re-fetch everything from the market and re-calculate from scratch."*
 
 ### 📋 Recommendation Report
-The main table shows you the **latest signal** (BUY, SELL, or HOLD) for every stock you track, along with the price it was found at and the date it was last checked.
+The main table shows you the **latest signal** (BUY, SELL, or HOLD) for every stock you track. 
+- **Last Processed Date**: The date of the actual stock price (candle) used for the scan.
+- **Run Date**: The real-world date and time the system actually performed the scan.

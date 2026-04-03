@@ -95,15 +95,29 @@ def stockname(ticker, interval, duration, attempt=0, retries=3, delay=10, force_
     now = datetime.datetime.now()
     
     if not force_check:
-        # If verified within the last 15 minutes OR after 4 PM today, skip Angel One
+        # Step 1: Check in-memory session cache
         last_verified = VERIFIED_TICKERS_TODAY.get(cache_key)
         if last_verified and (now - last_verified).total_seconds() < 900: # 15 min
              if cache_key in STOCK_DATA_CACHE:
                   df_cached = STOCK_DATA_CACHE[cache_key]
-                  # Return from memory if it spans the requested duration
-                  # (Simplified: just return and let filter handle it)
                   cutoff = now - timedelta(days=duration)
                   return df_cached[df_cached.index >= cutoff]
+
+        # Step 2: Check persistent recommendations.csv for today's run
+        # (This helps if the session was restarted or another strategy already fetched it)
+        REC_FILE = "cached_results/recommendations.csv"
+        if os.path.exists(REC_FILE):
+             try:
+                  with csv_lock:
+                       rec_df_tmp = pd.read_csv(REC_FILE)
+                       ticker_rec = rec_df_tmp[rec_df_tmp['Ticker'] == ticker]
+                       if not ticker_rec.empty:
+                            last_proc = str(ticker_rec.iloc[0].get('Last_Processed_Date', ''))
+                            if last_proc == now.strftime('%Y-%m-%d'):
+                                 # Data on disk (cache folder) should be up to date for Today.
+                                 # We still need to load it into memory to return it.
+                                 pass # Fall through to disk read, but skip API
+             except: pass
 
     # Ensure helper_angel is logged in for historical APIs
     try:
@@ -120,149 +134,121 @@ def stockname(ticker, interval, duration, attempt=0, retries=3, delay=10, force_
     # Removing duration from filename to unify cache
     filename = os.path.join(cache_dir, f"{ticker}_{interval}.csv")
     
+    # Determine if API fetch is needed
+    api_fetch_needed = True
+    if not force_check and os.path.exists(filename):
+         # Checking file last modified or content logic?
+         # Simplest: if we are here and force_check is False, 
+         # we check if recommendations.csv said it was processed today.
+         if os.path.exists(REC_FILE):
+              try:
+                   with csv_lock:
+                        rec_df_tmp = pd.read_csv(REC_FILE)
+                        ticker_rec = rec_df_tmp[rec_df_tmp['Ticker'] == ticker]
+                        if not ticker_rec.empty:
+                             last_proc = str(ticker_rec.iloc[0].get('Last_Processed_Date', ''))
+                             if last_proc == now.strftime('%Y-%m-%d'):
+                                  api_fetch_needed = False
+              except: pass
+
+    # Unified Cache Loading Strategy
+    df = None
     full_fetch_needed = False
-    
-    if os.path.exists(filename):
-        print(f"File {filename} exists. Checking for updates...")
-        try:
-            # Read existing data
-            df = pd.read_csv(filename)
-            
-            # Ensure timestamp is datetime and set as index
-            if 'timestamp' in df.columns:
-                df['timestamp'] = pd.to_datetime(df['timestamp'])
-                df.set_index('timestamp', inplace=True)
-            elif 'date' in df.columns:
-                df['date'] = pd.to_datetime(df['date'])
-                df.set_index('date', inplace=True)
-            elif 'datetime2' in df.columns:
-                 pass # Assuming index might be set or handled below
-            
-            if not isinstance(df.index, pd.DatetimeIndex):
-                 # Fallback if index not set above
-                 if 'timestamp' in df.columns:
-                     df['timestamp'] = pd.to_datetime(df['timestamp'])
-                     df.set_index('timestamp', inplace=True)
-
-            if df.empty:
-                print("File is empty. Need full fetch.")
-                full_fetch_needed = True
-            else:
-                df.sort_index(inplace=True)
-                file_start_date = df.index[0]
-                file_end_date = df.index[-1]
+    if api_fetch_needed:
+        # Check existing data to fetch only the delta
+        if os.path.exists(filename):
+            print(f"File {filename} exists. Checking for updates...")
+            try:
+                # Read existing data
+                df = pd.read_csv(filename)
                 
-                # Normalize timezones for comparison
-                current_time = datetime.datetime.now()
-                if file_start_date.tzinfo is not None:
-                     file_start_date = file_start_date.replace(tzinfo=None)
-                if file_end_date.tzinfo is not None:
-                     file_end_date = file_end_date.replace(tzinfo=None)
-                     
-                requested_start_date = current_time - timedelta(days=duration)
-                missing_start_days = (file_start_date - requested_start_date).days
+                # Ensure timestamp is datetime and set as index
+                if 'timestamp' in df.columns:
+                    df['timestamp'] = pd.to_datetime(df['timestamp'])
+                    df.set_index('timestamp', inplace=True)
+                elif 'date' in df.columns:
+                    df['date'] = pd.to_datetime(df['date'])
+                    df.set_index('date', inplace=True)
                 
-                # Check for Start Gap
-                if missing_start_days > 5: # Only if significant gap
-                    print(f"Missing data at start ({missing_start_days} days). Fetching older data...")
-                    
-                    # Fetch ONLY the missing gap
-                    new_data = fetch_history_range(ticker, interval, requested_start_date, file_start_date)
-                    
-                    if new_data is not None and not new_data.empty:
-                        # Ensure new_data index is tz-naive before comparison
-                        if isinstance(new_data.index, pd.DatetimeIndex) and new_data.index.tz is not None:
-                             new_data.index = new_data.index.tz_localize(None)
-
-                        # Check if we actually got OLDER data
-                        if new_data.index[0] < file_start_date:
-                            print("Merging new data with existing cache...")
-                            
-                            combined_df = pd.concat([df, new_data])
-                            combined_df = combined_df[~combined_df.index.duplicated(keep='last')]
-                            combined_df.sort_index(inplace=True)
-                            combined_df.to_csv(filename)
-                            df = combined_df 
-                        else:
-                            # We fetched data but it wasn't older (overlap).
-                            print("No older data found (likely reached Listing Date).")
-                    else:
-                        print("No older data found.")
-                
-                # Check for End Gap (after potential start update)
-                file_end_date = df.index[-1] # Update end date in case it changed
-                if file_end_date.tzinfo is not None:
-                     file_end_date = file_end_date.replace(tzinfo=None)
-
-                missing_end_days = (current_time - file_end_date).days
-                
-                if missing_end_days > 0:
-                    fetch_allowed = True
-                    exclude_today = False
-                    
-                    # Rule: Only fetch/keep Today's candle if time > 4 PM (16:00)
-                    # Time is float or int? hour is int.
-                    if current_time.hour < 16:
-                        exclude_today = True
-                        if missing_end_days == 1:
-                            fetch_allowed = False
-                            print("Skipping update: Only today missing and time < 4 PM.")
-                    else:
-                        # Even if time > 16:00, user might want to ensure market closed? 
-                        # Assuming 4 PM is the cutoff as requested.
-                        pass
-                        
-                    # Legacy check for morning (optional, but 4 PM rule supersedes it effectively)
-                    # if missing_end_days == 1 and current_time.hour < 9... covered by < 16 check.
-                    
-                    if fetch_allowed:
-                        print(f"Found {missing_end_days} missing days at end. Fetching latest data...")
-                        # Fetch small chunk for missing days
-                        new_data = helper_angel.getHistorical_old(ticker, interval, missing_end_days + 1, attempt, retries, delay)
-                        print("---------New Data-------------")
-                        print(new_data)
-                        print("------------------------------")
-                        if new_data is not None and not new_data.empty:
-                             # Ensure new_data has DatetimeIndex
-                             if 'timestamp' in new_data.columns:
-                                  new_data['timestamp'] = pd.to_datetime(new_data['timestamp'])
-                                  new_data.set_index('timestamp', inplace=True)
-                             elif 'date' in new_data.columns:
-                                  new_data['date'] = pd.to_datetime(new_data['date'])
-                                  new_data.set_index('date', inplace=True)
-
-                             if isinstance(new_data.index, pd.DatetimeIndex) and new_data.index.tz is not None:
-                                 new_data.index = new_data.index.tz_localize(None)
-                            
-                             # Drop Today if excluded
-                             if exclude_today:
-                                 today_date = pd.Timestamp.now().normalize()
-                                 # Check last index
-                                 if new_data.index[-1].normalize() == today_date:
-                                     print("Dropping incomplete today's candle (< 4 PM)...")
-                                     new_data = new_data.iloc[:-1]
-                                 
-                             combined_df = pd.concat([df, new_data])
-                             combined_df = combined_df[~combined_df.index.duplicated(keep='last')]
-                             combined_df.sort_index(inplace=True)
-                             combined_df.to_csv(filename)
-                             df = combined_df
-                        else:
-                             print("No new data fetched for end gap.")
+                if df.empty:
+                    print("File is empty. Need full fetch.")
+                    full_fetch_needed = True
                 else:
-                    print("Data cache is up to date.")
+                    df.sort_index(inplace=True)
+                    file_start_date = df.index[0]
+                    file_end_date = df.index[-1]
+                    
+                    # Normalize timezones for comparison
+                    current_time = datetime.datetime.now()
+                    if file_start_date.tzinfo is not None:
+                         file_start_date = file_start_date.replace(tzinfo=None)
+                    if file_end_date.tzinfo is not None:
+                         file_end_date = file_end_date.replace(tzinfo=None)
+                         
+                    requested_start_date = current_time - timedelta(days=duration)
+                    missing_start_days = (file_start_date - requested_start_date).days
+                    
+                    # Check for Start Gap
+                    if missing_start_days > 5: # Only if significant gap
+                        print(f"Missing data at start ({missing_start_days} days). Fetching older data...")
+                        new_data = fetch_history_range(ticker, interval, requested_start_date, file_start_date)
+                        print("------------------------")
+                        print(new_data)
+                        print("------------------------")
+                        if new_data is not None and not new_data.empty:
+                            if isinstance(new_data.index, pd.DatetimeIndex) and new_data.index.tz is not None:
+                                 new_data.index = new_data.index.tz_localize(None)
+    
+                            if new_data.index[0] < file_start_date:
+                                combined_df = pd.concat([df, new_data])
+                                combined_df = combined_df[~combined_df.index.duplicated(keep='last')]
+                                combined_df.sort_index(inplace=True)
+                                combined_df.to_csv(filename)
+                                df = combined_df 
+                    
+                    # Check for End Gap
+                    file_end_date = df.index[-1]
+                    if file_end_date.tzinfo is not None:
+                         file_end_date = file_end_date.replace(tzinfo=None)
+    
+                    missing_end_days = (current_time - file_end_date).days
+                    if missing_end_days > 0:
+                        fetch_allowed = True
+                        if current_time.hour < 16 and missing_end_days == 1:
+                            fetch_allowed = False
+                        
+                        if fetch_allowed:
+                            new_data = helper_angel.getHistorical_old(ticker, interval, missing_end_days + 1, attempt, retries, delay)
+                            if new_data is not None and not new_data.empty:
+                                 # Standardize new data
+                                 if 'timestamp' in new_data.columns:
+                                      new_data['timestamp'] = pd.to_datetime(new_data['timestamp'])
+                                      new_data.set_index('timestamp', inplace=True)
+                                 
+                                 if isinstance(new_data.index, pd.DatetimeIndex) and new_data.index.tz is not None:
+                                      new_data.index = new_data.index.tz_localize(None)
 
-        except Exception as e:
-            print(f"Error reading/updating cache: {e}. Re-fetching all data.")
+                                 if current_time.hour < 16:
+                                      today_date = pd.Timestamp.now().normalize()
+                                      if new_data.index[-1].normalize() == today_date:
+                                          new_data = new_data.iloc[:-1]
+                                 
+                                 if not new_data.empty:
+                                     combined_df = pd.concat([df, new_data])
+                                     combined_df = combined_df[~combined_df.index.duplicated(keep='last')]
+                                     combined_df.sort_index(inplace=True)
+                                     combined_df.to_csv(filename)
+                                     df = combined_df
+            except Exception as e:
+                print(f"Error reading/updating cache: {e}. Re-fetching all data.")
+                full_fetch_needed = True
+        else:
             full_fetch_needed = True
-    else:
-        full_fetch_needed = True
 
     if full_fetch_needed:
         print(f"Fetching full data for {duration} days (fresh)...")
         df = helper_angel.getHistorical_old(ticker, interval, duration, attempt, retries, delay)
         if df is not None and not df.empty:
-            # helper_angel returns data with RangeIndex usually, need to set index if possible
             if 'timestamp' in df.columns:
                  df['timestamp'] = pd.to_datetime(df['timestamp'])
                  df.set_index('timestamp', inplace=True)
@@ -273,40 +259,50 @@ def stockname(ticker, interval, duration, attempt=0, retries=3, delay=10, force_
             if isinstance(df.index, pd.DatetimeIndex) and df.index.tz is not None:
                 df.index = df.index.tz_localize(None)
             
-            # Rule: Only keep Today's candle if time > 4 PM (16:00)
             if datetime.datetime.now().hour < 16:
                 today_date = pd.Timestamp.now().normalize()
                 if not df.empty and df.index[-1].normalize() == today_date:
-                    print("Dropping incomplete today's candle (Fresh Fetch < 4 PM)...")
                     df = df.iloc[:-1]
-
             df.to_csv(filename)
+        else:
+            print(f"Warning: Full fetch for {ticker} returned None. Checking for local cache fallback.")
+            if os.path.exists(filename) and df is None:
+                 df = pd.read_csv(filename)
+                 # ... parsing below ...
+
+    # Final read to ensure df is loaded if we skipped everything but had file
+    if not api_fetch_needed and df is None:
+         if os.path.exists(filename):
+              df = pd.read_csv(filename)
+              if 'timestamp' in df.columns:
+                   df['timestamp'] = pd.to_datetime(df['timestamp'])
+                   df.set_index('timestamp', inplace=True)
+              elif 'date' in df.columns:
+                   df['date'] = pd.to_datetime(df['date'])
+                   df.set_index('date', inplace=True)
 
     # Return filtered data
     if df is not None and not df.empty:
+        # Standardize for return
+        if not isinstance(df.index, pd.DatetimeIndex):
+             if 'timestamp' in df.columns:
+                  df['timestamp'] = pd.to_datetime(df['timestamp'])
+                  df.set_index('timestamp', inplace=True)
+             elif 'date' in df.columns:
+                  df['date'] = pd.to_datetime(df['date'])
+                  df.set_index('date', inplace=True)
+
+        if isinstance(df.index, pd.DatetimeIndex) and df.index.tz is not None:
+             df.index = df.index.tz_localize(None)
+
         # Update Session Caches
         VERIFIED_TICKERS_TODAY[cache_key] = now
         STOCK_DATA_CACHE[cache_key] = df
         
         df_filtered = df.copy()
-        
-        # Ensure index is OK (should be from above, but double check)
-        if not isinstance(df_filtered.index, pd.DatetimeIndex):
-             pass # Should be handled
-
-        if df_filtered.index.tz is not None:
-            df_filtered.index = df_filtered.index.tz_localize(None)
-            
         cutoff_date = datetime.datetime.now() - datetime.timedelta(days=duration)
         result_df = df_filtered[df_filtered.index >= cutoff_date]
         return result_df
-    else:
-        return df
-
-
-
-
-
     return success_df
 
     return success_df, current_status
@@ -610,29 +606,34 @@ def Fantastic_Indicator(ticker, verbose=True, force_refresh=False):
              final_history.to_csv(HIST_FILE, index=False)
 
     # Update recommendations.csv
+    now_ts = pd.Timestamp.now()
+    today_str = now_ts.strftime('%Y-%m-%d')
+    
     rec_entry = {
         'Ticker': ticker,
-        'Fantastic_Last_Processed_Date': current_status['date'],
+        'Last_Processed_Date': today_str,
+        'Fantastic_Last_Processed_Date': current_status['date'].strftime('%Y-%m-%d'),
         'Fantastic_Signal': 'BUY' if is_buy_signal else 'HOLD',
         'Fantastic_Buy_Price': round(current_status['close'], 2) if is_buy_signal else None,
         'Fantastic_Sell_Price': None,
         'Pct_From_52W_High': round(current_status['pct_from_52wk_high'], 2),
-        'Fantastic_Run_Date': pd.Timestamp.now().date()
+        'Fantastic_Run_Date': today_str
     }
     
-    rec_df = pd.DataFrame()
-    if os.path.exists(REC_FILE):
-        rec_df = pd.read_csv(REC_FILE)
-        
-    # Update or Append
-    if not rec_df.empty and (rec_df['Ticker'] == ticker).any():
-        idx = rec_df[rec_df['Ticker'] == ticker].index
-        for key, val in rec_entry.items():
-            rec_df.at[idx[0], key] = val
-    else:
-        rec_df = pd.concat([rec_df, pd.DataFrame([rec_entry])], ignore_index=True)
-        
-    rec_df.to_csv(REC_FILE, index=False)
+    with csv_lock:
+        rec_df = pd.DataFrame()
+        if os.path.exists(REC_FILE):
+            rec_df = pd.read_csv(REC_FILE, dtype=str)  # Read all as str to avoid float64 dtype issues
+            
+        # Update or Append
+        if not rec_df.empty and (rec_df['Ticker'] == ticker).any():
+            idx = rec_df[rec_df['Ticker'] == ticker].index
+            for key, val in rec_entry.items():
+                rec_df.at[idx[0], key] = str(val) if val is not None else ''
+        else:
+            rec_df = pd.concat([rec_df, pd.DataFrame([rec_entry]).astype(str)], ignore_index=True)
+            
+        rec_df.to_csv(REC_FILE, index=False)
 
     if verbose:
         print("\n" + "="*30)
@@ -1107,33 +1108,30 @@ def Envelope_Strategy(ticker, verbose=True, save_to_file=True, force_refresh=Fal
     # Load Master Recommendations
     with csv_lock:
         if os.path.exists(REC_FILE):
-            master_rec = pd.read_csv(REC_FILE)
+            master_rec = pd.read_csv(REC_FILE, dtype=str)  # Read all as str to prevent dtype mismatch
         else:
             master_rec = pd.DataFrame()
             
-        last_date = df_sim.index[-1]
+        last_date = df_sim.index[-1].strftime('%Y-%m-%d')
+        today_str = pd.Timestamp.now().strftime('%Y-%m-%d')
         
         # Update/Add Columns
-        # Create temp entry
         rec_entry = {
             'Ticker': ticker,
+            'Last_Processed_Date': today_str,
             'Envelope_Signal': latest_signal,
             'Envelope_Last_Processed_Date': last_date,
-            'Envelope_Buy_Price': latest_price_buy,
-            'Envelope_Sell_Price': latest_price_sell,
-            'Pct_From_52W_High': round(df.iloc[-1]['pct_from_52wk_high'], 2),
-            'Envelope_Run_Date': pd.Timestamp.now().date()
+            'Envelope_Buy_Price': str(latest_price_buy) if latest_price_buy is not None else '',
+            'Envelope_Sell_Price': str(latest_price_sell) if latest_price_sell is not None else '',
+            'Pct_From_52W_High': str(round(df.iloc[-1]['pct_from_52wk_high'], 2)),
+            'Envelope_Run_Date': today_str
         }
         
         if not master_rec.empty and 'Ticker' in master_rec.columns:
             if ticker in master_rec['Ticker'].values:
                 idx = master_rec[master_rec['Ticker'] == ticker].index[0]
-                master_rec.at[idx, 'Envelope_Signal'] = latest_signal
-                master_rec.at[idx, 'Envelope_Last_Processed_Date'] = last_date
-                master_rec.at[idx, 'Envelope_Buy_Price'] = latest_price_buy
-                master_rec.at[idx, 'Envelope_Sell_Price'] = latest_price_sell
-                master_rec.at[idx, 'Pct_From_52W_High'] = round(df.iloc[-1]['pct_from_52wk_high'], 2)
-                master_rec.at[idx, 'Envelope_Run_Date'] = pd.Timestamp.now().date()
+                for key, val in rec_entry.items():
+                    master_rec.at[idx, key] = str(val) if val is not None else ''
             else:
                  # Add new row (careful to preserve other cols)
                  rec_df = pd.DataFrame([rec_entry])
@@ -1400,6 +1398,13 @@ def HighLow_Strategy(ticker, verbose=True, force_refresh=False):
     last_row = df_sim.iloc[-1]
     last_date = df_sim.index[-1] # Explicitly define last_date
     
+    # --- 6. Update Recommendations ---
+    
+    # Calculate Signal Independent of Trade State (Last Candle)
+    last_row = df_sim.iloc[-1]
+    last_date = df_sim.index[-1].strftime('%Y-%m-%d')
+    today_str = pd.Timestamp.now().strftime('%Y-%m-%d')
+    
     latest_signal = "HOLD"
     latest_price_buy = None
     latest_price_sell = None
@@ -1413,53 +1418,38 @@ def HighLow_Strategy(ticker, verbose=True, force_refresh=False):
         latest_price_sell = last_row['sell_target']
     
     # Update/Insert row for this ticker
-    # We must read afresh to handle parallel writes (with lock ideally)
-    rec_df = pd.DataFrame()
-    if os.path.exists(REC_FILE):
-        rec_df = pd.read_csv(REC_FILE)
-    
-    # Standard Columns
-    # Ticker, Date, HighLow_Signal, Current Price...
-    # We just update "HighLow_Signal" column, preserving others? 
-    # Or creating a new row? 'recommendations.csv' usually has one row per ticker?
-    
-    today_str = pd.Timestamp.now().strftime('%Y-%m-%d')
-    last_price = df['close'].iloc[-1]
-    
-    # Prepare Row Data
-    # Merge into separate columns
-    
-    if rec_df.empty:
-        rec_df = pd.DataFrame(columns=['Ticker'])
+    with csv_lock:
+        rec_df = pd.DataFrame()
+        if os.path.exists(REC_FILE):
+             rec_df = pd.read_csv(REC_FILE, dtype=str)  # Read all as str to avoid float64 dtype issues
         
-    if 'Ticker' not in rec_df.columns:
-        rec_df['Ticker'] = "" 
+        if rec_df.empty:
+             rec_df = pd.DataFrame(columns=['Ticker'])
+             
+        if 'Ticker' not in rec_df.columns:
+             rec_df['Ticker'] = "" 
+             
+        idx = rec_df[rec_df['Ticker'] == ticker].index
         
-    # Find Index
-    idx = rec_df[rec_df['Ticker'] == ticker].index
-    
-    if not idx.empty:
-        rec_df.loc[idx, 'HighLow_Signal'] = latest_signal
-        rec_df.loc[idx, 'HighLow_Last_Processed_Date'] = last_date
-        rec_df.loc[idx, 'HighLow_Buy_Price'] = latest_price_buy
-        rec_df.loc[idx, 'HighLow_Sell_Price'] = latest_price_sell
-        rec_df.loc[idx, 'Pct_From_52W_High'] = round(df.iloc[-1]['pct_from_52wk_high'], 2)
-        rec_df.loc[idx, 'HighLow_Run_Date'] = today_str
-    else:
         new_rec = {
             'Ticker': ticker,
+            'Last_Processed_Date': today_str,
             'HighLow_Signal': latest_signal,
             'HighLow_Last_Processed_Date': last_date,
-            'HighLow_Buy_Price': latest_price_buy,
-            'HighLow_Sell_Price': latest_price_sell,
-            'Pct_From_52W_High': round(df.iloc[-1]['pct_from_52wk_high'], 2),
+            'HighLow_Buy_Price': str(latest_price_buy) if latest_price_buy is not None else '',
+            'HighLow_Sell_Price': str(latest_price_sell) if latest_price_sell is not None else '',
+            'Pct_From_52W_High': str(round(df.iloc[-1]['pct_from_52wk_high'], 2)),
             'HighLow_Run_Date': today_str
         }
-        new_rec_df = pd.DataFrame([new_rec])
-        # Drop empty columns to avoid FutureWarning
-        rec_df = pd.concat([rec_df, new_rec_df.dropna(axis=1, how='all')], ignore_index=True)
         
-    rec_df.to_csv(REC_FILE, index=False)
+        if not idx.empty:
+            for key, val in new_rec.items():
+                rec_df.at[idx[0], key] = str(val) if val is not None else ''
+        else:
+            new_rec_df = pd.DataFrame([new_rec])
+            rec_df = pd.concat([rec_df, new_rec_df], ignore_index=True)
+            
+        rec_df.to_csv(REC_FILE, index=False)
     
     if verbose:
         print(f"52WkHL for {ticker}: {latest_signal}")
@@ -1594,11 +1584,12 @@ def run_parallel_envelope(tickers, workers=10, progress_callback=None):
         for res in results:
             updates.append({
                 'Ticker': res['ticker'],
+                'Last_Processed_Date': pd.Timestamp.now().strftime('%Y-%m-%d'),
                 'Envelope_Signal': res['latest_signal'],
                 'Envelope_Last_Processed_Date': res['last_date'],
                 'Envelope_Buy_Price': res.get('latest_price_buy'),
                 'Envelope_Sell_Price': res.get('latest_price_sell'),
-                'Envelope_Run_Date': pd.Timestamp.now().date()
+                'Envelope_Run_Date': pd.Timestamp.now().strftime('%Y-%m-%d')
             })
             
         updates_df = pd.DataFrame(updates)

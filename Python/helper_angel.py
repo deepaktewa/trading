@@ -515,7 +515,7 @@ def getHistorical_old(ticker, interval, duration,attempt=0 ,retries=3, delay=10)
     print(f"DEBUG hist_obj type: {type(hist_obj)}")
     print(f"DEBUG hist_obj is None: {hist_obj is None}")
     try:
-        print(f"DEBUG hist_obj token: {hist_obj._access_token[:20] if hist_obj._access_token else 'NO TOKEN'}")
+        print(f"DEBUG hist_obj token: {hist_obj.access_token[:20] if hist_obj.access_token else 'NO TOKEN'}")
     except Exception as e:
         print(f"DEBUG token check failed: {e}")
 
@@ -595,7 +595,7 @@ def getHistorical_old(ticker, interval, duration,attempt=0 ,retries=3, delay=10)
             if attempt < retries:
                 print(f"Retrying in {delay} seconds...")
                 time.sleep(delay)
-                getHistorical_old(ticker, interval, duration,attempt, retries, 10)
+                return getHistorical_old(ticker, interval, duration, attempt, retries, 10)
             print("Failed to get candle data after multiple retries for : ", ticker)
     ##raise Exception("Failed to get candle data after multiple retries")
 

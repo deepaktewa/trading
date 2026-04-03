@@ -605,7 +605,7 @@ with col1:
                      fantastic_buy_df = pd.DataFrame() # Filtered everything out or empty selection
     
     draw_strategy_card("Fantastic Strategy", fantastic_buy_df, hist_data, "fantastic", 
-                       columns=['Ticker', 'Pct_From_52W_High', 'Fantastic_Signal', 'Fantastic_Buy_Price', 'Fantastic_Last_Processed_Date'],
+                       columns=['Ticker', 'Pct_From_52W_High', 'Fantastic_Signal', 'Fantastic_Buy_Price', 'Fantastic_Last_Processed_Date', 'Fantastic_Run_Date'],
                        help_text="Oversold bounce strategy using MAs, Stochastics, and 52-week high distance.")
 
 with col2:
@@ -628,7 +628,7 @@ with col2:
                      hl_buy_df = pd.DataFrame()
     
     draw_strategy_card("52 Week High Low", hl_buy_df, hl_hist_data, "hl_strategy",
-                       columns=['Ticker', 'Pct_From_52W_High', 'HighLow_Signal', 'HighLow_Buy_Price', 'HighLow_Sell_Price', 'HighLow_Last_Processed_Date'],
+                       columns=['Ticker', 'Pct_From_52W_High', 'HighLow_Signal', 'HighLow_Buy_Price', 'HighLow_Sell_Price', 'HighLow_Last_Processed_Date', 'HighLow_Run_Date'],
                        help_text="Long-term mean reversion buying 18-month lows and selling 18-month highs.")
 
 with col3:
@@ -650,7 +650,7 @@ with col3:
                      env_buy_df = pd.DataFrame()
     
     draw_strategy_card("Envelope Strategy", env_buy_df, env_hist_data, "env_strategy",
-                       columns=['Ticker', 'Pct_From_52W_High', 'Envelope_Signal', 'Envelope_Buy_Price', 'Envelope_Sell_Price', 'Envelope_Last_Processed_Date'],
+                       columns=['Ticker', 'Pct_From_52W_High', 'Envelope_Signal', 'Envelope_Buy_Price', 'Envelope_Sell_Price', 'Envelope_Last_Processed_Date', 'Envelope_Run_Date'],
                        help_text="Mean reversion strategy using a 13% envelope around the 200-day SMA.")
 
 # --- Stock History Explorer (Legacy/Global) ---
