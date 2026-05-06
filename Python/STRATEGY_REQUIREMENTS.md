@@ -46,9 +46,7 @@ This document outlines the specific technical requirements and logic for the thr
 
 ---
 
-## Data Fetching & Persistent Coordination
-- **Hierarchical Caching**: The system uses a **Memory → CSV → API** check sequence to minimize redundant data fetching.
-- **Coordination Column**: `Last_Processed_Date` in `recommendations.csv` acts as a shared indicator that the stock's data is fresh for the current day.
-- **Strategy Independence**: Each strategy maintains its own dedicated columns (`{Strategy}_Signal`, `{Strategy}_Run_Date`, etc.) to ensure a single scan updates all relevant metrics reliably.
-- **Concurrency Safety**: A global `csv_lock` ensures that sequential strategy refreshes do not collide when writing to the master file.
-- **Market Cutoff**: Today's candle is only added to the permanent cache **after 16:00 (4:00 PM)** market close.
+## Data Fetching & Refresh Rules
+- **Market Hours**: Data is fetched once daily.
+- **Cache**: Local CSV files store historical data to minimize API calls.
+- **Cutoff**: Today's candle is only considered final and added to cache **after 4:00 PM (16:00)** market close.

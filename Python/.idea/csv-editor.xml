@@ -31,6 +31,13 @@
             </Attribute>
           </value>
         </entry>
+        <entry key="/cached_results/recommendations.csv">
+          <value>
+            <Attribute>
+              <option name="separator" value="," />
+            </Attribute>
+          </value>
+        </entry>
         <entry key="/identify_HN_to_remove.csv">
           <value>
             <Attribute>
