@@ -19,7 +19,9 @@ def generate_markdown_table(df, columns):
     # Abbreviation mapping for headers to save space
     header_map = {
         'Ticker': 'Stk',
+        'CS': 'CS',
         'Pct_From_52W_High': '52WH%',
+        'Pct_From_2Y_High': '2YH%',
         'Super_Pct_from_52W_High': '52WH%',
         'BB_Pct_from_52W_High': '52WH%',
         'SMA_Pct_from_52W_High': '52WH%',
@@ -44,7 +46,45 @@ def generate_markdown_table(df, columns):
         'BB_Buy_Date': 'Date',
         'SMA_Buy_Date': 'Date',
         'HL_Low_Found_Date': 'Date',
-        'Buy Date': 'Date'
+        'Buy Date': 'Date',
+        # SnR Major
+        'SnR_Maj_Signal': 'Sig',
+        'SnR_Maj_Support': 'Sup',
+        'SnR_Maj_Resistance': 'Res',
+        'SnR_Maj_Pct_From_Support': 'Sup%',
+        'SnR_Maj_Pct_From_Resistance': 'Res%',
+        'SnR_Maj_Channel_Gain_Pct': 'Ch%',
+        'SnR_Maj_Score': 'Score',
+        'SnR_Maj_CMP': 'CMP',
+        'SnR_Maj_Run_Date': 'Date',
+        # SnR Swing
+        'SnR_Swg_Signal': 'Sig',
+        'SnR_Swg_Support': 'Sup',
+        'SnR_Swg_Resistance': 'Res',
+        'SnR_Swg_Pct_From_Support': 'Sup%',
+        'SnR_Swg_Pct_From_Resistance': 'Res%',
+        'SnR_Swg_Channel_Gain_Pct': 'Ch%',
+        'SnR_Swg_Score': 'Score',
+        'SnR_Swg_CMP': 'CMP',
+        'SnR_Swg_Run_Date': 'Date',
+        # SnR Short
+        'SnR_Sht_Signal': 'Sig',
+        'SnR_Sht_Support': 'Sup',
+        'SnR_Sht_Resistance': 'Res',
+        'SnR_Sht_Pct_From_Support': 'Sup%',
+        'SnR_Sht_Pct_From_Resistance': 'Res%',
+        'SnR_Sht_Channel_Gain_Pct': 'Ch%',
+        'SnR_Sht_Score': 'Score',
+        'SnR_Sht_CMP': 'CMP',
+        'SnR_Sht_Run_Date': 'Date',
+        # 67 Ka Funda
+        'S67_Signal': 'Sig',
+        'S67_Entry_Price': 'Entry',
+        'S67_Target_Price': 'Tgt',
+        'S67_Pct_Down_At_Entry': 'Dn%',
+        'S67_Pct_From_Entry_CMP': 'CMP%',
+        'S67_Entry_Date': 'Date',
+        'S67_Curr_Pct_From_3Yr_High': '3YH%',
     }
 
     display_df = df[columns].copy()

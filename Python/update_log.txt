@@ -1,0 +1,13 @@
+[E 260513 16:35:47 smartConnect:78] Exception while retriving IP Address,using local host IP address: [Errno 8] nodename nor servname provided, or not known
+[I 260513 16:35:58 smartConnect:124] in pool
+Filtered by Net Profit >= 180. Stocks remaining: 701
+Waiting 4.4s to avoid TOTP boundary...
+Attempt 1: Using TOTP 965570, cycle position: 3.0s
+DEBUG raw jwt_token: 'Bearer eyJhbGciOiJIUzUxMiJ9.ey'
+DEBUG access_token after set: 'eyJhbGciOiJIUzUxMiJ9.eyJ1c2Vyb'
+DEBUG requestHeaders: {'Content-type': 'application/json', 'X-ClientLocalIP': '127.0.0.1', 'X-ClientPublicIP': '106.193.147.98', 'X-MACAddress': '76:5e:08:1a:82:e0', 'Accept': 'application/json', 'X-PrivateKey': 'OxFxaJaa', 'X-UserType': 'USER', 'X-SourceID': 'WEB'}
+DEBUG token set: eyJhbGciOiJIUzUxMiJ9.eyJ1c2Vyb
+DEBUG after login - hist_obj id: 4957530896
+DEBUG token set: eyJhbGciOiJIUzUxMiJ9
+✓ Login Successful on attempt 1
+Starting FULL Mode update for 693 tickers...

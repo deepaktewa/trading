@@ -21,6 +21,10 @@ RSI20_HIST_FILE = os.path.join(CACHE_DIR, "rsi_20_history.csv")
 BB_HIST_FILE = os.path.join(CACHE_DIR, "bb_strategy_history.csv")
 KV_HIST_FILE = os.path.join(CACHE_DIR, "knoxville_history.csv")
 SMA_HIST_FILE = os.path.join(CACHE_DIR, "sma_strategy_history.csv")
+SATTAR_67_HIST_FILE  = os.path.join(CACHE_DIR, "sattar_67_history.csv")
+SNR_MAJOR_HIST_FILE  = os.path.join(CACHE_DIR, "snr_major_history.csv")
+SNR_SWING_HIST_FILE  = os.path.join(CACHE_DIR, "snr_swing_history.csv")
+SNR_SHORT_HIST_FILE  = os.path.join(CACHE_DIR, "snr_short_history.csv")
 
 # --- Stock Groups ---
 SUPER_45 = [
@@ -40,30 +44,101 @@ GOOD_45 = [
     "3MINDIA", "UJJIVANSFB", "TVSMOTOR", "HEROMOTOCO", "RADICO", "EICHERMOT", "POLYCAB", "MCX"
 ]
 
+@st.cache_data(ttl=1800)
+def load_master_data():
+    return tr.get_all_scrips_data("Sheet3.1 5Apr")
+
+def load_local_data():
+    rec_df = pd.DataFrame()
+    hist_df = pd.DataFrame()
+    hl_hist_df = pd.DataFrame()
+    env_hist_df = pd.DataFrame()
+    super_hist_df = pd.DataFrame()
+    rsi20_hist_df = pd.DataFrame()
+    bb_hist_df = pd.DataFrame()
+    kv_hist_df = pd.DataFrame()
+    sma_hist_df = pd.DataFrame()
+    sattar_67_hist_df = pd.DataFrame()
+    snr_major_hist_df = pd.DataFrame()
+    snr_swing_hist_df = pd.DataFrame()
+    snr_short_hist_df = pd.DataFrame()
+    
+    if os.path.exists(REC_FILE):
+        try: rec_df = pd.read_csv(REC_FILE)
+        except: pass
+    if os.path.exists(HIST_FILE):
+        try: hist_df = pd.read_csv(HIST_FILE)
+        except: pass
+    if os.path.exists(ENV_HIST_FILE):
+        try: env_hist_df = pd.read_csv(ENV_HIST_FILE)
+        except: pass
+    if os.path.exists(HL_HIST_FILE):
+        try: hl_hist_df = pd.read_csv(HL_HIST_FILE)
+        except: pass
+    if os.path.exists(SUPER_HIST_FILE):
+        try: super_hist_df = pd.read_csv(SUPER_HIST_FILE)
+        except: pass
+    if os.path.exists(RSI20_HIST_FILE):
+        try: rsi20_hist_df = pd.read_csv(RSI20_HIST_FILE)
+        except: pass
+    if os.path.exists(BB_HIST_FILE):
+        try: bb_hist_df = pd.read_csv(BB_HIST_FILE)
+        except: pass
+    if os.path.exists(KV_HIST_FILE):
+        try: kv_hist_df = pd.read_csv(KV_HIST_FILE)
+        except: pass
+    if os.path.exists(SMA_HIST_FILE):
+        try: sma_hist_df = pd.read_csv(SMA_HIST_FILE)
+        except: pass
+    if os.path.exists(SATTAR_67_HIST_FILE):
+        try: sattar_67_hist_df = pd.read_csv(SATTAR_67_HIST_FILE)
+        except: pass
+    if os.path.exists(SNR_MAJOR_HIST_FILE):
+        try: snr_major_hist_df = pd.read_csv(SNR_MAJOR_HIST_FILE)
+        except: pass
+    if os.path.exists(SNR_SWING_HIST_FILE):
+        try: snr_swing_hist_df = pd.read_csv(SNR_SWING_HIST_FILE)
+        except: pass
+    if os.path.exists(SNR_SHORT_HIST_FILE):
+        try: snr_short_hist_df = pd.read_csv(SNR_SHORT_HIST_FILE)
+        except: pass
+    return rec_df, hist_df, hl_hist_df, env_hist_df, super_hist_df, rsi20_hist_df, bb_hist_df, kv_hist_df, sma_hist_df, sattar_67_hist_df, snr_major_hist_df, snr_swing_hist_df, snr_short_hist_df
+
+# Load data at startup
+master_df = load_master_data()
+rec_data, hist_data, hl_hist_data, env_hist_data, super_hist_data, rsi20_hist_data, bb_hist_data, kv_hist_data, sma_hist_data, sattar_67_hist_data, snr_major_hist_data, snr_swing_hist_data, snr_short_hist_data = load_local_data()
+
+# --- Prepare valid_tickers list (MUST be done early so strategy cards can use it) ---
+valid_tickers = []
+if not master_df.empty:
+    if 'scrip' in master_df.columns:
+        # Normalize: ensure string and stripped
+        master_df['scrip_clean'] = master_df['scrip'].astype(str).str.strip()
+        valid_tickers = master_df['scrip_clean'].tolist()
+    elif 'scrip_clean' not in master_df.columns:
+        master_df['scrip_clean'] = ""
+
+# Add NSE indices to valid_tickers so they appear in UI
+try:
+    indices = tr.get_nse_indices()
+    indices_clean = [idx.replace('NSE:', '').replace('-EQ', '').strip() for idx in indices]
+    valid_tickers.extend(indices_clean)
+    print(f"✅ Loaded {len(indices_clean)} NSE indices into valid_tickers. Total: {len(valid_tickers)}")
+except Exception as e:
+    print(f"⚠️ Error loading indices for UI: {e}")
+
 # --- Sidebar ---
 st.sidebar.header("Controls")
 force_scan = st.sidebar.checkbox("Force Scan (Full Update)", value=False, help="If checked, skips daily optimization and re-calculates signals from the earliest cached data for each stock.")
 
+if st.sidebar.button("🔄 Reload Sheet Data", help="Clears cache and re-fetches stock data from Google Sheets"):
+    st.cache_data.clear()
+    st.rerun()
+
 st.sidebar.divider()
-st.sidebar.header("Global Date Filter")
-
-# Manage Date State
-if 'start_date' not in st.session_state:
-    st.session_state.start_date = (pd.Timestamp.now() - pd.DateOffset(months=3)).date()
-if 'end_date' not in st.session_state:
-    st.session_state.end_date = pd.Timestamp.now().date()
-
-# Quick Action Buttons
-col1, col2 = st.sidebar.columns(2)
-if col1.button("Reset (3M)", use_container_width=True):
-    st.session_state.start_date = (pd.Timestamp.now() - pd.DateOffset(months=3)).date()
-    st.session_state.end_date = pd.Timestamp.now().date()
-    st.rerun()
-
-if col2.button("Select All", use_container_width=True):
-    st.session_state.start_date = pd.to_datetime("2024-01-01").date()
-    st.session_state.end_date = pd.Timestamp.now().date() + pd.Timedelta(days=1)
-    st.rerun()
+st.sidebar.header("📢 Telegram Config")
+tg_token = st.sidebar.text_input("Bot Token", value="8735740691:AAG0eIxxj9PHIPr5a80D0lz7rMvgDuNLR1Q", type="password")
+tg_chat_id = st.sidebar.text_input("Chat ID", value="5237321801", help="Enter your Telegram Chat ID (get it from @userinfobot)")
 
 # --- Signal Options Extraction ---
 all_signal_types = []
@@ -85,16 +160,6 @@ if not all_signal_types:
     all_signal_types = ["BUY", "SELL", "Low Line Buy", "Mid Line Buy"]
 
 selected_signals = st.sidebar.multiselect("Filter by Signal Type", all_signal_types, help="Filters all tables to show only stocks that have at least one of these signals across any strategy.")
-
-selected_dates = st.sidebar.date_input(
-    "Filter by Buy Date Range",
-    value=(st.session_state.start_date, st.session_state.end_date),
-    help="Filters all strategy tables based on their respective Buy Date columns."
-)
-
-if isinstance(selected_dates, tuple) and len(selected_dates) == 2:
-    st.session_state.start_date, st.session_state.end_date = selected_dates
-
 
 
 def filter_by_buy_date(df, date_col, range_tuple):
@@ -162,7 +227,11 @@ def get_telegram_recommendation_tickers(target_cap, rec_data, master_df):
         {"name": "Envelope Strategy", "key": "env_strategy", "signal_col": "Envelope_Signal", "pct_52w": "Pct_From_52W_High", "pct_cmp": "Pct_Buy_From_CMP", "date_col": "Envelope_Buy_Date"},
         {"name": "Super Strategy", "key": "super_strategy", "signal_col": "Super_Signal", "pct_52w": "Super_Pct_from_52W_High", "pct_cmp": "pct_buy_from_CMP", "date_col": "Super_Buy_Date"},
         {"name": "Bollinger Band", "key": "bb_strategy", "signal_col": "BB_Signal", "pct_52w": "BB_Pct_from_52W_High", "pct_cmp": "BB_Pct_Buy_From_CMP", "date_col": "BB_Buy_Date"},
-        {"name": "SMA Strategy", "key": "sma_strategy", "signal_col": "SMA_Signal", "pct_52w": "SMA_Pct_from_52W_High", "pct_cmp": "SMA_Pct_Buy_From_CMP", "date_col": "SMA_Buy_Date"}
+        {"name": "SMA Strategy", "key": "sma_strategy", "signal_col": "SMA_Signal", "pct_52w": "SMA_Pct_from_52W_High", "pct_cmp": "SMA_Pct_Buy_From_CMP", "date_col": "SMA_Buy_Date"},
+        {"name": "67 Ka Funda", "key": "sattar_67_strategy", "signal_col": "S67_Signal", "pct_52w": "S67_Curr_Pct_From_3Yr_High", "pct_cmp": "S67_Pct_From_Entry_CMP", "date_col": "S67_Entry_Date"},
+        {"name": "SnR Major",  "key": "snr_major_strategy", "signal_col": "SnR_Maj_Signal", "pct_52w": "SnR_Maj_Pct_From_Resistance", "pct_cmp": "SnR_Maj_Pct_From_Support", "date_col": "SnR_Maj_Run_Date"},
+        {"name": "SnR Swing",  "key": "snr_swing_strategy", "signal_col": "SnR_Swg_Signal", "pct_52w": "SnR_Swg_Pct_From_Resistance", "pct_cmp": "SnR_Swg_Pct_From_Support", "date_col": "SnR_Swg_Run_Date"},
+        {"name": "SnR Short",  "key": "snr_short_strategy", "signal_col": "SnR_Sht_Signal", "pct_52w": "SnR_Sht_Pct_From_Resistance", "pct_cmp": "SnR_Sht_Pct_From_Support", "date_col": "SnR_Sht_Run_Date"},
     ]
 
     rec_with_meta = rec_data.copy()
@@ -224,6 +293,51 @@ def get_telegram_recommendation_tickers(target_cap, rec_data, master_df):
 
     return list(passed_tickers)
 
+def expand_snr_all_signals(df, prefix):
+    """Explode SnR *_All_Signals string into one row per channel.
+    Sets CS = that channel's score so the CS column shows scores like 41.
+    Format per token: SIGNAL:Support→Resistance(sc:Score)
+    """
+    all_sig_col = f'{prefix}_All_Signals'
+    if df.empty or all_sig_col not in df.columns:
+        return df
+
+    rows = []
+    for _, orig_row in df.iterrows():
+        signals_str = str(orig_row.get(all_sig_col, ''))
+        parts = [p.strip() for p in signals_str.split('|') if p.strip() and signals_str not in ('nan', 'None', '')]
+        if not parts:
+            rows.append(orig_row.to_dict())
+            continue
+
+        cmp_val = 0.0
+        try: cmp_val = float(orig_row.get(f'{prefix}_CMP', 0) or 0)
+        except: pass
+
+        for part in parts:
+            try:
+                sig_type, rest   = part.split(':', 1)
+                sup_res_part, sc = rest.split('(sc:', 1)
+                score = int(sc.rstrip(')'))
+                sup   = float(sup_res_part.split('→')[0])
+                res   = float(sup_res_part.split('→')[1])
+
+                new_row = orig_row.to_dict()
+                new_row[f'{prefix}_Signal']           = sig_type.strip()
+                new_row[f'{prefix}_Support']          = sup
+                new_row[f'{prefix}_Resistance']       = res
+                new_row[f'{prefix}_Score']            = score
+                new_row[f'{prefix}_Channel_Gain_Pct'] = round((res / sup - 1) * 100, 2) if sup > 0 else None
+                new_row['CS'] = score
+                if cmp_val > 0:
+                    new_row[f'{prefix}_Pct_From_Support']    = round((cmp_val / sup - 1) * 100, 2)
+                    new_row[f'{prefix}_Pct_From_Resistance'] = round((cmp_val / res - 1) * 100, 2)
+                rows.append(new_row)
+            except Exception:
+                continue
+
+    return pd.DataFrame(rows).reset_index(drop=True) if rows else df
+
 def run_telegram_reports(token, chat_id, rec_data, master_df):
     if not token or not chat_id:
         st.error("Please provide both Telegram Token and Chat ID.")
@@ -241,7 +355,11 @@ def run_telegram_reports(token, chat_id, rec_data, master_df):
         {"name": "Envelope Strategy", "key": "env_strategy", "signal_col": "Envelope_Signal", "pct_52w": "Pct_From_52W_High", "pct_cmp": "Pct_Buy_From_CMP", "date_col": "Envelope_Buy_Date", "cols": ['Ticker', 'CS', 'Pct_From_52W_High', 'Pct_Buy_From_CMP', 'Envelope_Signal', 'Envelope_Buy_Date']},
         {"name": "Super Strategy", "key": "super_strategy", "signal_col": "Super_Signal", "pct_52w": "Super_Pct_from_52W_High", "pct_cmp": "pct_buy_from_CMP", "date_col": "Super_Buy_Date", "cols": ['Ticker', 'CS', 'Super_Signal', 'pct_buy_from_CMP', 'Super_Buy_Date', 'Super_Pct_from_52W_High']},
         {"name": "Bollinger Band", "key": "bb_strategy", "signal_col": "BB_Signal", "pct_52w": "BB_Pct_from_52W_High", "pct_cmp": "BB_Pct_Buy_From_CMP", "date_col": "BB_Buy_Date", "cols": ['Ticker', 'CS', 'BB_Pct_from_52W_High', 'BB_Signal', 'BB_Buy_Date', 'BB_Pct_Buy_From_CMP']},
-        {"name": "SMA Strategy", "key": "sma_strategy", "signal_col": "SMA_Signal", "pct_52w": "SMA_Pct_from_52W_High", "pct_cmp": "SMA_Pct_Buy_From_CMP", "date_col": "SMA_Buy_Date", "cols": ['Ticker', 'CS', 'SMA_Signal', 'SMA_Pct_Buy_From_CMP', 'SMA_Pct_from_52W_High', 'SMA_Buy_Date']}
+        {"name": "SMA Strategy", "key": "sma_strategy", "signal_col": "SMA_Signal", "pct_52w": "SMA_Pct_from_52W_High", "pct_cmp": "SMA_Pct_Buy_From_CMP", "date_col": "SMA_Buy_Date", "cols": ['Ticker', 'CS', 'SMA_Signal', 'SMA_Pct_Buy_From_CMP', 'SMA_Pct_from_52W_High', 'SMA_Buy_Date']},
+        {"name": "67 Ka Funda", "key": "sattar_67_strategy", "signal_col": "S67_Signal", "pct_52w": "S67_Curr_Pct_From_3Yr_High", "pct_cmp": "S67_Pct_From_Entry_CMP", "date_col": "S67_Entry_Date", "cols": ['Ticker', 'S67_Signal', 'S67_Entry_Price', 'S67_Target_Price', 'S67_Pct_Down_At_Entry', 'S67_Pct_From_Entry_CMP', 'S67_Entry_Date', 'S67_Curr_Pct_From_3Yr_High']},
+        {"name": "SnR Major", "key": "snr_major_strategy", "signal_col": "SnR_Maj_Signal", "pct_52w": "SnR_Maj_Pct_From_Resistance", "pct_cmp": "SnR_Maj_Pct_From_Support", "date_col": "SnR_Maj_Run_Date", "cols": ['Ticker', 'SnR_Maj_Signal', 'Pct_From_52W_High', 'Pct_From_2Y_High', 'SnR_Maj_Support', 'SnR_Maj_Resistance', 'SnR_Maj_Pct_From_Support', 'SnR_Maj_Pct_From_Resistance', 'SnR_Maj_Channel_Gain_Pct', 'SnR_Maj_Score', 'SnR_Maj_CMP']},
+        {"name": "SnR Swing",  "key": "snr_swing_strategy", "signal_col": "SnR_Swg_Signal", "pct_52w": "SnR_Swg_Pct_From_Resistance", "pct_cmp": "SnR_Swg_Pct_From_Support", "date_col": "SnR_Swg_Run_Date", "cols": ['Ticker', 'SnR_Swg_Signal', 'Pct_From_52W_High', 'Pct_From_2Y_High', 'SnR_Swg_Support', 'SnR_Swg_Resistance', 'SnR_Swg_Pct_From_Support', 'SnR_Swg_Pct_From_Resistance', 'SnR_Swg_Channel_Gain_Pct', 'SnR_Swg_Score', 'SnR_Swg_CMP']},
+        {"name": "SnR Short",  "key": "snr_short_strategy", "signal_col": "SnR_Sht_Signal", "pct_52w": "SnR_Sht_Pct_From_Resistance", "pct_cmp": "SnR_Sht_Pct_From_Support", "date_col": "SnR_Sht_Run_Date", "cols": ['Ticker', 'SnR_Sht_Signal', 'Pct_From_52W_High', 'Pct_From_2Y_High', 'SnR_Sht_Support', 'SnR_Sht_Resistance', 'SnR_Sht_Pct_From_Support', 'SnR_Sht_Pct_From_Resistance', 'SnR_Sht_Channel_Gain_Pct', 'SnR_Sht_Score', 'SnR_Sht_CMP']},
     ]
 
     # Pre-process rec_data (join with master_df to get filters)
@@ -257,8 +375,43 @@ def run_telegram_reports(token, chat_id, rec_data, master_df):
 
     rec_full = rec_with_meta.merge(meta_df, left_on='_clean_t', right_on='_clean_m', how='left')
 
-    caps = ["LC", "MC", "SC"]
-    cap_thresholds = {"LC": -19, "MC": -29, "SC": -36}
+    # Drop any CS that came from master_df merge (it's a different field, not our confidence score)
+    if 'CS' in rec_full.columns:
+        rec_full = rec_full.drop(columns=['CS'])
+
+    # --- Pre-compute CS per strategy from history files ---
+    # CS = closed trade count (rows with non-null sell date) per ticker per strategy
+    _hist_cs_config = {
+        'fantastic':          (HIST_FILE,           'Date of Sell'),
+        'hl_strategy':        (HL_HIST_FILE,         'High Found Date'),
+        'env_strategy':       (ENV_HIST_FILE,        'Sell Date'),
+        'super_strategy':     (SUPER_HIST_FILE,      'Sell_Date'),
+        'bb_strategy':        (BB_HIST_FILE,         'Sell_Date'),
+        'sma_strategy':       (SMA_HIST_FILE,        'Sell Date'),
+        'sattar_67_strategy': (SATTAR_67_HIST_FILE,  'Exit_Date'),
+        'snr_major_strategy': (SNR_MAJOR_HIST_FILE,  None),  # CS = S/R zone count
+        'snr_swing_strategy': (SNR_SWING_HIST_FILE,  None),
+        'snr_short_strategy': (SNR_SHORT_HIST_FILE,  None),
+    }
+    hist_cs_map = {}
+    for _k, (_hf, _sc) in _hist_cs_config.items():
+        _cs = {}
+        try:
+            if os.path.exists(_hf):
+                _hdf = pd.read_csv(_hf)
+                if 'Ticker' in _hdf.columns:
+                    _hdf['_c'] = _hdf['Ticker'].astype(str).str.replace("NSE:", "", regex=False).str.replace("-EQ", "", regex=False).str.strip()
+                    if _sc and _sc in _hdf.columns:
+                        _closed = _hdf[_hdf[_sc].notna() & (_hdf[_sc].astype(str).str.strip() != "")]
+                        _cs = _closed.groupby('_c').size().to_dict()
+                    else:
+                        _cs = _hdf.groupby('_c').size().to_dict()
+        except: pass
+        hist_cs_map[_k] = _cs
+    # -------------------------------------------------------
+
+    caps = ["LC", "MC", "SC", "NC"]  # Added NC for Not Classified
+    cap_thresholds = {"LC": -19, "MC": -29, "SC": -36, "NC": -19}  # NC uses SC threshold
 
     report_count = 0
     progress_bar = st.progress(0)
@@ -287,8 +440,13 @@ def run_telegram_reports(token, chat_id, rec_data, master_df):
                 if df_strat.empty: continue
 
                 # 3. Fundamental Filters
-                # Capitalization
-                df_strat = df_strat[df_strat['Capitalization'].astype(str).str.strip().str.upper() == cap]
+                # Capitalization - Fill missing values with "NC" (Not Classified)
+                if 'Capitalization' in df_strat.columns:
+                    df_strat['Capitalization'] = df_strat['Capitalization'].fillna('NC').astype(str).str.strip().str.upper()
+                else:
+                    df_strat['Capitalization'] = 'NC'
+                
+                df_strat = df_strat[df_strat['Capitalization'] == cap]
                 
                 # Sales TTM = TRUE
                 if "Yearly All-Time High Sales (TTM)" in df_strat.columns:
@@ -298,6 +456,17 @@ def run_telegram_reports(token, chat_id, rec_data, master_df):
                 if "Yearly All-Time High Net Profit (TTM)" in df_strat.columns:
                     df_strat = df_strat[df_strat["Yearly All-Time High Net Profit (TTM)"].astype(str).str.strip().str.upper() == prof_val]
                 
+                if df_strat.empty: continue
+
+                # --- Expand SnR all_signals into one row per channel ---
+                # Must happen before pct filters so filter works per channel
+                if strat['key'] == 'snr_major_strategy':
+                    df_strat = expand_snr_all_signals(df_strat, 'SnR_Maj')
+                elif strat['key'] == 'snr_swing_strategy':
+                    df_strat = expand_snr_all_signals(df_strat, 'SnR_Swg')
+                elif strat['key'] == 'snr_short_strategy':
+                    df_strat = expand_snr_all_signals(df_strat, 'SnR_Sht')
+
                 if df_strat.empty: continue
 
                 # 4. Metric Thresholds
@@ -311,6 +480,15 @@ def run_telegram_reports(token, chat_id, rec_data, master_df):
                 pcmp_col = strat['pct_cmp']
                 if pcmp_col in df_strat.columns:
                     df_strat = df_strat[df_strat[pcmp_col].apply(notifier.clean_for_filt) <= 5]
+
+                # --- Fix CS: use history-based confidence score, not master_df column ---
+                if strat['key'] not in ('snr_major_strategy', 'snr_swing_strategy'):
+                    cs_ticker_map = hist_cs_map.get(strat['key'], {})
+                    clean_col = '_clean_t' if '_clean_t' in df_strat.columns else None
+                    if clean_col:
+                        df_strat['CS'] = df_strat[clean_col].map(cs_ticker_map).fillna(0).astype(int)
+                    else:
+                        df_strat['CS'] = 0
 
                 # Send Report (Even if empty, as requested by user)
                 # Get Last Processed Date for the title
@@ -353,6 +531,241 @@ if st.sidebar.button("🔄 Sync Market Data", use_container_width=True, help="Up
         except Exception as e:
             st.sidebar.error(f"❌ Sync Error: {e}")
 
+if st.sidebar.button("📊 Sync Indices Data", use_container_width=True, help="Syncs historical data for all 120 NSE indices from 2021-01-01."):
+    with st.spinner("Syncing Indices Data..."):
+        try:
+            indices = tr.get_nse_indices()
+            if not indices:
+                st.sidebar.warning("⚠️ No indices found in angel_master.csv")
+            else:
+                st.sidebar.info(f"Syncing {len(indices)} NSE indices...")
+                success_count = 0
+                failed_count = 0
+                failed_indices = []  # Track failed indices
+                
+                for idx in indices:
+                    try:
+                        result = tr.sync_stock_data(idx, interval=1440, verbose=False)
+                        if result is not None and len(result) > 0:
+                            success_count += 1
+                        else:
+                            failed_count += 1
+                            failed_indices.append(idx)
+                            print(f"⚠️ SYNC FAILED: {idx} - No data returned")
+                    except Exception as e:
+                        failed_count += 1
+                        failed_indices.append(idx)
+                        print(f"❌ SYNC ERROR: {idx} - Exception: {e}")
+                
+                # Summary log
+                print(f"\n{'='*60}")
+                print(f"📊 SYNC SUMMARY")
+                print(f"{'='*60}")
+                print(f"✅ Success: {success_count}/{len(indices)}")
+                print(f"❌ Failed: {failed_count}/{len(indices)}")
+                if failed_indices:
+                    print(f"\n❌ Failed Indices List:")
+                    for fail_idx in failed_indices:
+                        print(f"   - {fail_idx}")
+                print(f"{'='*60}\n")
+                
+                st.sidebar.success(f"✅ Indices Sync Complete! Success: {success_count}, Failed: {failed_count}")
+                if failed_indices:
+                    st.sidebar.warning(f"⚠️ {failed_count} indices failed. Check terminal logs for details.")
+                time.sleep(1.5)
+                st.rerun()
+        except Exception as e:
+            st.sidebar.error(f"❌ Indices Sync Error: {e}")
+
+if st.sidebar.button("Update Prices (FULL Mode)", use_container_width=True, help="Updates the latest day's prices using Angel One FULL mode API."):
+    with st.spinner("Updating FULL Mode Prices..."):
+        cache_dir = "cache"
+        if not os.path.exists(cache_dir):
+            st.sidebar.error("❌ Cache directory not found.")
+        else:
+            files = [f for f in os.listdir(cache_dir) if f.endswith("_1440.csv")]
+            scrips = [f.replace("_1440.csv", "") for f in files]
+            if not scrips:
+                st.sidebar.warning("⚠️ No cached stocks found.")
+            else:
+                try:
+                    tr.update_prices_full_mode_cache(scrips)
+                    st.sidebar.success(f"✅ FULL Mode Update Complete for {len(scrips)} stocks! Check logs for details.")
+                    time.sleep(1.5)
+                    st.rerun()
+                except Exception as e:
+                    st.sidebar.error(f"❌ Update Error: {e}")
+
+# ── Cache Verification helper (shared by both verify buttons) ─────────────────
+def _run_cache_verify(files_to_check: list, cache_dir: str):
+    """
+    Verifies a list of cache files against Angel One historical API.
+    Returns (mismatches, errors, checked_count).
+    Each mismatch: {"ticker": str, "rows": [{"date", "field", "cache", "api", "diff"}]}
+    """
+    import helper_angel
+
+    mismatches = []
+    errors     = []
+    checked    = 0
+
+    try:
+        if not hasattr(helper_angel, 'hist_obj') or helper_angel.hist_obj is None:
+            helper_angel.login_historical()
+    except Exception as login_err:
+        st.error(f"❌ Could not login to Angel One: {login_err}")
+        return mismatches, errors, checked
+
+    progress    = st.progress(0)
+    status_text = st.empty()
+    total       = len(files_to_check)
+
+    for idx, fname in enumerate(files_to_check):
+        ticker     = fname.replace("_1440.csv", "")
+        cache_file = os.path.join(cache_dir, fname)
+        status_text.text(f"Checking {ticker} ({idx+1}/{total})...")
+
+        try:
+            # ── Read cache ────────────────────────────────────────────────────
+            df_cache = pd.read_csv(cache_file)
+            date_col = (
+                'timestamp' if 'timestamp' in df_cache.columns
+                else 'date'  if 'date'      in df_cache.columns
+                else None
+            )
+            if date_col is None or df_cache.empty:
+                errors.append(f"{ticker}: empty or unreadable cache")
+                continue
+
+            df_cache[date_col] = pd.to_datetime(df_cache[date_col], errors='coerce')
+            df_cache = df_cache.dropna(subset=[date_col]).sort_values(date_col)
+
+            if df_cache.empty:
+                errors.append(f"{ticker}: no rows to verify")
+                continue
+
+            # ── Resolve token ─────────────────────────────────────────────────
+            tok = helper_angel.get_tokens(ticker)
+            if not tok:
+                errors.append(f"{ticker}: token not found")
+                continue
+
+            # ── Fetch from API in 1500-day chunks (API limit = 2000 days) ─────
+            exch        = ticker[:3]
+            CHUNK_DAYS  = 1500
+            start_dt    = df_cache[date_col].iloc[0]
+            end_dt      = df_cache[date_col].iloc[-1]
+            all_api_rows = []
+            chunk_start  = start_dt
+
+            while chunk_start <= end_dt:
+                chunk_end  = min(chunk_start + pd.Timedelta(days=CHUNK_DAYS), end_dt)
+                resp = helper_angel.hist_obj.getCandleData(historicDataParams={
+                    "exchange":    exch,
+                    "symboltoken": str(tok),
+                    "interval":    "ONE_DAY",
+                    "fromdate":    chunk_start.strftime("%Y-%m-%d 09:00"),
+                    "todate":      chunk_end.strftime("%Y-%m-%d 16:00"),
+                })
+                time.sleep(0.4)  # respect 3 req/sec limit
+                if resp and resp.get("data"):
+                    all_api_rows.extend(resp["data"])
+                chunk_start = chunk_end + pd.Timedelta(days=1)
+
+            if not all_api_rows:
+                errors.append(f"{ticker}: API returned no data for full range")
+                continue
+
+            df_api = pd.DataFrame(all_api_rows, columns=["timestamp", "open", "high", "low", "close", "volume"])
+            df_api["timestamp"] = pd.to_datetime(df_api["timestamp"]).dt.tz_localize(None).dt.normalize()
+            df_api = df_api.drop_duplicates(subset="timestamp").set_index("timestamp")
+
+            # ── Compare every cache row against API ───────────────────────────
+            cache_indexed = df_cache.set_index(date_col)
+            cache_indexed.index = cache_indexed.index.normalize()
+            cache_indexed = cache_indexed[~cache_indexed.index.duplicated(keep='last')]
+
+            stock_mismatches = []
+            for ts, cache_row in cache_indexed.iterrows():
+                if ts not in df_api.index:
+                    continue  # weekend / holiday gap — skip
+                api_row = df_api.loc[ts]
+
+                for col in ["open", "high", "low", "close"]:
+                    if col not in cache_row or col not in api_row:
+                        continue
+                    try:
+                        cache_val = round(float(cache_row[col]), 2)
+                        api_val   = round(float(api_row[col]),   2)
+                    except (ValueError, TypeError):
+                        continue
+                    # Tolerance: 0.5 points or 0.5%, whichever is larger
+                    if abs(cache_val - api_val) > max(0.5, abs(api_val) * 0.005):
+                        stock_mismatches.append({
+                            "date":  ts.strftime("%Y-%m-%d"),
+                            "field": col,
+                            "cache": cache_val,
+                            "api":   api_val,
+                            "diff":  round(cache_val - api_val, 2),
+                        })
+
+            if stock_mismatches:
+                mismatches.append({"ticker": ticker, "rows": stock_mismatches})
+
+            checked += 1
+
+        except Exception as e:
+            errors.append(f"{ticker}: {e}")
+
+        progress.progress((idx + 1) / total)
+
+    progress.empty()
+    status_text.empty()
+    return mismatches, errors, checked
+
+
+def _show_verify_results(mismatches, errors, checked):
+    if mismatches:
+        st.error(f"⚠️ Data mismatch found in **{len(mismatches)}** of {checked} stocks checked!")
+        for m in mismatches:
+            lines = [
+                f"  • {r['date']} | {r['field'].upper()}: cache={r['cache']} | api={r['api']} | diff={r['diff']}"
+                for r in m["rows"]
+            ]
+            st.error(f"**{m['ticker']}**\n" + "\n".join(lines))
+    else:
+        st.success(f"✅ Successfully verified **{checked}** stocks — cache data matches Angel One API.")
+
+    if errors:
+        with st.expander(f"⚠️ {len(errors)} stock(s) could not be verified"):
+            for e in errors:
+                st.text(f"• {e}")
+
+
+# ── Verify Cache (30 random stocks) ──────────────────────────────────────────
+if st.sidebar.button("🔍 Verify Cache", use_container_width=True, help="Randomly picks 30 stocks and cross-checks cache data against the Angel One API."):
+    import random
+    cache_dir = "cache"
+    files = [f for f in os.listdir(cache_dir) if f.endswith("_1440.csv")]
+    if not files:
+        st.error("❌ No cache files found.")
+    else:
+        sample = random.sample(files, min(30, len(files)))
+        with st.spinner(f"Verifying {len(sample)} stocks against Angel One API..."):
+            mismatches, errors, checked = _run_cache_verify(sample, cache_dir)
+        _show_verify_results(mismatches, errors, checked)
+
+# ── Verify Cache (All stocks) ─────────────────────────────────────────────────
+if st.sidebar.button("🔍 Verify Cache (All)", use_container_width=True, help="Checks ALL cached stocks against Angel One API. Takes ~15–20 min for 2000 stocks."):
+    cache_dir = "cache"
+    files = [f for f in os.listdir(cache_dir) if f.endswith("_1440.csv")]
+    if not files:
+        st.error("❌ No cache files found.")
+    else:
+        with st.spinner(f"Verifying all {len(files)} stocks against Angel One API..."):
+            mismatches, errors, checked = _run_cache_verify(files, cache_dir)
+        _show_verify_results(mismatches, errors, checked)
+
 if st.sidebar.button("Refresh All Strategies"):
     scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
     if scrips is None:
@@ -361,28 +774,177 @@ if st.sidebar.button("Refresh All Strategies"):
         st.sidebar.warning("⚠️ No tickers found in Google Sheet.")
     else:
          formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+         total = len(formatted_tickers)
+         
+         # Track failures
+         failed_tickers = []
+         strategy_failures = {
+             'Fantastic': [], 'HighLow': [], 'Envelope': [],
+             'Super': [], 'BB': [], 'SMA': []
+         }
+         
+         from datetime import datetime as _dt
+         
+         print(f"\n{'='*60}")
+         print(f"🚀 STARTING STRATEGY REFRESH FOR {total} TICKERS (excl. Knoxville & RSI)")
+         print(f"⏰ Started at: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"{'='*60}\n")
+         
+         # --- Step 1: Fantastic Strategy ---
+         st.sidebar.info("1/6 🔄 Fantastic Strategy...")
+         print(f"▶️  [1/6] Fantastic Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         prog_bar = st.sidebar.progress(0)
+         status_txt = st.sidebar.empty()
+         for i, ticker in enumerate(formatted_tickers):
+             status_txt.text(f"Fantastic: {ticker} ({i+1}/{total})")
+             try:
+                 tr.Fantastic_Indicator(ticker, verbose=False, force_refresh=force_scan)
+             except Exception as e:
+                 strategy_failures['Fantastic'].append(ticker)
+                 failed_tickers.append(ticker)
+                 print(f"❌ Fantastic failed for {ticker}: {e}")
+             prog_bar.progress((i+1)/total)
+         prog_bar.empty()
+         status_txt.empty()
+         print(f"✅  [1/6] Fantastic Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         
+         # --- Step 2: 52Wk High/Low Strategy ---
+         st.sidebar.info("2/6 🔄 52Wk High/Low Strategy...")
+         print(f"▶️  [2/6] HighLow Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         prog_bar = st.sidebar.progress(0)
+         status_txt = st.sidebar.empty()
+         for i, ticker in enumerate(formatted_tickers):
+             status_txt.text(f"HighLow: {ticker} ({i+1}/{total})")
+             try:
+                 tr.HighLow_Strategy(ticker, verbose=False, force_refresh=force_scan)
+             except Exception as e:
+                 strategy_failures['HighLow'].append(ticker)
+                 if ticker not in failed_tickers:
+                     failed_tickers.append(ticker)
+                 print(f"❌ HighLow failed for {ticker}: {e}")
+             prog_bar.progress((i+1)/total)
+         prog_bar.empty()
+         status_txt.empty()
+         print(f"✅  [2/6] HighLow Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         
+         # --- Step 3: Envelope Strategy ---
+         st.sidebar.info("3/6 🔄 Envelope Strategy...")
+         print(f"▶️  [3/6] Envelope Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         prog_bar = st.sidebar.progress(0)
+         status_txt = st.sidebar.empty()
+         for i, ticker in enumerate(formatted_tickers):
+             status_txt.text(f"Envelope: {ticker} ({i+1}/{total})")
+             try:
+                 tr.Envelope_Strategy(ticker, verbose=False, force_refresh=force_scan)
+             except Exception as e:
+                 strategy_failures['Envelope'].append(ticker)
+                 if ticker not in failed_tickers:
+                     failed_tickers.append(ticker)
+                 print(f"❌ Envelope failed for {ticker}: {e}")
+             prog_bar.progress((i+1)/total)
+         prog_bar.empty()
+         status_txt.empty()
+         print(f"✅  [3/6] Envelope Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         
+         # --- Step 4: Super Strategy (Parallel - same as individual button) ---
+         st.sidebar.info("4/6 🔄 Super Strategy (Parallel)...")
+         print(f"▶️  [4/6] Super Strategy (Parallel) - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          tr.clear_super_strategy_cache()
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
-         total = len(formatted_tickers)
          
+         def update_progress_super(current, total_t):
+             prog_bar.progress(current / total_t)
+             status_txt.text(f"Super Scan: {current}/{total_t} tickers")
+         
+         try:
+             tr.run_parallel_super(formatted_tickers, workers=8, force_refresh=force_scan, progress_callback=update_progress_super)
+             print(f"✅  [4/6] Super Strategy (Parallel) - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         except Exception as e:
+             strategy_failures['Super'].append("PARALLEL_FAILED")
+             print(f"❌  [4/6] Super Strategy parallel failed: {e}")
+         prog_bar.empty()
+         status_txt.empty()
+         
+         # --- Step 5: Bollinger Band Strategy ---
+         st.sidebar.info("5/6 🔄 Bollinger Band Strategy...")
+         print(f"▶️  [5/6] Bollinger Band Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         prog_bar = st.sidebar.progress(0)
+         status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
-             status_txt.text(f"Scanning {ticker} ({i+1}/{total})")
+             status_txt.text(f"BB: {ticker} ({i+1}/{total})")
              try:
-                 tr.Fantastic_Indicator(ticker, verbose=False, force_refresh=force_scan)
-                 tr.HighLow_Strategy(ticker, verbose=False, force_refresh=force_scan)
-                 tr.Envelope_Strategy(ticker, verbose=False, force_refresh=force_scan)
-                 tr.Super_Strategy(ticker, verbose=False, force_refresh=force_scan)
-                 tr.RSI20_Strategy(ticker, verbose=False, force_refresh=force_scan)
                  tr.BB_Strategy(ticker, verbose=False, force_refresh=force_scan)
-                 tr.Knoxville_Strategy(ticker, verbose=False, force_refresh=force_scan)
+             except Exception as e:
+                 strategy_failures['BB'].append(ticker)
+                 if ticker not in failed_tickers:
+                     failed_tickers.append(ticker)
+                 print(f"❌ BB failed for {ticker}: {e}")
+             prog_bar.progress((i+1)/total)
+         prog_bar.empty()
+         status_txt.empty()
+         print(f"✅  [5/6] Bollinger Band Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         
+         # --- Step 6: SMA Strategy ---
+         st.sidebar.info("6/6 🔄 SMA Strategy...")
+         print(f"▶️  [6/6] SMA Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         prog_bar = st.sidebar.progress(0)
+         status_txt = st.sidebar.empty()
+         for i, ticker in enumerate(formatted_tickers):
+             status_txt.text(f"SMA: {ticker} ({i+1}/{total})")
+             try:
                  tr.SMA_Strategy(ticker, verbose=False, force_refresh=force_scan)
              except Exception as e:
-                 print(f"Error {ticker}: {e}")
+                 strategy_failures['SMA'].append(ticker)
+                 if ticker not in failed_tickers:
+                     failed_tickers.append(ticker)
+                 print(f"❌ SMA failed for {ticker}: {e}")
              prog_bar.progress((i+1)/total)
-             
-         status_txt.text("Complete")
-         st.success("All Strategies Updated")
+         prog_bar.empty()
+         status_txt.empty()
+         print(f"✅  [6/6] SMA Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         
+         # --- Summary ---
+         print(f"\n{'='*60}")
+         print(f"📊 STRATEGY REFRESH SUMMARY")
+         print(f"{'='*60}")
+         print(f"✅ Successfully processed: {total - len(failed_tickers)}/{total} tickers")
+         print(f"❌ Failed tickers: {len(failed_tickers)}/{total}")
+         
+         if failed_tickers:
+             print(f"\n❌ Tickers with failures:")
+             for ticker in failed_tickers[:10]:
+                 print(f"   - {ticker}")
+             if len(failed_tickers) > 10:
+                 print(f"      ... and {len(failed_tickers)-10} more")
+         
+         print(f"\n📋 Strategy-wise failures:")
+         for strategy, fails in strategy_failures.items():
+             if fails:
+                 print(f"   {strategy}: {len(fails)} failures")
+                 for ticker in fails[:5]:
+                     print(f"      - {ticker}")
+                 if len(fails) > 5:
+                     print(f"      ... and {len(fails)-5} more")
+         print(f"{'='*60}\n")
+         
+         if failed_tickers:
+             st.sidebar.warning(f"⚠️ {len(failed_tickers)} tickers had failures. Check terminal logs.")
+         else:
+             st.sidebar.success("✅ All 6 Strategies Updated Successfully!")
+         
+         # --- Step 7: Send Telegram Reports ---
+         print(f"▶️  [7/7] Telegram Reports - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("📨 Sending Telegram Reports...")
+         updated_rec_data = pd.read_csv(REC_FILE) if os.path.exists(REC_FILE) else rec_data
+         run_telegram_reports(tg_token, tg_chat_id, updated_rec_data, master_df)
+         st.sidebar.success("✅ Telegram Reports Sent!")
+         print(f"✅  [7/7] Telegram Reports - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         
+         print(f"\n{'='*60}")
+         print(f"🏁 ALL DONE at: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"{'='*60}\n")
+         
          time.sleep(1)
          st.rerun()
 
@@ -394,19 +956,30 @@ if st.sidebar.button("Refresh Fantastic Data"):
         elif not scrips:
             st.sidebar.warning("⚠️ No tickers found in Google Sheet.")
         else:
-             progress = st.progress(0)
-             status = st.empty()
-             for i, ticker in enumerate(scrips):
-                status.text(f"Scanning {ticker}...")
-                ft = ticker if ':' in ticker else f"NSE:{ticker}-EQ"
-                try: tr.Fantastic_Indicator(ft, verbose=False, force_refresh=force_scan)
-                except: pass
-                progress.progress((i+1)/len(scrips))
-             status.empty()
-             progress.empty()
-             st.success("Fantastic Scan Complete")
-             time.sleep(1)
-             st.rerun()
+            from datetime import datetime as _dt
+            formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+            total    = len(formatted_tickers)
+            ok_count = 0
+            failed   = []
+            progress = st.progress(0)
+            status   = st.empty()
+            print(f"\n{'='*60}\n🔵 Fantastic — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
+            for i, ticker in enumerate(formatted_tickers):
+                status.text(f"Fantastic: {ticker} ({i+1}/{total})")
+                try:
+                    tr.Fantastic_Indicator(ticker, verbose=False, force_refresh=force_scan)
+                    ok_count += 1
+                except Exception as e:
+                    failed.append(ticker)
+                    print(f"  ❌ {ticker}: {e}")
+                progress.progress((i+1)/total)
+            status.empty(); progress.empty()
+            print(f"{'='*60}\n✅ Fantastic COMPLETE: {ok_count}/{total} ok  |  {len(failed)} failed")
+            if failed: [print(f"      • {t}") for t in failed]
+            print(f"{'='*60}\n")
+            if failed: st.warning(f"⚠️ Fantastic: {ok_count}/{total} ok, {len(failed)} failed. Check terminal.")
+            else:       st.success(f"✅ Fantastic Scan Complete — {ok_count}/{total} stocks processed.")
+            time.sleep(1); st.rerun()
 
 if st.sidebar.button("Refresh 52Wk High/Low"):
     with st.spinner("Scanning Market (52Wk HL)..."):
@@ -416,19 +989,30 @@ if st.sidebar.button("Refresh 52Wk High/Low"):
         elif not scrips:
             st.sidebar.warning("⚠️ No tickers found in Google Sheet.")
         else:
-             progress = st.progress(0)
-             status = st.empty()
-             for i, ticker in enumerate(scrips):
-                status.text(f"Scanning HL {ticker}...")
-                ft = ticker if ':' in ticker else f"NSE:{ticker}-EQ"
-                try: tr.HighLow_Strategy(ft, verbose=False, force_refresh=force_scan)
-                except: pass
-                progress.progress((i+1)/len(scrips))
-             status.empty()
-             progress.empty()
-             st.success("High/Low Scan Complete")
-             time.sleep(1)
-             st.rerun()
+            from datetime import datetime as _dt
+            formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+            total    = len(formatted_tickers)
+            ok_count = 0
+            failed   = []
+            progress = st.progress(0)
+            status   = st.empty()
+            print(f"\n{'='*60}\n🔵 52Wk High/Low — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
+            for i, ticker in enumerate(formatted_tickers):
+                status.text(f"52Wk HL: {ticker} ({i+1}/{total})")
+                try:
+                    tr.HighLow_Strategy(ticker, verbose=False, force_refresh=force_scan)
+                    ok_count += 1
+                except Exception as e:
+                    failed.append(ticker)
+                    print(f"  ❌ {ticker}: {e}")
+                progress.progress((i+1)/total)
+            status.empty(); progress.empty()
+            print(f"{'='*60}\n✅ 52Wk High/Low COMPLETE: {ok_count}/{total} ok  |  {len(failed)} failed")
+            if failed: [print(f"      • {t}") for t in failed]
+            print(f"{'='*60}\n")
+            if failed: st.warning(f"⚠️ 52Wk HL: {ok_count}/{total} ok, {len(failed)} failed. Check terminal.")
+            else:       st.success(f"✅ High/Low Scan Complete — {ok_count}/{total} stocks processed.")
+            time.sleep(1); st.rerun()
 
 if st.sidebar.button("Refresh Envelope Strategy"):
     scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
@@ -437,48 +1021,70 @@ if st.sidebar.button("Refresh Envelope Strategy"):
     elif not scrips:
         st.sidebar.warning("⚠️ No tickers found in Google Sheet.")
     else:
-         formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
-         prog_bar = st.sidebar.progress(0)
-         status_txt = st.sidebar.empty()
-         
-         for i, ticker in enumerate(formatted_tickers):
-             status_txt.text(f"Scanning {ticker} ({i+1}/{len(formatted_tickers)})")
-             try:
-                 tr.Envelope_Strategy(ticker, verbose=False, force_refresh=force_scan)
-             except Exception as e:
-                 print(f"Error scanning {ticker}: {e}")
-             
-             prog_bar.progress((i+1)/len(formatted_tickers))
-             
-         status_txt.text("Saving results...")
-             
-         st.success("Envelope Scan Complete")
-         time.sleep(1)
-         st.rerun()
+        from datetime import datetime as _dt
+        formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+        total    = len(formatted_tickers)
+        ok_count = 0
+        failed   = []
+        prog_bar   = st.sidebar.progress(0)
+        status_txt = st.sidebar.empty()
+        print(f"\n{'='*60}\n🔵 Envelope — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
+        for i, ticker in enumerate(formatted_tickers):
+            status_txt.text(f"Envelope: {ticker} ({i+1}/{total})")
+            try:
+                tr.Envelope_Strategy(ticker, verbose=False, force_refresh=force_scan)
+                ok_count += 1
+            except Exception as e:
+                failed.append(ticker)
+                print(f"  ❌ {ticker}: {e}")
+            prog_bar.progress((i+1)/total)
+        prog_bar.empty(); status_txt.empty()
+        print(f"{'='*60}\n✅ Envelope COMPLETE: {ok_count}/{total} ok  |  {len(failed)} failed")
+        if failed: [print(f"      • {t}") for t in failed]
+        print(f"{'='*60}\n")
+        if failed: st.warning(f"⚠️ Envelope: {ok_count}/{total} ok, {len(failed)} failed. Check terminal.")
+        else:       st.success(f"✅ Envelope Scan Complete — {ok_count}/{total} stocks processed.")
+        time.sleep(1); st.rerun()
 
 if st.sidebar.button("Refresh Super Strategy"):
     scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
     if scrips is None:
         st.sidebar.error("❌ Google Sheet credentials not found. Please add gspread-creds.json and gspread2.json to the project folder.")
     else:
-         formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
-         tr.clear_super_strategy_cache()
-         prog_bar = st.sidebar.progress(0)
-         status_txt = st.sidebar.empty()
-         total = len(formatted_tickers)
-         
-         def update_progress(current, total):
-             prog_bar.progress(current / total)
-             status_txt.text(f"Super Scan: {current}/{total} tickers")
+        from datetime import datetime as _dt
+        formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+        tr.clear_super_strategy_cache()
+        prog_bar   = st.sidebar.progress(0)
+        status_txt = st.sidebar.empty()
+        total      = len(formatted_tickers)
+        print(f"\n{'='*60}\n🔵 Super Strategy — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
 
-         try:
-             tr.run_parallel_super(formatted_tickers, workers=8, force_refresh=force_scan, progress_callback=update_progress)
-             st.success("Super Strategy Scan Complete (Parallel)")
-         except Exception as e:
-             st.sidebar.error(f"Error during parallel scan: {e}")
-             
-         time.sleep(1)
-         st.rerun()
+        ok_count = 0
+        failed   = []
+
+        def _super_progress_cb(current, total):
+            prog_bar.progress(current / total)
+            status_txt.text(f"Super Scan: {current}/{total} tickers")
+
+        try:
+            # run_parallel_super doesn't expose per-ticker errors easily,
+            # so we wrap the whole call and report at the batch level.
+            tr.run_parallel_super(formatted_tickers, workers=8, force_refresh=force_scan, progress_callback=_super_progress_cb)
+            ok_count = total
+            print(f"{'='*60}\n✅ Super Strategy COMPLETE: {ok_count}/{total} ok  (parallel)\n{'='*60}\n")
+            st.success(f"✅ Super Strategy Scan Complete — {ok_count}/{total} stocks processed.")
+
+            # --- Send Telegram Reports ---
+            print(f"▶️  Super Strategy: Telegram Reports - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+            st.sidebar.info("📨 Sending Telegram Reports...")
+            updated_rec_data = pd.read_csv(REC_FILE) if os.path.exists(REC_FILE) else rec_data
+            run_telegram_reports(tg_token, tg_chat_id, updated_rec_data, master_df)
+            st.sidebar.success("✅ Telegram Reports Sent!")
+            print(f"✅  Super Strategy: Telegram Reports - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        except Exception as e:
+            print(f"{'='*60}\n❌ Super Strategy FAILED: {e}\n{'='*60}\n")
+            st.sidebar.error(f"Error during parallel scan: {e}")
+        time.sleep(1); st.rerun()
 
 if st.sidebar.button("Refresh RSI-20 Strategy"):
     scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
@@ -487,24 +1093,32 @@ if st.sidebar.button("Refresh RSI-20 Strategy"):
     elif not scrips:
         st.sidebar.warning("⚠️ No tickers found.")
     else:
-         formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
-         tr.clear_super_strategy_cache()
-         prog_bar = st.sidebar.progress(0)
-         status_txt = st.sidebar.empty()
-         total = len(formatted_tickers)
-         
-         for i, ticker in enumerate(formatted_tickers):
-             status_txt.text(f"RSI-20 Scan {ticker} ({i+1}/{total})")
-             try:
-                 tr.RSI20_Strategy(ticker, verbose=False, force_refresh=force_scan)
-             except Exception as e:
-                 print(f"Error RSI20 {ticker}: {e}")
-             prog_bar.progress((i+1)/total)
-             
-         status_txt.text("Done")
-         st.success("RSI-20 Strategy Scan Complete")
-         time.sleep(1)
-         st.rerun()
+        from datetime import datetime as _dt
+        formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+        tr.clear_super_strategy_cache()
+        total    = len(formatted_tickers)
+        ok_count = 0
+        failed   = []
+        prog_bar   = st.sidebar.progress(0)
+        status_txt = st.sidebar.empty()
+        print(f"\n{'='*60}\n🔵 RSI-20 — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
+        for i, ticker in enumerate(formatted_tickers):
+            status_txt.text(f"RSI-20: {ticker} ({i+1}/{total})")
+            try:
+                tr.RSI20_Strategy(ticker, verbose=False, force_refresh=force_scan)
+                ok_count += 1
+            except Exception as e:
+                failed.append(ticker)
+                print(f"  ❌ {ticker}: {e}")
+            prog_bar.progress((i+1)/total)
+        prog_bar.empty(); status_txt.empty()
+        print(f"{'='*60}\n✅ RSI-20 COMPLETE: {ok_count}/{total} ok  |  {len(failed)} failed")
+        if failed: [print(f"      • {t}") for t in failed]
+        print(f"{'='*60}\n")
+        if failed: st.warning(f"⚠️ RSI-20: {ok_count}/{total} ok, {len(failed)} failed. Check terminal.")
+        else:       st.success(f"✅ RSI-20 Scan Complete — {ok_count}/{total} stocks processed.")
+        time.sleep(1); st.rerun()
+
 if st.sidebar.button("Refresh Bollinger Band Strategy"):
     scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
     if scrips is None:
@@ -512,23 +1126,30 @@ if st.sidebar.button("Refresh Bollinger Band Strategy"):
     elif not scrips:
         st.sidebar.warning("⚠️ No tickers found.")
     else:
-         formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
-         prog_bar = st.sidebar.progress(0)
-         status_txt = st.sidebar.empty()
-         total = len(formatted_tickers)
-         
-         for i, ticker in enumerate(formatted_tickers):
-             status_txt.text(f"BB Scan {ticker} ({i+1}/{total})")
-             try:
-                 tr.BB_Strategy(ticker, verbose=False, force_refresh=force_scan)
-             except Exception as e:
-                 print(f"Error BB {ticker}: {e}")
-             prog_bar.progress((i+1)/total)
-             
-         status_txt.text("Done")
-         st.success("Bollinger Band Strategy Scan Complete")
-         time.sleep(1)
-         st.rerun()
+        from datetime import datetime as _dt
+        formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+        total    = len(formatted_tickers)
+        ok_count = 0
+        failed   = []
+        prog_bar   = st.sidebar.progress(0)
+        status_txt = st.sidebar.empty()
+        print(f"\n{'='*60}\n🔵 Bollinger Band — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
+        for i, ticker in enumerate(formatted_tickers):
+            status_txt.text(f"BB: {ticker} ({i+1}/{total})")
+            try:
+                tr.BB_Strategy(ticker, verbose=False, force_refresh=force_scan)
+                ok_count += 1
+            except Exception as e:
+                failed.append(ticker)
+                print(f"  ❌ {ticker}: {e}")
+            prog_bar.progress((i+1)/total)
+        prog_bar.empty(); status_txt.empty()
+        print(f"{'='*60}\n✅ Bollinger Band COMPLETE: {ok_count}/{total} ok  |  {len(failed)} failed")
+        if failed: [print(f"      • {t}") for t in failed]
+        print(f"{'='*60}\n")
+        if failed: st.warning(f"⚠️ Bollinger Band: {ok_count}/{total} ok, {len(failed)} failed. Check terminal.")
+        else:       st.success(f"✅ Bollinger Band Scan Complete — {ok_count}/{total} stocks processed.")
+        time.sleep(1); st.rerun()
 
 if st.sidebar.button("Refresh Knoxville Strategy"):
     scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
@@ -537,23 +1158,30 @@ if st.sidebar.button("Refresh Knoxville Strategy"):
     elif not scrips:
         st.sidebar.warning("⚠️ No tickers found.")
     else:
-         formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
-         prog_bar = st.sidebar.progress(0)
-         status_txt = st.sidebar.empty()
-         total = len(formatted_tickers)
-         
-         for i, ticker in enumerate(formatted_tickers):
-             status_txt.text(f"Knoxville Scan {ticker} ({i+1}/{total})")
-             try:
-                 tr.Knoxville_Strategy(ticker, verbose=False, force_refresh=force_scan)
-             except Exception as e:
-                 print(f"Error KV {ticker}: {e}")
-             prog_bar.progress((i+1)/total)
-             
-         status_txt.text("Done")
-         st.success("Knoxville Strategy Scan Complete")
-         time.sleep(1)
-         st.rerun()
+        from datetime import datetime as _dt
+        formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+        total    = len(formatted_tickers)
+        ok_count = 0
+        failed   = []
+        prog_bar   = st.sidebar.progress(0)
+        status_txt = st.sidebar.empty()
+        print(f"\n{'='*60}\n🔵 Knoxville — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
+        for i, ticker in enumerate(formatted_tickers):
+            status_txt.text(f"Knoxville: {ticker} ({i+1}/{total})")
+            try:
+                tr.Knoxville_Strategy(ticker, verbose=False, force_refresh=force_scan)
+                ok_count += 1
+            except Exception as e:
+                failed.append(ticker)
+                print(f"  ❌ {ticker}: {e}")
+            prog_bar.progress((i+1)/total)
+        prog_bar.empty(); status_txt.empty()
+        print(f"{'='*60}\n✅ Knoxville COMPLETE: {ok_count}/{total} ok  |  {len(failed)} failed")
+        if failed: [print(f"      • {t}") for t in failed]
+        print(f"{'='*60}\n")
+        if failed: st.warning(f"⚠️ Knoxville: {ok_count}/{total} ok, {len(failed)} failed. Check terminal.")
+        else:       st.success(f"✅ Knoxville Scan Complete — {ok_count}/{total} stocks processed.")
+        time.sleep(1); st.rerun()
 
 if st.sidebar.button("Refresh SMA Strategy"):
     scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
@@ -562,23 +1190,172 @@ if st.sidebar.button("Refresh SMA Strategy"):
     elif not scrips:
         st.sidebar.warning("⚠️ No tickers found.")
     else:
-         formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
-         prog_bar = st.sidebar.progress(0)
-         status_txt = st.sidebar.empty()
-         total = len(formatted_tickers)
-         
-         for i, ticker in enumerate(formatted_tickers):
-             status_txt.text(f"SMA Scan {ticker} ({i+1}/{total})")
-             try:
-                 tr.SMA_Strategy(ticker, verbose=False, force_refresh=force_scan)
-             except Exception as e:
-                 print(f"Error SMA {ticker}: {e}")
-             prog_bar.progress((i+1)/total)
-             
-         status_txt.text("Done")
-         st.success("SMA Strategy Scan Complete")
-         time.sleep(1)
-         st.rerun()
+        from datetime import datetime as _dt
+        formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+        total    = len(formatted_tickers)
+        ok_count = 0
+        failed   = []
+        prog_bar   = st.sidebar.progress(0)
+        status_txt = st.sidebar.empty()
+        print(f"\n{'='*60}\n🔵 SMA Strategy — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
+        for i, ticker in enumerate(formatted_tickers):
+            status_txt.text(f"SMA: {ticker} ({i+1}/{total})")
+            try:
+                tr.SMA_Strategy(ticker, verbose=False, force_refresh=force_scan)
+                ok_count += 1
+            except Exception as e:
+                failed.append(ticker)
+                print(f"  ❌ {ticker}: {e}")
+            prog_bar.progress((i+1)/total)
+        prog_bar.empty(); status_txt.empty()
+        print(f"{'='*60}\n✅ SMA Strategy COMPLETE: {ok_count}/{total} ok  |  {len(failed)} failed")
+        if failed: [print(f"      • {t}") for t in failed]
+        print(f"{'='*60}\n")
+        if failed: st.warning(f"⚠️ SMA: {ok_count}/{total} ok, {len(failed)} failed. Check terminal.")
+        else:       st.success(f"✅ SMA Scan Complete — {ok_count}/{total} stocks processed.")
+        time.sleep(1); st.rerun()
+
+if st.sidebar.button("🔴 Refresh 67 Ka Funda", use_container_width=True):
+    scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
+    if scrips is None:
+        st.sidebar.error("❌ Google Sheet credentials not found.")
+    elif not scrips:
+        st.sidebar.warning("⚠️ No tickers found.")
+    else:
+        from datetime import datetime as _dt
+        formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+        prog_bar   = st.sidebar.progress(0)
+        status_txt = st.sidebar.empty()
+        total      = len(formatted_tickers)
+        ok_count   = 0
+        failed     = []
+
+        print(f"\n{'='*60}")
+        print(f"🔴 67 Ka Funda — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        print(f"   Total tickers: {total}")
+        print(f"{'='*60}")
+
+        for i, ticker in enumerate(formatted_tickers):
+            status_txt.text(f"67 Ka Funda: {ticker} ({i+1}/{total})")
+            try:
+                tr.Sattar_67_Strategy(ticker, verbose=False, force_refresh=force_scan)
+                ok_count += 1
+            except Exception as e:
+                failed.append(ticker)
+                print(f"  ❌ {ticker}: {e}")
+            prog_bar.progress((i+1)/total)
+
+        prog_bar.empty()
+        status_txt.empty()
+
+        # ── Console summary ───────────────────────────────────────────────────
+        print(f"\n{'='*60}")
+        print(f"🔴 67 Ka Funda — COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        print(f"   ✅ Success : {ok_count}/{total}")
+        print(f"   ❌ Failed  : {len(failed)}/{total}")
+        if failed:
+            print(f"   Failed tickers:")
+            for t in failed:
+                print(f"      • {t}")
+        print(f"{'='*60}\n")
+
+        # ── UI summary ────────────────────────────────────────────────────────
+        if failed:
+            st.warning(f"⚠️ 67 Ka Funda: {ok_count}/{total} succeeded, {len(failed)} failed. Check terminal for details.")
+        else:
+            st.success(f"✅ 67 Ka Funda Scan Complete — {ok_count}/{total} stocks processed.")
+        time.sleep(1)
+        st.rerun()
+
+if st.sidebar.button("📐 Refresh SnR Major (5yr/30%)", use_container_width=True):
+    scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
+    if scrips is None:
+        st.sidebar.error("❌ Google Sheet credentials not found.")
+    elif not scrips:
+        st.sidebar.warning("⚠️ No tickers found.")
+    else:
+        from datetime import datetime as _dt
+        formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+        prog_bar   = st.sidebar.progress(0)
+        status_txt = st.sidebar.empty()
+        total      = len(formatted_tickers)
+        ok_count   = 0; failed = []
+        print(f"\n{'='*60}\n📐 SnR Major — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
+        for i, ticker in enumerate(formatted_tickers):
+            status_txt.text(f"SnR Major: {ticker} ({i+1}/{total})")
+            try:
+                tr.SnR_Major_Strategy(ticker, verbose=False, force_refresh=force_scan)
+                ok_count += 1
+            except Exception as e:
+                failed.append(ticker); print(f"  ❌ {ticker}: {e}")
+            prog_bar.progress((i+1)/total)
+        prog_bar.empty(); status_txt.empty()
+        print(f"{'='*60}\n✅ SnR Major COMPLETE: {ok_count}/{total} ok  |  {len(failed)} failed")
+        if failed: [print(f"      • {t}") for t in failed]
+        print(f"{'='*60}\n")
+        if failed: st.warning(f"⚠️ SnR Major: {ok_count}/{total} ok, {len(failed)} failed.")
+        else:       st.success(f"✅ SnR Major Scan Complete — {ok_count}/{total} stocks processed.")
+        time.sleep(1); st.rerun()
+
+if st.sidebar.button("📐 Refresh SnR Swing (1.5yr/10%)", use_container_width=True):
+    scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
+    if scrips is None:
+        st.sidebar.error("❌ Google Sheet credentials not found.")
+    elif not scrips:
+        st.sidebar.warning("⚠️ No tickers found.")
+    else:
+        from datetime import datetime as _dt
+        formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+        prog_bar   = st.sidebar.progress(0)
+        status_txt = st.sidebar.empty()
+        total      = len(formatted_tickers)
+        ok_count   = 0; failed = []
+        print(f"\n{'='*60}\n📐 SnR Swing — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
+        for i, ticker in enumerate(formatted_tickers):
+            status_txt.text(f"SnR Swing: {ticker} ({i+1}/{total})")
+            try:
+                tr.SnR_Swing_Strategy(ticker, verbose=False, force_refresh=force_scan)
+                ok_count += 1
+            except Exception as e:
+                failed.append(ticker); print(f"  ❌ {ticker}: {e}")
+            prog_bar.progress((i+1)/total)
+        prog_bar.empty(); status_txt.empty()
+        print(f"{'='*60}\n✅ SnR Swing COMPLETE: {ok_count}/{total} ok  |  {len(failed)} failed")
+        if failed: [print(f"      • {t}") for t in failed]
+        print(f"{'='*60}\n")
+        if failed: st.warning(f"⚠️ SnR Swing: {ok_count}/{total} ok, {len(failed)} failed.")
+        else:       st.success(f"✅ SnR Swing Scan Complete — {ok_count}/{total} stocks processed.")
+        time.sleep(1); st.rerun()
+
+if st.sidebar.button("📐 Refresh SnR Short (1yr/5%)", use_container_width=True):
+    scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
+    if scrips is None:
+        st.sidebar.error("❌ Google Sheet credentials not found.")
+    elif not scrips:
+        st.sidebar.warning("⚠️ No tickers found.")
+    else:
+        from datetime import datetime as _dt
+        formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+        prog_bar   = st.sidebar.progress(0)
+        status_txt = st.sidebar.empty()
+        total      = len(formatted_tickers)
+        ok_count   = 0; failed = []
+        print(f"\n{'='*60}\n📐 SnR Short — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
+        for i, ticker in enumerate(formatted_tickers):
+            status_txt.text(f"SnR Short: {ticker} ({i+1}/{total})")
+            try:
+                tr.SnR_Short_Strategy(ticker, verbose=False, force_refresh=force_scan)
+                ok_count += 1
+            except Exception as e:
+                failed.append(ticker); print(f"  ❌ {ticker}: {e}")
+            prog_bar.progress((i+1)/total)
+        prog_bar.empty(); status_txt.empty()
+        print(f"{'='*60}\n✅ SnR Short COMPLETE: {ok_count}/{total} ok  |  {len(failed)} failed")
+        if failed: [print(f"      • {t}") for t in failed]
+        print(f"{'='*60}\n")
+        if failed: st.warning(f"⚠️ SnR Short: {ok_count}/{total} ok, {len(failed)} failed.")
+        else:       st.success(f"✅ SnR Short Scan Complete — {ok_count}/{total} stocks processed.")
+        time.sleep(1); st.rerun()
 
 @st.dialog("Current Status of Open Positions", width="large")
 def show_open_positions():
@@ -595,10 +1372,12 @@ def show_open_positions():
             creds = ServiceAccountCredentials.from_json_keyfile_name("gspread-creds.json", scope)
             spread = Spread("17WJDJkkHfgnGHq6QV8iXVvau1DEIk_frtXIh-BfBq9Q", sheet="Open Positions", creds=creds)
             df = spread.sheet_to_df(index=None)
+            df.columns = df.columns.str.strip()
             
             try:
                 closed_spread = Spread("17WJDJkkHfgnGHq6QV8iXVvau1DEIk_frtXIh-BfBq9Q", sheet="Closed Positions", creds=creds)
                 df_closed = closed_spread.sheet_to_df(index=None)
+                df_closed.columns = df_closed.columns.str.strip()
             except Exception:
                 df_closed = pd.DataFrame()
             
@@ -886,74 +1665,11 @@ if st.sidebar.button("Check current status of stocks"):
     show_open_positions()
 
 # --- Helper: Load Data ---
-@st.cache_data(ttl=1800)  # 30-min TTL
-def load_master_data():
-    return tr.get_all_scrips_data("Sheet3.1 5Apr")
+# Note: valid_tickers is now prepared at startup (line ~100) to ensure indices are available for all strategy cards
 
-if st.sidebar.button("🔄 Reload Sheet Data", help="Clears cache and re-fetches stock data from Google Sheets"):
-    st.cache_data.clear()
-    st.rerun()
-
-def load_local_data():
-    rec_df = pd.DataFrame()
-    hist_df = pd.DataFrame()
-    hl_hist_df = pd.DataFrame()
-    env_hist_df = pd.DataFrame()
-    super_hist_df = pd.DataFrame()
-    rsi20_hist_df = pd.DataFrame()
-    bb_hist_df = pd.DataFrame()
-    kv_hist_df = pd.DataFrame()
-    sma_hist_df = pd.DataFrame()
-    
-    if os.path.exists(REC_FILE):
-        try: rec_df = pd.read_csv(REC_FILE)
-        except: pass
-        
-    if os.path.exists(HIST_FILE):
-        try: hist_df = pd.read_csv(HIST_FILE)
-        except: pass
-        
-    if os.path.exists(ENV_HIST_FILE):
-        try: env_hist_df = pd.read_csv(ENV_HIST_FILE)
-        except: pass
-
-    if os.path.exists(HL_HIST_FILE):
-        try: hl_hist_df = pd.read_csv(HL_HIST_FILE)
-        except: pass
-
-    if os.path.exists(SUPER_HIST_FILE):
-        try: super_hist_df = pd.read_csv(SUPER_HIST_FILE)
-        except: pass
-    if os.path.exists(RSI20_HIST_FILE):
-        try: rsi20_hist_df = pd.read_csv(RSI20_HIST_FILE)
-        except: pass
-    if os.path.exists(BB_HIST_FILE):
-        try: bb_hist_df = pd.read_csv(BB_HIST_FILE)
-        except: pass
-        
-    if os.path.exists(KV_HIST_FILE):
-        try: kv_hist_df = pd.read_csv(KV_HIST_FILE)
-        except: pass
-        
-    if os.path.exists(SMA_HIST_FILE):
-        try: sma_hist_df = pd.read_csv(SMA_HIST_FILE)
-        except: pass
-        
-    return rec_df, hist_df, hl_hist_df, env_hist_df, super_hist_df, rsi20_hist_df, bb_hist_df, kv_hist_df, sma_hist_df
-
-master_df = load_master_data()
-rec_data, hist_data, hl_hist_data, env_hist_data, super_hist_data, rsi20_hist_data, bb_hist_data, kv_hist_data, sma_hist_data = load_local_data()
-
-# --- Helper: Prepare Master Data Filters ---
-valid_tickers = []
-if not master_df.empty:
-    if 'scrip' in master_df.columns:
-        # Normalize: ensure string and stripped
-        master_df['scrip_clean'] = master_df['scrip'].astype(str).str.strip()
-        valid_tickers = master_df['scrip_clean'].tolist()
 
 # --- Helper: Apply Filters & Calculate Cols ---
-# Calculate Capitalization
+# Calculate Capitalization and CS Score
 if not master_df.empty:
     # Assuming Column B is at index 1.
     # We should verify column name or just verify index.
@@ -969,6 +1685,9 @@ if not master_df.empty:
         except:
             return "Unknown"
 
+    # Store the raw numeric score in CS column
+    master_df['CS'] = pd.to_numeric(master_df[col_b_name], errors='coerce')
+    # Store the category in Capitalization column
     master_df['Capitalization'] = master_df[col_b_name].apply(get_cap_category)
 
 
@@ -1026,7 +1745,7 @@ if st.session_state.get('show_research', False):
     st.subheader(f"Strategy Results for {selected_index}")
 
     research_tabs = st.tabs([
-        "Fantastic", "52Wk HL", "Envelope", "Super", "RSI-20", "Bollinger", "Knoxville", "SMA"
+        "Fantastic", "52Wk HL", "Envelope", "Super", "RSI-20", "Bollinger", "Knoxville", "SMA", "67 Ka Funda", "SnR Major", "SnR Swing", "SnR Short"
     ])
 
     with research_tabs[0]:
@@ -1060,6 +1779,28 @@ if st.session_state.get('show_research', False):
     with research_tabs[7]:
         sma_hist_filtered = filter_history_data(sma_hist_data, index_stocks, hist_start_date, hist_end_date)
         st.dataframe(sma_hist_filtered, use_container_width=True, hide_index=True)
+
+    with research_tabs[8]:
+        s67_hist_filtered = filter_history_data(sattar_67_hist_data, index_stocks, hist_start_date, hist_end_date)
+        st.dataframe(s67_hist_filtered, use_container_width=True, hide_index=True)
+
+    with research_tabs[9]:
+        snr_maj_filtered = filter_history_data(snr_major_hist_data, index_stocks, hist_start_date, hist_end_date)
+        if not snr_maj_filtered.empty:
+            st.caption(f"📐 {len(snr_maj_filtered)} major S/R pairs across {snr_maj_filtered['Ticker'].nunique()} stocks (5yr / 30%)")
+        st.dataframe(snr_maj_filtered, use_container_width=True, hide_index=True)
+
+    with research_tabs[10]:
+        snr_swg_filtered = filter_history_data(snr_swing_hist_data, index_stocks, hist_start_date, hist_end_date)
+        if not snr_swg_filtered.empty:
+            st.caption(f"📐 {len(snr_swg_filtered)} swing S/R pairs across {snr_swg_filtered['Ticker'].nunique()} stocks (1.5yr / 10%)")
+        st.dataframe(snr_swg_filtered, use_container_width=True, hide_index=True)
+
+    with research_tabs[11]:
+        snr_sht_filtered = filter_history_data(snr_short_hist_data, index_stocks, hist_start_date, hist_end_date)
+        if not snr_sht_filtered.empty:
+            st.caption(f"📐 {len(snr_sht_filtered)} short S/R pairs across {snr_sht_filtered['Ticker'].nunique()} stocks (1yr / 5%)")
+        st.dataframe(snr_sht_filtered, use_container_width=True, hide_index=True)
 
     st.stop() # Stop rendering the rest of the dashboard
 
@@ -1108,6 +1849,12 @@ with st.expander("Fundamental Filters", expanded=True):
                 active_filters['Industry'] = ("IN", selected_industries)
                 
     st.markdown("#### Numeric & Boolean Filters")
+    
+    # Add Indices filter at the top - radio button with 3 options
+    indices_filter = st.radio("Display Filter:", ["All", "Stocks Only", "Indices Only"], 
+                              index=0, horizontal=True, key="indices_display_filter",
+                              help="Choose what to display: All tickers, only stocks, or only indices")
+    
     cols = st.columns(3)
     
     for i, col_name in enumerate([f for f in available_filters if f not in ["Sector", "Industry"]]):
@@ -1135,6 +1882,13 @@ with st.expander("Fundamental Filters", expanded=True):
     # Apply Filters
     filtered_master = master_df.copy()
     
+    # Ensure scrip_clean exists on filtered_master (may be absent if loaded from cache without it)
+    if 'scrip_clean' not in filtered_master.columns:
+        if 'scrip' in filtered_master.columns:
+            filtered_master['scrip_clean'] = filtered_master['scrip'].astype(str).str.strip()
+        else:
+            filtered_master['scrip_clean'] = ""
+
     # Apply General Group Filter
     if stock_group == "Super 45":
         filtered_master = filtered_master[filtered_master['scrip_clean'].isin(SUPER_45)]
@@ -1173,8 +1927,33 @@ with st.expander("Fundamental Filters", expanded=True):
         st.write(f"Stocks matching criteria: {len(filtered_master)}")
 
     # Update valid tickers based on filters
+    # Start with filtered stocks from master_df
+    filtered_stocks = []
     if 'scrip_clean' in filtered_master.columns:
-        valid_tickers = filtered_master['scrip_clean'].tolist()
+        filtered_stocks = filtered_master['scrip_clean'].tolist()
+    
+    # Apply Indices display filter to determine final valid_tickers
+    try:
+        indices = tr.get_nse_indices()
+        indices_clean = [idx.replace('NSE:', '').replace('-EQ', '').strip() for idx in indices]
+        
+        if indices_filter == "All":
+            # Combine filtered stocks + all indices
+            valid_tickers = filtered_stocks + indices_clean
+            print(f"ℹ️ All: Showing {len(filtered_stocks)} stocks + {len(indices_clean)} indices = {len(valid_tickers)} total")
+        
+        elif indices_filter == "Stocks Only":
+            # Only filtered stocks, no indices
+            valid_tickers = filtered_stocks
+            print(f"ℹ️ Stocks Only: Showing {len(valid_tickers)} stocks")
+        
+        elif indices_filter == "Indices Only":
+            # Only indices, no stocks
+            valid_tickers = indices_clean
+            print(f"ℹ️ Indices Only: Showing {len(valid_tickers)} indices")
+    except Exception as e:
+        print(f"⚠️ Error applying indices filter: {e}")
+        valid_tickers = filtered_stocks  # Fallback to stocks only
 
     # --- Apply Global Signal Type Filter ---
     if selected_signals and not rec_data.empty:
@@ -1299,7 +2078,7 @@ def draw_strategy_card(title, data, history_df, key_prefix, columns=None, help_t
             sell_cols = ['Sell Date', 'Sell_Date', 'Date of Sell', 'High Found Date']
             active_sell_col = next((c for c in sell_cols if c in h_tmp.columns), None)
             
-            # --- Calculate Average CAGR ---
+            # --- Calculate Average Gains and Days ---
             col_map = {
                 'fantastic': ('Date of Buy', 'Date of Sell', 'Buy Price', 'Sell Price'),
                 'hl_strategy': ('Low Found Date', 'High Found Date', 'Low Found Price', 'High Found Price'),
@@ -1308,7 +2087,12 @@ def draw_strategy_card(title, data, history_df, key_prefix, columns=None, help_t
                 'rsi20_strategy': ('Buy_Date', 'Sell_Date', 'Buy_Price', 'Sell_Price'),
                 'bb_strategy': ('Buy_Date', 'Sell_Date', 'Buy_Price', 'Sell_Price'),
                 'knoxville_strategy': ('Buy_Date', 'Sell_Date', 'Buy_Price', 'Sell_Price'),
-                'sma_strategy': ('Buy Date', 'Sell Date', 'Buy Price', 'Sell Price')
+                'sma_strategy': ('Buy Date', 'Sell Date', 'Buy Price', 'Sell Price'),
+                'sattar_67_strategy': ('Entry_Date', 'Exit_Date', 'Entry_Price', 'Exit_Price'),
+                # SnR Major/Swing: CS = number of distinct S/R level pairs per ticker
+                'snr_major_strategy': None,
+                'snr_swing_strategy': None,
+                'snr_short_strategy': None,
             }
             
             cols_found = col_map.get(key_prefix)
@@ -1338,17 +2122,25 @@ def draw_strategy_card(title, data, history_df, key_prefix, columns=None, help_t
                     ].copy()
                     
                     if not valid_closed.empty:
-                        valid_closed['CAGR'] = ((valid_closed[s_price_col] / valid_closed[b_price_col]) ** (365 / valid_closed['_days']) - 1) * 100
-                        cagr_avg = valid_closed.groupby('_clean_h')['CAGR'].mean().reset_index(name='Avg CAGR %')
-                        data = data.merge(cagr_avg, left_on='_clean_t', right_on='_clean_h', how='left').drop(columns=['_clean_h'])
+                        valid_closed['Gain %'] = ((valid_closed[s_price_col] / valid_closed[b_price_col]) - 1) * 100
+                        metrics_avg = valid_closed.groupby('_clean_h').agg({
+                            'Gain %': 'mean',
+                            '_days': 'mean'
+                        }).reset_index()
+                        metrics_avg.columns = ['_clean_h', 'Avg Gains %', 'Avg Days']
+                        data = data.merge(metrics_avg, left_on='_clean_t', right_on='_clean_h', how='left').drop(columns=['_clean_h'])
                     else:
-                        data['Avg CAGR %'] = 0.0
+                        data['Avg Gains %'] = 0.0
+                        data['Avg Days'] = 0.0
                 else:
-                    data['Avg CAGR %'] = 0.0
+                    data['Avg Gains %'] = 0.0
+                    data['Avg Days'] = 0.0
             else:
-                data['Avg CAGR %'] = 0.0
+                data['Avg Gains %'] = 0.0
+                data['Avg Days'] = 0.0
             
-            data['Avg CAGR %'] = data['Avg CAGR %'].fillna(0.0).round(1)
+            data['Avg Gains %'] = data['Avg Gains %'].fillna(0.0).round(1)
+            data['Avg Days'] = data['Avg Days'].fillna(0.0).round(1)
             # ------------------------------
 
             if active_sell_col:
@@ -1356,6 +2148,12 @@ def draw_strategy_card(title, data, history_df, key_prefix, columns=None, help_t
                 closed_trades = h_tmp[h_tmp[active_sell_col].notna() & (h_tmp[active_sell_col].astype(str).str.strip() != "")]
                 cs_counts = closed_trades.groupby('_clean_h').size().reset_index(name='CS')
                 data = data.merge(cs_counts, left_on='_clean_t', right_on='_clean_h', how='left').drop(columns=['_clean_h'])
+            elif key_prefix in ('snr_major_strategy', 'snr_swing_strategy', 'snr_short_strategy'):
+                # CS is pre-populated per-channel (score) via expand_snr_all_signals().
+                # Only fall back to history row count if CS not already in data.
+                if 'CS' not in data.columns:
+                    cs_counts = h_tmp.groupby('_clean_h').size().reset_index(name='CS')
+                    data = data.merge(cs_counts, left_on='_clean_t', right_on='_clean_h', how='left').drop(columns=['_clean_h'])
             else:
                 data['CS'] = 0
         else:
@@ -1418,10 +2216,12 @@ def draw_strategy_card(title, data, history_df, key_prefix, columns=None, help_t
                 cols_to_show = [c for c in cols_to_show if c in data.columns]
 
             if 'CS' in data.columns:
-                # Prepend CS and Avg CAGR % to the columns list
+                # Prepend CS and new metrics to the columns list
                 new_cols = []
-                if 'Avg CAGR %' in data.columns:
-                    new_cols.append('Avg CAGR %')
+                if 'Avg Gains %' in data.columns:
+                    new_cols.append('Avg Gains %')
+                if 'Avg Days' in data.columns:
+                    new_cols.append('Avg Days')
                 new_cols.append('CS')
                 cols_to_show = new_cols + [c for c in cols_to_show if c not in new_cols]
 
@@ -1465,8 +2265,8 @@ def draw_strategy_card(title, data, history_df, key_prefix, columns=None, help_t
 
                     # Identify numeric columns from display list that are worth filtering
                     filter_targets = []
-                    common_metrics = ['CS', 'Avg CAGR %']
-                    keywords = ['pct', '%', 'gain', 'dist', 'cs', 'cagr']
+                    common_metrics = ['CS', 'Avg Gains %', 'Avg Days']
+                    keywords = ['pct', '%', 'gain', 'dist', 'cs', 'cagr', 'days']
                     
                     for c in cols_to_show:
                         if c in common_metrics or any(kw in c.lower() for kw in keywords):
@@ -1510,10 +2310,10 @@ def draw_strategy_card(title, data, history_df, key_prefix, columns=None, help_t
                     data[c] = data[c].apply(clean_numeric)
                     col_cfg[c] = st.column_config.NumberColumn(format="%.2f%%")
                 
-                # 2. Confidence Score (CS) - Ensure integer
-                if c == 'CS':
-                    data[c] = pd.to_numeric(data[c], errors='coerce').fillna(0).astype(int)
-                    col_cfg[c] = st.column_config.NumberColumn(format="%d")
+                # 2. Confidence Score (CS) or Days - Ensure integer/rounded number
+                if c in ('CS', 'Avg Days'):
+                    data[c] = pd.to_numeric(data[c], errors='coerce').fillna(0).astype(float if c == 'Avg Days' else int)
+                    col_cfg[c] = st.column_config.NumberColumn(format="%d" if c == 'CS' else "%.1f")
 
             df_kwargs = {
                 "width": "stretch",
@@ -1644,10 +2444,6 @@ with st.expander("Strategy Guide: How it works", expanded=False):
 # --- Telegram Integration ---
 st.sidebar.divider()
 st.sidebar.header("📢 Telegram Notifications")
-tg_token = st.sidebar.text_input("Bot Token", value="8735740691:AAG0eIxxj9PHIPr5a80D0lz7rMvgDuNLR1Q", type="password")
-tg_chat_id = st.sidebar.text_input("Chat ID", value="5237321801", help="Enter your Telegram Chat ID (get it from @userinfobot)")
-if tg_chat_id:
-    st.session_state.tg_chat_id = tg_chat_id
 
 if st.sidebar.button("🚀 Send Signal Report to Telegram", use_container_width=True):
     run_telegram_reports(tg_token, tg_chat_id, rec_data, master_df)
@@ -1659,10 +2455,12 @@ if not focus_strategy:
     row1 = st.columns(3)
     row2 = st.columns(3)
     row3 = st.columns(3)
+    row4 = st.columns(4)
 else:
     row1 = [st.container() for _ in range(3)]
     row2 = [st.container() for _ in range(3)]
     row3 = [st.container() for _ in range(3)]
+    row4 = [st.container() for _ in range(4)]
 
 with row1[0]:
     # Fantastic Indicator Card
@@ -1702,11 +2500,8 @@ with row1[0]:
                      fantastic_df['Buy Date'] = fantastic_df['Fantastic_Buy_Date'] if 'Fantastic_Buy_Date' in fantastic_df.columns else ""
                      fantastic_df['Sell Date'] = fantastic_df['Fantastic_Sell_Date'] if 'Fantastic_Sell_Date' in fantastic_df.columns else ""
                      
-                     # Apply Global Date Filter
-    fantastic_df = filter_by_buy_date(fantastic_df, 'Buy Date', selected_dates)
-    
     draw_strategy_card("Fantastic Strategy", fantastic_df, hist_data, "fantastic", 
-                       columns=['Ticker', 'Pct_From_52W_High', 'Pct_From_3Yr_High', 'Pct_Buy_From_CMP', 'Signal Type', 'Fantastic_Buy_Price', 'Fantastic_Sell_Price', 'Buy Date', 'Sell Date'],
+                       columns=['Ticker', 'Pct_Buy_From_CMP', 'Pct_From_52W_High', 'Pct_From_3Yr_High', 'Signal Type', 'Fantastic_Buy_Price', 'Fantastic_Sell_Price', 'Buy Date', 'Sell Date'],
                        help_text="Oversold bounce strategy using MAs, Stochastics, and 52-week high distance.",
                        date_col='Fantastic_Last_Processed_Date',
                        sig_col_name='Signal Type')
@@ -1755,11 +2550,8 @@ with row1[1]:
                  hl_buy_df['Buy Date'] = hl_buy_df.get('HL_Low_Found_Date', 'NA')
                  hl_buy_df['Sell Date'] = hl_buy_df.get('HL_High_Found_Date', 'NA')
                  
-                 # Apply Global Date Filter
-                 hl_buy_df = filter_by_buy_date(hl_buy_df, 'Buy Date', selected_dates)
-    
     draw_strategy_card("52 Week High Low", hl_buy_df, hl_hist_data, "hl_strategy",
-                       columns=['Ticker', 'Pct_From_52W_High', 'Pct_From_3Yr_High', 'Pct_low_From_CMP', 'Pct_high_From_CMP', 'Signal Type', 'Buy Date', 'HighLow_Buy_Price', 'HighLow_Target_Price', 'Sell Date', 'HighLow_Sell_Price'],
+                       columns=['Ticker', 'Pct_low_From_CMP', 'Pct_high_From_CMP', 'Pct_From_52W_High', 'Pct_From_3Yr_High', 'Signal Type', 'Buy Date', 'HighLow_Buy_Price', 'HighLow_Target_Price', 'Sell Date', 'HighLow_Sell_Price'],
                        help_text="Long-term mean reversion buying 18-month lows and selling 18-month highs.",
                        date_col='HighLow_Last_Processed_Date',
                        sig_col_name='Signal Type')
@@ -1772,6 +2564,7 @@ with row1[2]:
         col_name = 'Envelope_Signal'
         if col_name in rec_data.columns:
             raw_env = rec_data[rec_data[col_name].astype(str).str.contains("Buy|Sell", case=False, na=False)].copy()
+            
             if valid_tickers:
                  raw_env['clean_ticker'] = raw_env['Ticker'].astype(str).str.replace("NSE:", "").str.replace("-EQ", "").str.strip()
                  env_buy_df = raw_env[raw_env['clean_ticker'].isin(valid_tickers)]
@@ -1782,12 +2575,9 @@ with row1[2]:
                  env_buy_df['Buy Date'] = env_buy_df['Envelope_Buy_Date'] if 'Envelope_Buy_Date' in env_buy_df.columns else ""
                  env_buy_df['Sell Date'] = env_buy_df['Envelope_Sell_Date'] if 'Envelope_Sell_Date' in env_buy_df.columns else ""
                  env_buy_df['Pct_Buy_From_CMP'] = env_buy_df['Pct_Buy_From_CMP'] if 'Pct_Buy_From_CMP' in env_buy_df.columns else ""
-                 
-                 # Apply Global Date Filter
-                 env_buy_df = filter_by_buy_date(env_buy_df, 'Buy Date', selected_dates)
 
     draw_strategy_card("Envelope Strategy", env_buy_df, env_hist_data, "env_strategy",
-                       columns=['Ticker', 'Pct_From_52W_High', 'Pct_From_3Yr_High', 'Pct_Buy_From_CMP', 'Envelope_Signal', 'Envelope_Buy_Price', 'Envelope_Sell_Price', 'Buy Date', 'Sell Date'],
+                       columns=['Ticker', 'Pct_Buy_From_CMP', 'Pct_From_52W_High', 'Pct_From_3Yr_High', 'Envelope_Signal', 'Envelope_Buy_Price', 'Envelope_Sell_Price', 'Buy Date', 'Sell Date'],
                        help_text="Mean reversion strategy using a 13% envelope around the 200-day SMA.",
                        date_col='Envelope_Last_Processed_Date',
                        sig_col_name='Envelope_Signal')
@@ -1829,15 +2619,13 @@ with row2[0]:
             else:
                 super_buy_df['pct_buy_from_CMP'] = np.nan
 
-            super_buy_df = filter_by_buy_date(super_buy_df, 'Buy Date', selected_dates)
-
     draw_strategy_card(
         "⚡ Super Strategy (20% Rally)",
         super_buy_df,
         super_hist_data,
         "super_strategy",
         columns=[
-            'Ticker', 'Super_Signal', 'Super_RS_Price', 'pct_buy_from_CMP', 'Super_Target_Price',
+            'Ticker', 'pct_buy_from_CMP', 'Super_Signal', 'Super_RS_Price', 'Super_Target_Price',
             'Super_Rally_Start_Date', 'Buy Date',
             'Super_Possible_Gain_Pct', 'Super_Pct_from_52W_High', 'Super_Pct_from_3Yr_High'
         ],
@@ -1860,7 +2648,6 @@ with row3[1]:
         # Apply Global Date Filter
         if not rsi_buy_df.empty:
             rsi_buy_df['Buy Date'] = rsi_buy_df['RSI20_Buy_Date'] if 'RSI20_Buy_Date' in rsi_buy_df.columns else ""
-            rsi_buy_df = filter_by_buy_date(rsi_buy_df, 'Buy Date', selected_dates)
 
     draw_strategy_card(
         "📉 RSI-20 Strategy",
@@ -1890,7 +2677,6 @@ with row2[2]:
         # Apply Global Date Filter
         if not bb_buy_df.empty:
             bb_buy_df['Buy Date'] = bb_buy_df['BB_Buy_Date'] if 'BB_Buy_Date' in bb_buy_df.columns else ""
-            bb_buy_df = filter_by_buy_date(bb_buy_df, 'Buy Date', selected_dates)
 
     draw_strategy_card(
         "🔵 Bollinger Band Strategy",
@@ -1898,8 +2684,8 @@ with row2[2]:
         bb_hist_data,
         "bb_strategy",
         columns=[
-            'Ticker', 'BB_Pct_from_52W_High', 'BB_Pct_from_3Yr_High', 'BB_Signal', 'BB_Lower (BUY)', 'BB_Upper (SELL)',
-            'BB_Buy_Date', 'BB_Sell_Date', 'BB_Pct_Buy_From_CMP'
+            'Ticker', 'BB_Pct_Buy_From_CMP', 'BB_Pct_from_52W_High', 'BB_Pct_from_3Yr_High', 'BB_Signal', 'BB_Lower (BUY)', 'BB_Upper (SELL)',
+            'BB_Buy_Date', 'BB_Sell_Date'
         ],
         help_text="Buys at the 200-period Lower Bollinger Band and sells at the Higher Band.",
         date_col='BB_Last_Processed_Date',
@@ -1920,7 +2706,6 @@ with row3[0]:
         # Apply Global Date Filter
         if not kv_buy_df.empty:
             kv_buy_df['Buy Date'] = kv_buy_df['KV_Buy_Date'] if 'KV_Buy_Date' in kv_buy_df.columns else ""
-            kv_buy_df = filter_by_buy_date(kv_buy_df, 'Buy Date', selected_dates)
 
     draw_strategy_card(
         "🟢 Knoxville Strategy",
@@ -1950,7 +2735,6 @@ with row2[1]:
         # Apply Global Date Filter
         if not sma_buy_df.empty:
             sma_buy_df['Buy Date'] = sma_buy_df['SMA_Buy_Date'] if 'SMA_Buy_Date' in sma_buy_df.columns else ""
-            sma_buy_df = filter_by_buy_date(sma_buy_df, 'Buy Date', selected_dates)
 
     draw_strategy_card(
         "📈 SMA Strategy",
@@ -1958,12 +2742,128 @@ with row2[1]:
         sma_hist_data,
         "sma_strategy",
         columns=[
-            'Ticker', 'SMA_Signal', 'SMA_Buy_Price', 'SMA_Sell_Price',
-            'Buy Date', 'SMA_Sell_Date', 'SMA_Pct_Buy_From_CMP', 'SMA_Pct_from_52W_High', 'SMA_Pct_from_3Yr_High'
+            'Ticker', 'SMA_Pct_Buy_From_CMP', 'SMA_Signal', 'SMA_Buy_Price', 'SMA_Sell_Price',
+            'Buy Date', 'SMA_Sell_Date', 'SMA_Pct_from_52W_High', 'SMA_Pct_from_3Yr_High'
         ],
         help_text="Uses 20, 50, and 200 SMA for trend exhaustion and reversal signals.",
         date_col='SMA_Last_Processed_Date',
         sig_col_name='SMA_Signal'
+    )
+
+with row4[0]:
+    # 67 Ka Funda Card
+    s67_buy_df = pd.DataFrame()
+    if not rec_data.empty and 'S67_Signal' in rec_data.columns:
+        raw_s67 = rec_data[rec_data['S67_Signal'].isin(['BUY', 'SELL'])].copy()
+        if valid_tickers:
+            raw_s67['clean_ticker'] = raw_s67['Ticker'].astype(str).str.replace("NSE:", "").str.replace("-EQ", "").str.strip()
+            s67_buy_df = raw_s67[raw_s67['clean_ticker'].isin(valid_tickers)]
+        else:
+            s67_buy_df = raw_s67 if master_df.empty else pd.DataFrame()
+
+        if not s67_buy_df.empty:
+            s67_buy_df['Buy Date'] = s67_buy_df.get('S67_Entry_Date', '')
+
+    draw_strategy_card(
+        "🔴 67 Ka Funda",
+        s67_buy_df,
+        sattar_67_hist_data,
+        "sattar_67_strategy",
+        columns=[
+            'Ticker', 'S67_Signal', 'S67_Entry_Price', 'S67_Pct_Down_At_Entry',
+            'S67_Pct_From_Entry_CMP', 'S67_Target_Price', 'Buy Date',
+            'S67_Curr_Pct_From_3Yr_High'
+        ],
+        help_text="Buys when a stock is ≥67% below its 3-year high. Sells when it recovers to 50% of that high.",
+        date_col='S67_Run_Date',
+        sig_col_name='S67_Signal'
+    )
+
+with row4[1]:
+    # SnR Major Card (5yr / 30%)
+    snr_maj_df = pd.DataFrame()
+    if not rec_data.empty and 'SnR_Maj_Signal' in rec_data.columns:
+        raw_snr_maj = rec_data[rec_data['SnR_Maj_Signal'].isin(['BUY', 'SELL', 'WATCH'])].copy()
+        if valid_tickers:
+            raw_snr_maj['clean_ticker'] = raw_snr_maj['Ticker'].astype(str).str.replace("NSE:", "").str.replace("-EQ", "").str.strip()
+            snr_maj_df = raw_snr_maj[raw_snr_maj['clean_ticker'].isin(valid_tickers)]
+        else:
+            snr_maj_df = raw_snr_maj if master_df.empty else pd.DataFrame()
+    # Expand: one row per channel, CS = that channel's score
+    snr_maj_df = expand_snr_all_signals(snr_maj_df, 'SnR_Maj')
+
+    draw_strategy_card(
+        "📐 SnR Major (5yr / 30%)",
+        snr_maj_df,
+        snr_major_hist_data,
+        "snr_major_strategy",
+        columns=[
+            'Ticker', 'SnR_Maj_Signal', 'Pct_From_52W_High', 'Pct_From_2Y_High',
+            'SnR_Maj_Support', 'SnR_Maj_Resistance',
+            'SnR_Maj_Pct_From_Support', 'SnR_Maj_Pct_From_Resistance',
+            'SnR_Maj_Channel_Gain_Pct', 'SnR_Maj_Score', 'SnR_Maj_CMP'
+        ],
+        help_text="Structural S/R zones via 5-year zigzag pivots (≥30% swings). Major long-term levels.",
+        date_col='SnR_Maj_Run_Date',
+        sig_col_name='SnR_Maj_Signal'
+    )
+
+with row4[2]:
+    # SnR Swing Card (1.5yr / 10%)
+    snr_swg_df = pd.DataFrame()
+    if not rec_data.empty and 'SnR_Swg_Signal' in rec_data.columns:
+        raw_snr_swg = rec_data[rec_data['SnR_Swg_Signal'].isin(['BUY', 'SELL', 'WATCH'])].copy()
+        if valid_tickers:
+            raw_snr_swg['clean_ticker'] = raw_snr_swg['Ticker'].astype(str).str.replace("NSE:", "").str.replace("-EQ", "").str.strip()
+            snr_swg_df = raw_snr_swg[raw_snr_swg['clean_ticker'].isin(valid_tickers)]
+        else:
+            snr_swg_df = raw_snr_swg if master_df.empty else pd.DataFrame()
+    # Expand: one row per channel, CS = that channel's score
+    snr_swg_df = expand_snr_all_signals(snr_swg_df, 'SnR_Swg')
+
+    draw_strategy_card(
+        "📐 SnR Swing (1.5yr / 10%)",
+        snr_swg_df,
+        snr_swing_hist_data,
+        "snr_swing_strategy",
+        columns=[
+            'Ticker', 'SnR_Swg_Signal', 'Pct_From_52W_High', 'Pct_From_2Y_High',
+            'SnR_Swg_Support', 'SnR_Swg_Resistance',
+            'SnR_Swg_Pct_From_Support', 'SnR_Swg_Pct_From_Resistance',
+            'SnR_Swg_Channel_Gain_Pct', 'SnR_Swg_Score', 'SnR_Swg_CMP'
+        ],
+        help_text="Tactical S/R zones via 1.5-year zigzag pivots (≥10% swings). Short-term swing levels.",
+        date_col='SnR_Swg_Run_Date',
+        sig_col_name='SnR_Swg_Signal'
+    )
+
+with row4[3]:
+    # SnR Short Card (1yr / 5%)
+    snr_sht_df = pd.DataFrame()
+    if not rec_data.empty and 'SnR_Sht_Signal' in rec_data.columns:
+        raw_snr_sht = rec_data[rec_data['SnR_Sht_Signal'].isin(['BUY', 'SELL', 'WATCH'])].copy()
+        if valid_tickers:
+            raw_snr_sht['clean_ticker'] = raw_snr_sht['Ticker'].astype(str).str.replace("NSE:", "").str.replace("-EQ", "").str.strip()
+            snr_sht_df = raw_snr_sht[raw_snr_sht['clean_ticker'].isin(valid_tickers)]
+        else:
+            snr_sht_df = raw_snr_sht if master_df.empty else pd.DataFrame()
+    # Expand: one row per channel, CS = that channel's score
+    snr_sht_df = expand_snr_all_signals(snr_sht_df, 'SnR_Sht')
+
+    draw_strategy_card(
+        "📐 SnR Short (1yr / 5%)",
+        snr_sht_df,
+        snr_short_hist_data,
+        "snr_short_strategy",
+        columns=[
+            'Ticker', 'SnR_Sht_Signal', 'Pct_From_52W_High', 'Pct_From_2Y_High',
+            'SnR_Sht_Support', 'SnR_Sht_Resistance',
+            'SnR_Sht_Pct_From_Support', 'SnR_Sht_Pct_From_Resistance',
+            'SnR_Sht_Channel_Gain_Pct', 'SnR_Sht_Score', 'SnR_Sht_CMP'
+        ],
+        help_text="Short-term S/R zones via 1-year zigzag pivots (≥5% swings). High-frequency intraday/weekly levels.",
+        date_col='SnR_Sht_Run_Date',
+        sig_col_name='SnR_Sht_Signal'
     )
 
 # --- Render Stock Details using dynamic state ---

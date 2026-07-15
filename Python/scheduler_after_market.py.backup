@@ -1,0 +1,133 @@
+
+from datetime import datetime, date
+print(f"=== Script started at {datetime.now()} ===", flush=True)
+import sys
+import os
+
+import pandas as pd
+import notifier
+
+import trading_recommendations as tr
+
+# Add persistent daily lock file logic at the top
+LOCK_FILE = os.path.join(os.getcwd(), f"scheduler_done_{date.today()}.lock")
+
+def mark_success():
+    with open(LOCK_FILE, "w") as f:
+        f.write("done")
+
+def already_successful():
+    return os.path.exists(LOCK_FILE)
+
+if already_successful():
+    print(f"Scheduler already completed successfully for today. Exiting.")
+    exit(0)
+
+# Get tickers from your sheet or cache
+def get_tickers():
+    # You can adjust this to your preferred source
+    tickers = tr.read_scrips_from_sheet()
+    if tickers is not None:
+        # If tickers is a DataFrame with 'Ticker' column
+        if hasattr(tickers, 'columns') and 'Ticker' in tickers.columns:
+            return tickers['Ticker'].dropna().unique().tolist()
+        # If tickers is already a list
+        elif isinstance(tickers, list):
+            return tickers
+    # Fallback: scan cache folder
+    cache_dir = os.path.join("Python", "cache")
+    return [f.replace("_1440.csv", "") for f in os.listdir(cache_dir) if f.endswith("_1440.csv")]
+
+strategies = [
+    ("Fantastic_Indicator", tr.Fantastic_Indicator),
+    ("HighLow_Strategy", tr.HighLow_Strategy),
+    ("Envelope_Strategy", tr.Envelope_Strategy),
+    ("Super_Strategy", tr.Super_Strategy),
+    ("RSI20_Strategy", tr.RSI20_Strategy),
+    ("BB_Strategy", tr.BB_Strategy),
+    ("Knoxville_Strategy", tr.Knoxville_Strategy),
+    ("SMA_Strategy", tr.SMA_Strategy),
+]
+
+completed = set()
+tickers = get_tickers()
+
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN") or "<your-telegram-bot-token>"
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID") or "<your-chat-id>"
+
+def send_signal_report():
+    print("In Progress: Sending Signal Report to Telegram")
+    rec_file = os.path.join("Python", "cached_results", "recommendations.csv")
+    if not os.path.exists(rec_file):
+        print("recommendations.csv not found!")
+        return
+    rec_data = pd.read_csv(rec_file)
+    for strat_name, _ in strategies:
+        if strat_name == "Fantastic_Indicator":
+            cols = ['Ticker', 'Fantastic_Signal', 'Fantastic_Buy_Date']
+            title = "Fantastic Strategy Signals"
+        elif strat_name == "HighLow_Strategy":
+            cols = ['Ticker', 'HighLow_Signal', 'HL_Low_Found_Date']
+            title = "52W High Low Signals"
+        elif strat_name == "Envelope_Strategy":
+            cols = ['Ticker', 'Envelope_Signal', 'Envelope_Buy_Date']
+            title = "Envelope Strategy Signals"
+        elif strat_name == "Super_Strategy":
+            cols = ['Ticker', 'Super_Signal', 'Super_Buy_Date']
+            title = "Super Strategy Signals"
+        elif strat_name == "RSI20_Strategy":
+            cols = ['Ticker', 'RSI20_Signal', 'RSI20_Buy_Date']
+            title = "RSI20 Strategy Signals"
+        elif strat_name == "BB_Strategy":
+            cols = ['Ticker', 'BB_Signal', 'BB_Buy_Date']
+            title = "Bollinger Band Signals"
+        elif strat_name == "SMA_Strategy":
+            cols = ['Ticker', 'SMA_Signal', 'SMA_Buy_Date']
+            title = "SMA Strategy Signals"
+        elif strat_name == "Knoxville_Strategy":
+            cols = ['Ticker', 'KV_Signal', 'KV_Buy_Date']
+            title = "Knoxville Strategy Signals"
+        else:
+            continue
+        if all(col in rec_data.columns for col in cols):
+            df = rec_data[cols].dropna(how='all')
+            notifier.send_telegram_report(TELEGRAM_TOKEN, TELEGRAM_CHAT_ID, title, df, cols)
+    print("Completed: Sending Signal Report to Telegram")
+
+# Patch the job function to send telegram after all strategies
+def job():
+    global completed
+    now = datetime.now()
+    if now.hour < 16:
+        return  # Only run after 4PM
+
+    if "Update Prices" not in completed:
+        print("In Progress: Update Prices (Full Mode)")
+        tr.update_prices_full_mode_cache(tickers)
+        print("Completed: Update Prices (Full Mode)")
+        completed.add("Update Prices")
+
+    for strat_name, strat_func in strategies:
+        if strat_name not in completed:
+            print(f"In Progress: {strat_name}")
+            for ticker in tickers:
+                try:
+                    strat_func(ticker, verbose=True, force_refresh=True)
+                except Exception as e:
+                    print(f"Error in {strat_name} for {ticker}: {e}")
+            print(f"Completed: {strat_name}")
+            completed.add(strat_name)
+
+    if "Send Signal Report" not in completed:
+        send_signal_report()
+        completed.add("Send Signal Report")
+
+    # At the end of all goals achieved, create the lock file
+    if len(completed) == len(strategies) + 2:
+        print("All goals achieved. Exiting scheduler.")
+        mark_success()
+        exit(0)
+
+
+# Run the job once (for cron-based execution)
+job()

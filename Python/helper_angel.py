@@ -31,6 +31,23 @@ username = 'D58845590'
 password = '4044'  # This is 4 digit MPIN
 otp_token = '2GMIXLNUFLKYK4ASSVPGIF4ANE'
 allinst = pd.read_json('https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json')
+
+# Load angel_master.csv for indices with AMXIDX instrument type
+try:
+    angel_master = pd.read_csv('angel_master.csv', low_memory=False)
+    print(f"✅ Loaded angel_master.csv with {len(angel_master)} instruments")
+except Exception as e:
+    angel_master = pd.DataFrame()
+    print(f"⚠️ Could not load angel_master.csv: {e}")
+
+# Load nse_indices.csv with pre-mapped tokens for all NSE indices
+try:
+    nse_indices_df = pd.read_csv('nse_indices.csv')
+    print(f"✅ Loaded nse_indices.csv with {len(nse_indices_df)} indices")
+except Exception as e:
+    nse_indices_df = pd.DataFrame()
+    print(f"⚠️ Could not load nse_indices.csv: {e}")
+
 hist_obj = None  # module-level global
 
 def get_hist_obj():
@@ -78,6 +95,40 @@ def get_hist_obj():
 
 import time
 import pyotp
+
+def is_market_open():
+    """
+    Check if today is a trading day by checking if it's a weekend.
+    For more accuracy, you'd need to check NSE holiday calendar.
+    """
+    import datetime
+    today = datetime.datetime.now()
+    
+    # Check if weekend (Saturday=5, Sunday=6)
+    if today.weekday() >= 5:
+        return False, "Weekend"
+    
+    # TODO: Check NSE holiday calendar for public holidays
+    # For now, assume weekdays are trading days
+    return True, "Trading day"
+
+def is_market_hours():
+    """
+    Check if current time is within market hours (9:15 AM - 3:30 PM IST).
+    """
+    import datetime
+    from pytz import timezone
+    
+    ist = timezone('Asia/Kolkata')
+    now = datetime.datetime.now(ist)
+    
+    market_open = now.replace(hour=9, minute=15, second=0, microsecond=0)
+    market_close = now.replace(hour=15, minute=30, second=0, microsecond=0)
+    
+    if market_open <= now <= market_close:
+        return True, f"Market open (current time: {now.strftime('%H:%M:%S')})"
+    else:
+        return False, f"Market closed (current time: {now.strftime('%H:%M:%S')})"
 
 def login_historical():
     global hist_obj
@@ -161,22 +212,179 @@ def login_trading():
         print(f"Trading Login Failed: {trading_session.get('message')}")   
 
 def get_tokens(symbols):
+    """
+    Get token for a ticker symbol. Priority order:
+    1. nse_indices.csv - Pre-mapped NSE indices with correct tokens
+    2. Hardcoded main indices (NIFTY, BANKNIFTY, FINNIFTY) - for backward compatibility
+    3. allinst (online JSON) - PRIMARY source for stocks and most indices
+    4. Auto-fallback for alternative series (-SM, -BE, -BZ, -BL, -IV)
+    5. angel_master.csv - FALLBACK for stocks not in online JSON
+    """
+    
+    # PRIORITY 1: Check nse_indices.csv for indices
+    if not nse_indices_df.empty:
+        # Extract the clean symbol name from ticker like "NSE:Nifty 50-EQ" -> "Nifty 50"
+        symbol_clean = symbols[4:]  # Remove "NSE:"
+        if symbol_clean.endswith('-EQ'):
+            symbol_clean = symbol_clean[:-3]  # Remove "-EQ"
+        
+        # Try to match against 'NSE Ticker' column (case-insensitive)
+        match = nse_indices_df[nse_indices_df['NSE Ticker'].str.upper() == symbol_clean.upper()]
+        
+        if not match.empty:
+            token = int(match.iloc[0]['AngelOne Token'])
+            index_name = match.iloc[0]['Index Name']
+            print(f"✅ Token for {symbols}: {token} (from nse_indices.csv - {index_name})")
+            return token
+    
+    # PRIORITY 2: Hardcoded main indices (for backward compatibility)
+    if symbols[4:] == "NIFTY":
+        print(f"✅ Token for {symbols}: 99926000 (hardcoded NIFTY)")
+        return 99926000
+    elif symbols[4:] == "BANKNIFTY":
+        print(f"✅ Token for {symbols}: 99926009 (hardcoded BANKNIFTY)")
+        return 99926009
+    elif symbols[4:] == "FINNIFTY":
+        print(f"✅ Token for {symbols}: 99926037 (hardcoded FINNIFTY)")
+        return 99926037
+    
+    # PRIORITY 3: Check allinst (online JSON) for stocks and indices
+    # Keep the original simple logic that was working before
+    symbol_from_ticker = symbols[4:]  # Extract everything after "NSE:" (includes -EQ, -SM, etc.)
+    
     for i in range(len(allinst)):
-        if symbols[4:] == "NIFTY":
-            return 99926000
-        elif symbols[4:] == "BANKNIFTY":
-            return 99926009
-        elif symbols[4:] == "FINNIFTY":
-            return 99926037
-        elif allinst['symbol'][i] == symbols[4:] and allinst['exch_seg'][i] == symbols[:3]:
+        if allinst['symbol'][i] == symbol_from_ticker and allinst['exch_seg'][i] == symbols[:3]:
             if allinst['expiry'][i] == "":
                 exch = get_exch_type(symbols, 'NO')
             else:
                 exch = get_exch_type(symbols, 'YES')
-            # print(exch)
-            # symbol_token=allinst['token'][i]
-            # print(allinst['token'][i])
-            return allinst['token'][i]
+            token = allinst['token'][i]
+            print(f"✅ Token for {symbols}: {token} (from allinst online JSON)")
+            return token
+    
+    # Auto-fallback: If -EQ not found, try common alternative series
+    if symbols.endswith('-EQ'):
+        base_symbol = symbol_from_ticker[:-3]  # Remove '-EQ'
+        alternative_series = ['-SM', '-BE', '-BZ', '-BL', '-IV', '-ST', '-RR']  # Common NSE series (added -ST for staged trading, -RR for rights renounced)
+        
+        for series_suffix in alternative_series:
+            alt_symbol = base_symbol + series_suffix
+            for i in range(len(allinst)):
+                if allinst['symbol'][i] == alt_symbol and allinst['exch_seg'][i] == symbols[:3]:
+                    if allinst['expiry'][i] == "":
+                        exch = get_exch_type(symbols, 'NO')
+                    else:
+                        exch = get_exch_type(symbols, 'YES')
+                    token = allinst['token'][i]
+                    print(f"✅ Token for {symbols}: {token} (from allinst, auto-fallback to {series_suffix})")
+                    print(f"   💡 Original requested {symbol_from_ticker} but found as {alt_symbol}")
+                    return token
+    
+    # FALLBACK: Check angel_master.csv for indices not in online JSON (AMXIDX instrument type)
+    if not angel_master.empty:
+        # Match by symbol name (e.g., "Nifty Bank" for "NSE:Nifty Bank-EQ")
+        symbol_clean = symbols[4:-3] if symbols.endswith("-EQ") else symbols[4:]  # Remove "NSE:" and "-EQ"
+        
+        # Try exact match on 'name' column
+        match = angel_master[
+            (angel_master['name'] == symbol_clean) & 
+            (angel_master['instrumenttype'] == 'AMXIDX')
+        ]
+        
+        if not match.empty:
+            token = match.iloc[0]['token']
+            print(f"✅ Token for {symbols}: {token} (from angel_master.csv FALLBACK, 'name' column)")
+            return token
+        
+        # Try case-insensitive match on 'name' column
+        match = angel_master[
+            (angel_master['name'].str.lower() == symbol_clean.lower()) & 
+            (angel_master['instrumenttype'] == 'AMXIDX')
+        ]
+        
+        if not match.empty:
+            token = match.iloc[0]['token']
+            print(f"✅ Token for {symbols}: {token} (from angel_master.csv FALLBACK, case-insensitive)")
+            return token
+        
+        # Try match on 'symbol' column (uppercase)
+        symbol_upper = symbol_clean.upper()
+        match = angel_master[
+            (angel_master['symbol'] == symbol_upper) & 
+            (angel_master['instrumenttype'] == 'AMXIDX')
+        ]
+        
+        if not match.empty:
+            token = match.iloc[0]['token']
+            print(f"✅ Token for {symbols}: {token} (from angel_master.csv FALLBACK, 'symbol' column)")
+            return token
+    
+    # ADDITIONAL FALLBACK: Check angel_master.csv for regular stocks (not just AMXIDX)
+    # This handles stocks missing from online JSON but present in angel_master.csv
+    if not angel_master.empty and symbols.startswith('NSE:'):
+        symbol_from_ticker_clean = symbols[4:]  # e.g., "HERCULES-EQ"
+        
+        # Try exact match on 'symbol' column with same exchange
+        match = angel_master[
+            (angel_master['symbol'] == symbol_from_ticker_clean) & 
+            (angel_master['exch_seg'] == 'NSE')
+        ]
+        
+        if not match.empty:
+            token = match.iloc[0]['token']
+            print(f"✅ Token for {symbols}: {token} (from angel_master.csv, stock fallback)")
+            print(f"   💡 Stock not found in online JSON but available in angel_master.csv")
+            return token
+    
+    # BSE FALLBACK: If NSE not found, try BSE exchange
+    if symbols.startswith('NSE:'):
+        bse_symbol = 'BSE:' + symbols[4:]  # Replace NSE: with BSE:
+        symbol_from_ticker_bse = bse_symbol[4:]  # Remove BSE: prefix
+        
+        for i in range(len(allinst)):
+            if allinst['symbol'][i] == symbol_from_ticker_bse and allinst['exch_seg'][i] == 'BSE':
+                if allinst['expiry'][i] == "":
+                    exch = get_exch_type(bse_symbol, 'NO')
+                else:
+                    exch = get_exch_type(bse_symbol, 'YES')
+                token = allinst['token'][i]
+                print(f"✅ Token for {symbols}: {token} (from allinst, BSE fallback)")
+                print(f"   💡 NSE symbol not found, using BSE:{symbol_from_ticker_bse} instead")
+                return token
+    
+    # If nothing found, collect partial matches for debugging
+    matches = []
+    symbol_search = symbols[4:]  # What we searched for
+    for i in range(len(allinst)):
+        if symbol_search.replace('-EQ', '').lower() in str(allinst['symbol'][i]).lower():
+            matches.append(f"{allinst['symbol'][i]} ({allinst['exch_seg'][i]})")
+    
+    # Log error with debugging info
+    print(f"❌ ERROR: Token not found for {symbols}")
+    print(f"   Checked: hardcoded indices, allinst (NSE/BSE), angel_master.csv (AMXIDX fallback)")
+    print(f"   Searched for: exch='{symbols[:3]}', symbol='{symbol_search}'")
+    if matches:
+        print(f"   💡 Similar symbols found in allinst: {matches[:5]}")
+    else:
+        print(f"   ⚠️ No similar symbols found - stock may be delisted or symbol incorrect")
+    return None
+
+def get_multiple_tokens(symbols_list):
+    res = {}
+    for sym in symbols_list:
+        s = sym[4:]
+        if s == "NIFTY": res[sym] = "99926000"
+        elif s == "BANKNIFTY": res[sym] = "99926009"
+        elif s == "FINNIFTY": res[sym] = "99926037"
+    
+    if not hasattr(get_multiple_tokens, '_token_map'):
+        get_multiple_tokens._token_map = dict(zip(allinst['exch_seg'] + ":" + allinst['symbol'], allinst['token']))
+        
+    for sym in symbols_list:
+        if sym not in res:
+            res[sym] = str(get_multiple_tokens._token_map.get(sym, ""))
+            
+    return res
 
 
 def get_exch_type(symbol, exp):
@@ -528,6 +736,10 @@ def getHistorical_old(ticker, interval, duration,attempt=0 ,retries=3, delay=10)
     sym = ticker[4:]
     tok = get_tokens(ticker) if "-EQ" in ticker else sym
 
+    # Convert interval to int if it's a string
+    if isinstance(interval, str):
+        interval = int(interval)
+
     time_intervals = {
         1: "ONE_MINUTE",
         3: "THREE_MINUTE",
@@ -549,10 +761,16 @@ def getHistorical_old(ticker, interval, duration,attempt=0 ,retries=3, delay=10)
     to_date_string = previous_minute_time.strftime("%Y-%m-%d %H:%M")
     start_date_string = start_date.strftime("%Y-%m-%d %H:%M")
 
-    ## Deepak Modified
+    ## Deepak Modified - Handle missing token
     if tok == None:
-        print("----------------- Missing Token Found -----------------------", ticker)
-        tok = 881
+        print(f"❌ ERROR: Missing token for {ticker}")
+        print(f"   Cannot fetch historical data without valid token")
+        print(f"   This ticker will be skipped")
+        return pd.DataFrame()  # Return empty DataFrame instead of using fallback token
+    
+    print(f"📊 Fetching historical data for {ticker}")
+    print(f"   Token: {tok}, Exchange: {exch}, Interval: {interval_str}")
+    print(f"   Date range: {start_date_string} to {to_date_string}")
 
     historyparams = {
         "exchange": str(exch),
@@ -590,13 +808,16 @@ def getHistorical_old(ticker, interval, duration,attempt=0 ,retries=3, delay=10)
                 hist_data = resampled_df.dropna(subset=['open'])
             return (hist_data)
         except Exception as e:
-            print(f"Attempt {attempt + 1} failed with exception: {e}")
+            print(f"❌ Attempt {attempt + 1}/{retries} failed for {ticker}: {e}")
+            print(f"   Error type: {type(e).__name__}")
+            print(f"   Token used: {tok}, Exchange: {exch}")
             attempt += 1
             if attempt < retries:
-                print(f"Retrying in {delay} seconds...")
+                print(f"   Retrying in {delay} seconds...")
                 time.sleep(delay)
                 return getHistorical_old(ticker, interval, duration, attempt, retries, 10)
-            print("Failed to get candle data after multiple retries for : ", ticker)
+            print(f"❌ FINAL FAILURE: Could not fetch data for {ticker} after {retries} retries")
+            return pd.DataFrame()  # Return empty DataFrame on final failure
     ##raise Exception("Failed to get candle data after multiple retries")
 
 
@@ -604,16 +825,27 @@ def get_candle_data_with_retry(hist_obj, historyparams, sym, retries=3, delay=10
     attempt = 0
     while attempt < retries:
         try:
-            print("======> ", sym)
+            print(f"📡 API call for {sym} (attempt {attempt + 1}/{retries})")
             candle_data = hist_obj.getCandleData(historicDataParams=historyparams)
             time.sleep(1 / 3)
-            return candle_data
+            
+            # Validate response
+            if candle_data and 'data' in candle_data:
+                print(f"✅ Received {len(candle_data['data'])} candles for {sym}")
+                return candle_data
+            else:
+                print(f"⚠️ Empty or invalid response for {sym}: {candle_data}")
+                raise Exception("Empty or invalid API response")
+                
         except Exception as e:
-            print(f"Attempt {attempt + 1} failed with exception: {e}")
+            print(f"❌ API call attempt {attempt + 1}/{retries} failed for {sym}: {e}")
+            print(f"   Parameters: exchange={historyparams.get('exchange')}, token={historyparams.get('symboltoken')}")
             attempt += 1
             if attempt < retries:
-                print(f"Retrying in {delay} seconds...")
+                print(f"   Retrying in {delay} seconds...")
                 time.sleep(delay)
-    raise Exception("Failed to get candle data after multiple retries")
+            else:
+                print(f"❌ All {retries} attempts failed for {sym}")
+                raise Exception(f"Failed to get candle data for {sym} after {retries} retries")
 
 # Example usag

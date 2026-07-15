@@ -1,0 +1,233 @@
+[2026-05-25 23:29:53] ================================================================================
+[2026-05-25 23:29:53] SCHEDULER STARTED at 2026-05-25 23:29:53
+[2026-05-25 23:29:53] ================================================================================
+[2026-05-25 23:29:53] Time check passed: 23:29 >= 17:30
+[2026-05-25 23:29:53] 
+================================================================================
+[2026-05-25 23:29:53] STEP 1: Loading tickers and indices
+[2026-05-25 23:29:53] ================================================================================
+Filtered by Net Profit >= 180. Stocks remaining: 701
+✅ Loaded 35 NSE indices from nse_indices.csv
+Total tickers: 693 stocks + 35 indices = 728
+✅ Loaded 35 NSE indices from nse_indices.csv
+[2026-05-25 23:30:01] Loaded 728 stocks
+[2026-05-25 23:30:01] Loaded 35 indices
+[2026-05-25 23:30:01] 
+================================================================================
+[2026-05-25 23:30:01] STEP 2: Logging into Angel One
+[2026-05-25 23:30:01] ================================================================================
+Waiting 1.8s to avoid TOTP boundary...
+Attempt 1: Using TOTP 637350, cycle position: 3.0s
+DEBUG raw jwt_token: 'Bearer eyJhbGciOiJIUzUxMiJ9.ey'
+DEBUG access_token after set: 'eyJhbGciOiJIUzUxMiJ9.eyJ1c2Vyb'
+DEBUG requestHeaders: {'Content-type': 'application/json', 'X-ClientLocalIP': '127.0.0.1', 'X-ClientPublicIP': '106.193.147.98', 'X-MACAddress': '76:5e:08:1a:82:e1', 'Accept': 'application/json', 'X-PrivateKey': 'OxFxaJaa', 'X-UserType': 'USER', 'X-SourceID': 'WEB'}
+DEBUG token set: eyJhbGciOiJIUzUxMiJ9.eyJ1c2Vyb
+DEBUG after login - hist_obj id: 5081567872
+DEBUG token set: eyJhbGciOiJIUzUxMiJ9
+✓ Login Successful on attempt 1
+[2026-05-25 23:30:03] Successfully logged into Angel One Historical API
+[2026-05-25 23:30:03] 
+================================================================================
+[2026-05-25 23:30:03] STEP 3: Syncing 728 stocks (FULL MODE)
+[2026-05-25 23:30:03] ================================================================================
+Starting FULL Mode update for 728 tickers...
+[2026-05-25 23:31:12] Error syncing stocks: object of type 'NoneType' has no len()
+[2026-05-25 23:31:12] Traceback (most recent call last):
+  File "/Users/tewani/codebase/trading/Python/scheduler_after_market.py", line 214, in main
+    stats['stocks_synced'] = len(tickers) - len(failed_stocks)
+                                            ^^^^^^^^^^^^^^^^^^
+TypeError: object of type 'NoneType' has no len()
+
+[2026-05-25 23:31:12] 
+================================================================================
+[2026-05-25 23:31:12] STEP 4: Syncing 35 indices
+[2026-05-25 23:31:12] ================================================================================
+[2026-05-25 23:31:12] [1/35] Syncing NSE:NIFTY 50-EQ...
+DEBUG hist_obj id: 5081567872
+DEBUG hist_obj type: <class 'SmartApi.smartConnect.SmartConnect'>
+DEBUG hist_obj is None: False
+DEBUG hist_obj token: eyJhbGciOiJIUzUxMiJ9
+✅ Token for NSE:RELIANCE-EQ: 2885 (from allinst online JSON)
+📊 Fetching historical data for NSE:RELIANCE-EQ
+   Token: 2885, Exchange: NSE, Interval: ONE_DAY
+   Date range: 2026-05-18 23:30 to 2026-05-25 23:30
+📡 API call for RELIANCE-EQ (attempt 1/3)
+✅ Received 5 candles for RELIANCE-EQ
+📅 Last trading day detected: 2026-05-25 (from live NSE:RELIANCE-EQ data)
+✅ SKIP: NSE:NIFTY 50-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [2/35] Syncing NSE:NIFTY NEXT 50-EQ...
+✅ SKIP: NSE:NIFTY NEXT 50-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [3/35] Syncing NSE:NIFTY 100-EQ...
+✅ SKIP: NSE:NIFTY 100-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [4/35] Syncing NSE:NIFTY 200-EQ...
+✅ SKIP: NSE:NIFTY 200-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [5/35] Syncing NSE:NIFTY 500-EQ...
+✅ SKIP: NSE:NIFTY 500-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [6/35] Syncing NSE:NIFTY MIDCAP 50-EQ...
+✅ SKIP: NSE:NIFTY MIDCAP 50-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [7/35] Syncing NSE:NIFTY MIDCAP 100-EQ...
+✅ SKIP: NSE:NIFTY MIDCAP 100-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [8/35] Syncing NSE:NIFTY MIDCAP 150-EQ...
+✅ SKIP: NSE:NIFTY MIDCAP 150-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [9/35] Syncing NSE:NIFTY SMLCAP 50-EQ...
+✅ SKIP: NSE:NIFTY SMLCAP 50-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [10/35] Syncing NSE:NIFTY SMLCAP 100-EQ...
+✅ SKIP: NSE:NIFTY SMLCAP 100-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [11/35] Syncing NSE:NIFTY SMLCAP 250-EQ...
+✅ SKIP: NSE:NIFTY SMLCAP 250-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [12/35] Syncing NSE:NIFTY MIDSML 400-EQ...
+✅ SKIP: NSE:NIFTY MIDSML 400-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [13/35] Syncing NSE:NIFTY MID SELECT-EQ...
+✅ SKIP: NSE:NIFTY MID SELECT-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [14/35] Syncing NSE:INDIA VIX-EQ...
+✅ SKIP: NSE:INDIA VIX-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [15/35] Syncing NSE:NIFTY BANK-EQ...
+✅ SKIP: NSE:NIFTY BANK-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [16/35] Syncing NSE:NIFTY IT-EQ...
+✅ SKIP: NSE:NIFTY IT-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [17/35] Syncing NSE:NIFTY FIN SERVICE-EQ...
+✅ SKIP: NSE:NIFTY FIN SERVICE-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [18/35] Syncing NSE:NIFTY AUTO-EQ...
+✅ SKIP: NSE:NIFTY AUTO-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [19/35] Syncing NSE:NIFTY FMCG-EQ...
+✅ SKIP: NSE:NIFTY FMCG-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [20/35] Syncing NSE:NIFTY PHARMA-EQ...
+✅ SKIP: NSE:NIFTY PHARMA-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [21/35] Syncing NSE:NIFTY PSU BANK-EQ...
+✅ SKIP: NSE:NIFTY PSU BANK-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [22/35] Syncing NSE:NIFTY PVT BANK-EQ...
+✅ SKIP: NSE:NIFTY PVT BANK-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [23/35] Syncing NSE:NIFTY METAL-EQ...
+✅ SKIP: NSE:NIFTY METAL-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [24/35] Syncing NSE:NIFTY MEDIA-EQ...
+✅ SKIP: NSE:NIFTY MEDIA-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [25/35] Syncing NSE:NIFTY ENERGY-EQ...
+✅ SKIP: NSE:NIFTY ENERGY-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [26/35] Syncing NSE:NIFTY REALTY-EQ...
+✅ SKIP: NSE:NIFTY REALTY-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [27/35] Syncing NSE:NIFTY SERV SECTOR-EQ...
+✅ SKIP: NSE:NIFTY SERV SECTOR-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [28/35] Syncing NSE:NIFTY CPSE-EQ...
+✅ SKIP: NSE:NIFTY CPSE-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [29/35] Syncing NSE:NIFTY INFRA-EQ...
+✅ SKIP: NSE:NIFTY INFRA-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [30/35] Syncing NSE:NIFTY MNC-EQ...
+✅ SKIP: NSE:NIFTY MNC-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [31/35] Syncing NSE:NIFTY PSE-EQ...
+✅ SKIP: NSE:NIFTY PSE-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [32/35] Syncing NSE:NIFTY CONSUMPTION-EQ...
+✅ SKIP: NSE:NIFTY CONSUMPTION-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [33/35] Syncing NSE:NIFTY COMMODITIES-EQ...
+✅ SKIP: NSE:NIFTY COMMODITIES-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [34/35] Syncing NSE:NIFTY GROWSECT 15-EQ...
+✅ SKIP: NSE:NIFTY GROWSECT 15-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] [35/35] Syncing NSE:NIFTY DIV OPPS 50-EQ...
+✅ SKIP: NSE:NIFTY DIV OPPS 50-EQ - Cache is up-to-date (last date: 2026-05-25)
+[2026-05-25 23:31:12] Indices sync completed: 35 success, 0 failed
+[2026-05-25 23:31:12] 
+================================================================================
+[2026-05-25 23:31:12] STEP 5: Running all 8 strategies for 728 stocks
+[2026-05-25 23:31:12] ================================================================================
+[2026-05-25 23:31:12] 
+[1/8] Running Fantastic_Indicator...
+Cache miss for RELIANCE. Running initial sync...
+
+============================================================
+📥 SYNCING: RELIANCE
+   Expected date: 2026-05-25
+   Fetching from API...
+============================================================
+DEBUG hist_obj id: 5081567872
+DEBUG hist_obj type: <class 'SmartApi.smartConnect.SmartConnect'>
+DEBUG hist_obj is None: False
+DEBUG hist_obj token: eyJhbGciOiJIUzUxMiJ9
+📊 Fetching historical data for RELIANCE
+   Token: ANCE, Exchange: REL, Interval: ONE_DAY
+   Date range: 2020-12-31 23:30 to 2026-05-25 23:30
+📡 API call for ANCE (attempt 1/3)
+❌ API call attempt 1/3 failed for ANCE: Couldn't parse the JSON response received from the server: b''
+   Parameters: exchange=REL, token=ANCE
+   Retrying in 10 seconds...
+📡 API call for ANCE (attempt 2/3)
+❌ API call attempt 2/3 failed for ANCE: Couldn't parse the JSON response received from the server: b''
+   Parameters: exchange=REL, token=ANCE
+   Retrying in 10 seconds...
+📡 API call for ANCE (attempt 3/3)
+❌ API call attempt 3/3 failed for ANCE: Couldn't parse the JSON response received from the server: b''
+   Parameters: exchange=REL, token=ANCE
+❌ All 3 attempts failed for ANCE
+❌ Attempt 1/3 failed for RELIANCE: Failed to get candle data for ANCE after 3 retries
+   Error type: Exception
+   Token used: ANCE, Exchange: REL
+   Retrying in 10 seconds...
+DEBUG hist_obj id: 5081567872
+DEBUG hist_obj type: <class 'SmartApi.smartConnect.SmartConnect'>
+DEBUG hist_obj is None: False
+DEBUG hist_obj token: eyJhbGciOiJIUzUxMiJ9
+📊 Fetching historical data for RELIANCE
+   Token: ANCE, Exchange: REL, Interval: ONE_DAY
+   Date range: 2020-12-31 23:30 to 2026-05-25 23:30
+📡 API call for ANCE (attempt 1/3)
+❌ API call attempt 1/3 failed for ANCE: Couldn't parse the JSON response received from the server: b''
+   Parameters: exchange=REL, token=ANCE
+   Retrying in 10 seconds...
+📡 API call for ANCE (attempt 2/3)
+❌ API call attempt 2/3 failed for ANCE: Couldn't parse the JSON response received from the server: b''
+   Parameters: exchange=REL, token=ANCE
+   Retrying in 10 seconds...
+📡 API call for ANCE (attempt 3/3)
+❌ API call attempt 3/3 failed for ANCE: Couldn't parse the JSON response received from the server: b''
+   Parameters: exchange=REL, token=ANCE
+❌ All 3 attempts failed for ANCE
+❌ Attempt 2/3 failed for RELIANCE: Failed to get candle data for ANCE after 3 retries
+   Error type: Exception
+   Token used: ANCE, Exchange: REL
+   Retrying in 10 seconds...
+DEBUG hist_obj id: 5081567872
+DEBUG hist_obj type: <class 'SmartApi.smartConnect.SmartConnect'>
+DEBUG hist_obj is None: False
+DEBUG hist_obj token: eyJhbGciOiJIUzUxMiJ9
+📊 Fetching historical data for RELIANCE
+   Token: ANCE, Exchange: REL, Interval: ONE_DAY
+   Date range: 2020-12-31 23:31 to 2026-05-25 23:31
+📡 API call for ANCE (attempt 1/3)
+❌ API call attempt 1/3 failed for ANCE: Couldn't parse the JSON response received from the server: b''
+   Parameters: exchange=REL, token=ANCE
+   Retrying in 10 seconds...
+📡 API call for ANCE (attempt 2/3)
+❌ API call attempt 2/3 failed for ANCE: Couldn't parse the JSON response received from the server: b''
+   Parameters: exchange=REL, token=ANCE
+   Retrying in 10 seconds...
+📡 API call for ANCE (attempt 3/3)
+❌ API call attempt 3/3 failed for ANCE: Couldn't parse the JSON response received from the server: b''
+   Parameters: exchange=REL, token=ANCE
+❌ All 3 attempts failed for ANCE
+❌ Attempt 3/3 failed for RELIANCE: Failed to get candle data for ANCE after 3 retries
+   Error type: Exception
+   Token used: ANCE, Exchange: REL
+❌ FINAL FAILURE: Could not fetch data for RELIANCE after 3 retries
+⚠️ First fetch attempt failed for RELIANCE
+   Retrying with fresh login...
+Attempt 1: Using TOTP 035738, cycle position: 4.3s
+DEBUG raw jwt_token: 'Bearer eyJhbGciOiJIUzUxMiJ9.ey'
+DEBUG access_token after set: 'eyJhbGciOiJIUzUxMiJ9.eyJ1c2Vyb'
+DEBUG requestHeaders: {'Content-type': 'application/json', 'X-ClientLocalIP': '127.0.0.1', 'X-ClientPublicIP': '106.193.147.98', 'X-MACAddress': '76:5e:08:1a:82:e1', 'Accept': 'application/json', 'X-PrivateKey': 'OxFxaJaa', 'X-UserType': 'USER', 'X-SourceID': 'WEB'}
+DEBUG token set: eyJhbGciOiJIUzUxMiJ9.eyJ1c2Vyb
+DEBUG after login - hist_obj id: 5364188176
+DEBUG token set: eyJhbGciOiJIUzUxMiJ9
+✓ Login Successful on attempt 1
+DEBUG hist_obj id: 5364188176
+DEBUG hist_obj type: <class 'SmartApi.smartConnect.SmartConnect'>
+DEBUG hist_obj is None: False
+DEBUG hist_obj token: eyJhbGciOiJIUzUxMiJ9
+📊 Fetching historical data for RELIANCE
+   Token: ANCE, Exchange: REL, Interval: ONE_DAY
+   Date range: 2020-12-31 23:31 to 2026-05-25 23:31
+📡 API call for ANCE (attempt 1/3)
+❌ API call attempt 1/3 failed for ANCE: Couldn't parse the JSON response received from the server: b''
+   Parameters: exchange=REL, token=ANCE
+   Retrying in 10 seconds...
+📡 API call for ANCE (attempt 2/3)
+❌ API call attempt 2/3 failed for ANCE: Couldn't parse the JSON response received from the server: b''
+   Parameters: exchange=REL, token=ANCE
+   Retrying in 10 seconds...

@@ -8,13 +8,39 @@ import concurrent.futures
 from ta.volatility import BollingerBands
 from ta.momentum import RSIIndicator
 import numpy as np
+import traceback
+import tempfile
 
 # Compatibility patch for pandas_ta: newer numpy removed np.NaN
 if not hasattr(np, 'NaN'):
     np.NaN = np.nan
 
-# Global Lock for CSV I/O
+# Global Lock for CSV I/O (in-process thread safety)
 csv_lock = threading.Lock()
+
+# --- Safe CSV helpers ---
+# Protects against corrupt rows from concurrent cross-process writes
+
+def safe_read_csv(path, **kwargs):
+    """Read a CSV tolerating bad/corrupt lines (skips them with a warning)."""
+    kwargs.setdefault('dtype', str)
+    kwargs.setdefault('on_bad_lines', 'skip')
+    return pd.read_csv(path, **kwargs)
+
+def safe_write_csv(df, path, **kwargs):
+    """Write a DataFrame to CSV atomically (temp file + os.replace) to prevent partial-write corruption."""
+    dir_name = os.path.dirname(os.path.abspath(path))
+    fd, tmp_path = tempfile.mkstemp(dir=dir_name, suffix='.tmp')
+    try:
+        os.close(fd)
+        df.to_csv(tmp_path, **kwargs)
+        os.replace(tmp_path, path)  # atomic on POSIX
+    except Exception:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
 
 # --- Performance Caches ---
 # Tracks scrips already verified by stockname today
@@ -97,11 +123,151 @@ def fetch_history_range(ticker, interval, start_dt, end_dt):
         # print(f"Fetch range error: {e}")
         return None
 
+# Global cache for expected trading date (to avoid fetching RELIANCE repeatedly)
+_EXPECTED_TRADING_DATE_CACHE = None
+_EXPECTED_TRADING_DATE_TIMESTAMP = None
+
+def get_expected_last_trading_date():
+    """
+    Determines the expected last trading date by fetching live market data.
+    Uses a reference liquid stock (RELIANCE) to determine the last available trading date.
+    This accounts for weekends, holidays, and special trading sessions automatically.
+    Cached for the session to avoid repeated API calls.
+    """
+    global _EXPECTED_TRADING_DATE_CACHE, _EXPECTED_TRADING_DATE_TIMESTAMP
+    
+    # Return cached value if available and recent (within 1 hour)
+    if _EXPECTED_TRADING_DATE_CACHE is not None and _EXPECTED_TRADING_DATE_TIMESTAMP is not None:
+        cache_age = (datetime.datetime.now() - _EXPECTED_TRADING_DATE_TIMESTAMP).seconds
+        if cache_age < 3600:  # 1 hour
+            return _EXPECTED_TRADING_DATE_CACHE
+    
+    from pytz import timezone
+    ist = timezone('Asia/Kolkata')
+    now = datetime.datetime.now(ist)
+    
+    # Try to fetch recent data for RELIANCE to determine last trading day
+    reference_ticker = "NSE:RELIANCE-EQ"
+    
+    try:
+        # Ensure login
+        if not hasattr(helper_angel, 'hist_obj') or helper_angel.hist_obj is None:
+            helper_angel.login_historical()
+        
+        # Fetch last 7 days of data for RELIANCE
+        df = helper_angel.getHistorical_old(reference_ticker, interval=1440, duration=7)
+        
+        if df is not None and not df.empty:
+            # Get the last date from live data
+            if 'timestamp' in df.columns:
+                df['timestamp'] = pd.to_datetime(df['timestamp'])
+                last_date = df['timestamp'].iloc[-1].date()
+            elif isinstance(df.index, pd.DatetimeIndex):
+                last_date = df.index[-1].date()
+            else:
+                last_date = pd.to_datetime(df.iloc[-1, 0]).date()
+            
+            print(f"📅 Last trading day detected: {last_date} (from live {reference_ticker} data)")
+            
+            # Cache the result
+            _EXPECTED_TRADING_DATE_CACHE = last_date
+            _EXPECTED_TRADING_DATE_TIMESTAMP = datetime.datetime.now()
+            
+            return last_date
+            
+    except Exception as e:
+        print(f"⚠️ Could not fetch live reference data: {e}")
+    
+    # Fallback: Use time-based logic if API fetch fails
+    cutoff_time = now.replace(hour=17, minute=30, second=0, microsecond=0)
+    
+    if now >= cutoff_time:
+        check_date = now.date()
+    else:
+        check_date = (now - datetime.timedelta(days=1)).date()
+    
+    # Skip only Sunday for sure, check others via API
+    for i in range(7):
+        test_date = check_date - datetime.timedelta(days=i)
+        if test_date.weekday() == 6:  # Sunday
+            continue
+        print(f"📅 Last trading day (fallback): {test_date}")
+        
+        # Cache the fallback result
+        _EXPECTED_TRADING_DATE_CACHE = test_date
+        _EXPECTED_TRADING_DATE_TIMESTAMP = datetime.datetime.now()
+        
+        return test_date
+    
+    return check_date
+
+def is_cache_up_to_date(ticker, interval=1440):
+    """
+    Checks if cached data has the expected last trading date.
+    Returns: (is_current, last_date_in_cache, expected_date)
+    """
+    cache_dir = "cache"
+    filename = os.path.join(cache_dir, f"{ticker}_{interval}.csv")
+    
+    expected_date = get_expected_last_trading_date()
+    
+    if not os.path.exists(filename):
+        return False, None, expected_date
+    
+    try:
+        df = pd.read_csv(filename)
+        if df.empty:
+            return False, None, expected_date
+        
+        # Get the last date in cache
+        if 'timestamp' in df.columns:
+            last_date = pd.to_datetime(df['timestamp'].iloc[-1]).date()
+        elif df.columns[0] in ['date', 'Unnamed: 0']:
+            last_date = pd.to_datetime(df.iloc[-1, 0]).date()
+        else:
+            return False, None, expected_date
+        
+        is_current = last_date >= expected_date
+        return is_current, last_date, expected_date
+        
+    except Exception as e:
+        print(f"⚠️ Error checking cache for {ticker}: {e}")
+        return False, None, expected_date
+
 def sync_stock_data(ticker, interval=1440, verbose=True):
     """
     Synchronizes historical data for a ticker from 2021-01-01 to today/yesterday.
-    16:00 Rule: If current time >= 16:00, fetch up to today. Else up to yesterday.
+    Smart caching: Only fetches if expected last trading date is not in cache.
     """
+    # Check if cache is up-to-date
+    is_current, last_cached_date, expected_date = is_cache_up_to_date(ticker, interval)
+    
+    if is_current:
+        if verbose:
+            print(f"✅ SKIP: {ticker} - Cache is up-to-date (last date: {last_cached_date})")
+        
+        # Load and return cached data
+        cache_dir = "cache"
+        filename = os.path.join(cache_dir, f"{ticker}_{interval}.csv")
+        df = pd.read_csv(filename, index_col=0, parse_dates=True)
+        
+        # Update session cache
+        cache_key = f"{ticker}_{interval}"
+        STOCK_DATA_CACHE[cache_key] = df
+        VERIFIED_TICKERS_TODAY[cache_key] = datetime.datetime.now()
+        
+        return df
+    
+    # Cache needs update
+    if verbose:
+        print(f"\n{'='*60}")
+        print(f"📥 SYNCING: {ticker}")
+        if last_cached_date:
+            print(f"   Cache last date: {last_cached_date}")
+        print(f"   Expected date: {expected_date}")
+        print(f"   Fetching from API...")
+        print(f"{'='*60}")
+    
     now = datetime.datetime.now()
     start_dt = datetime.datetime(2021, 1, 1)
     
@@ -113,22 +279,27 @@ def sync_stock_data(ticker, interval=1440, verbose=True):
     
     duration = (end_dt - start_dt).days + 1
     
-    if verbose:
-        print(f"Syncing {ticker} from {start_dt.date()} to {end_dt.date()} ({duration} days)...")
-    
     # Ensure login
     if not hasattr(helper_angel, 'hist_obj') or helper_angel.hist_obj is None:
+        if verbose: print("🔑 Logging into Angel One API...")
         helper_angel.login_historical()
         
     df = helper_angel.getHistorical_old(ticker, interval, duration)
     
     # Robust Retry: If fetch fails (e.g. Invalid Token), try one relogin
     if df is None or df.empty:
-        if verbose: print(f"Fetch failed for {ticker}. Retrying with fresh login...")
+        if verbose: 
+            print(f"⚠️ First fetch attempt failed for {ticker}")
+            print(f"   Retrying with fresh login...")
         helper_angel.login_historical()
         df = helper_angel.getHistorical_old(ticker, interval, duration)
     
     if df is not None and not df.empty:
+        if verbose:
+            print(f"✅ SUCCESS: Fetched {len(df)} rows for {ticker}")
+            print(f"   Date range: {df.index.min()} to {df.index.max()}")
+            print(f"   Columns: {list(df.columns)}")
+        
         # Standardize
         if 'timestamp' in df.columns:
             df['timestamp'] = pd.to_datetime(df['timestamp'])
@@ -146,6 +317,9 @@ def sync_stock_data(ticker, interval=1440, verbose=True):
         filename = os.path.join(cache_dir, f"{ticker}_{interval}.csv")
         df.to_csv(filename)
         
+        if verbose:
+            print(f"💾 Saved to: {filename}")
+        
         # Update Session Caches
         cache_key = f"{ticker}_{interval}"
         STOCK_DATA_CACHE[cache_key] = df
@@ -153,8 +327,11 @@ def sync_stock_data(ticker, interval=1440, verbose=True):
         
         return df
     else:
-        if verbose:
-            print(f"Warning: Sync for {ticker} returned no data.")
+        print(f"❌ FAILED: Sync for {ticker} returned no data")
+        print(f"   Possible reasons:")
+        print(f"   - Token not found in angel_master.csv or allinst")
+        print(f"   - API error or network issue")
+        print(f"   - Invalid ticker format")
         return None
 
 def stockname(ticker, interval, duration, attempt=0, retries=3, delay=10, allow_fetch=True):
@@ -183,20 +360,31 @@ def stockname(ticker, interval, duration, attempt=0, retries=3, delay=10, allow_
     if not allow_fetch:
         # Strictly read from disk if session cache missing
         if cache_key not in STOCK_DATA_CACHE:
-             try:
-                  df = pd.read_csv(filename)
-                  if 'timestamp' in df.columns:
-                       df['timestamp'] = pd.to_datetime(df['timestamp'])
-                       df.set_index('timestamp', inplace=True)
-                  elif 'date' in df.columns:
-                       df['date'] = pd.to_datetime(df['date'])
-                       df.set_index('date', inplace=True)
-                  if isinstance(df.index, pd.DatetimeIndex) and df.index.tz is not None:
-                       df.index = df.index.tz_localize(None)
-                  STOCK_DATA_CACHE[cache_key] = df
-             except Exception as e:
-                  print(f"Error reading cache for {ticker}: {e}")
-                  return None
+            try:
+                df = pd.read_csv(filename)
+                date_col = 'timestamp' if 'timestamp' in df.columns else 'date' if 'date' in df.columns else None
+                
+                if date_col:
+                    # Robust date parsing: coerce errors and drop invalid rows to prevent mixed-type index
+                    df[date_col] = pd.to_datetime(df[date_col], errors='coerce')
+                    df = df.dropna(subset=[date_col])
+                    df.set_index(date_col, inplace=True)
+                    
+                    if isinstance(df.index, pd.DatetimeIndex) and df.index.tz is not None:
+                        df.index = df.index.tz_localize(None)
+                    
+                    # Ensure OHLCV are numeric
+                    for col in ['open', 'high', 'low', 'close', 'volume']:
+                        if col in df.columns:
+                            df[col] = pd.to_numeric(df[col], errors='coerce')
+                    
+                    STOCK_DATA_CACHE[cache_key] = df
+                else:
+                    print(f"Error: No date/timestamp column found in {ticker} cache.")
+                    return None
+            except Exception as e:
+                print(f"Error reading cache for {ticker}: {e}")
+                return None
         
         df_cached = STOCK_DATA_CACHE[cache_key]
         cutoff = now - timedelta(days=duration)
@@ -233,6 +421,152 @@ def sync_all_cached_tickers(interval=1440):
             print(f"Error syncing {ticker}: {e}")
             
     print("Market Data Sync Complete.")
+
+def update_prices_full_mode_cache(tickers_list):
+    """
+    Updates the cached stock data using Angel One's FULL mode API.
+    Only appends data if the cache has data for the previous business day relative to exchFeedTime.
+    Returns a list of tickers that failed to update.
+    """
+    if not hasattr(helper_angel, 'hist_obj') or helper_angel.hist_obj is None:
+        helper_angel.login_historical()
+
+    failed_tickers = []
+
+    print(f"Starting FULL Mode update for {len(tickers_list)} tickers...")
+    
+    formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in tickers_list]
+    token_map = helper_angel.get_multiple_tokens(formatted_tickers)
+
+    # For any ticker that get_multiple_tokens couldn't resolve (not in allinst online JSON),
+    # fall back to get_tokens() which also checks angel_master.csv and BSE alternatives.
+    missing = [t for t in formatted_tickers if not token_map.get(t)]
+    if missing:
+        print(f"⚠️  {len(missing)} tickers not found in allinst — falling back to get_tokens() for each...")
+        for ticker in missing:
+            tok = helper_angel.get_tokens(ticker)
+            if tok:
+                token_map[ticker] = str(tok)
+        resolved = sum(1 for t in missing if token_map.get(t))
+        still_missing = [t for t in missing if not token_map.get(t)]
+        print(f"   Fallback resolved {resolved}/{len(missing)} missing tokens.")
+        failed_tickers.extend(still_missing)   # tokens we truly can't resolve
+    
+    exch_tokens = {}
+    ticker_by_token = {}
+    updated_tickers = set()
+
+    for ticker in formatted_tickers:
+        exch = ticker[:3]
+        tok = token_map.get(ticker)
+        if tok:
+            if exch not in exch_tokens: exch_tokens[exch] = []
+            exch_tokens[exch].append(tok)
+            ticker_by_token[tok] = ticker
+            
+    all_tokens_flat = [(exch, tok) for exch, toks in exch_tokens.items() for tok in toks]
+    chunks = [all_tokens_flat[i:i + 50] for i in range(0, len(all_tokens_flat), 50)]
+    
+    cache_dir = "cache"
+    
+    for i, chunk in enumerate(chunks):
+        # Add delay between chunks to avoid rate limiting (skip first chunk)
+        if i > 0:
+            import time
+            time.sleep(5)  # 5 second delay between batches
+            
+        req_payload = {}
+        for exch, tok in chunk:
+            if exch not in req_payload: req_payload[exch] = []
+            req_payload[exch].append(tok)
+            
+        try:
+            resp = helper_angel.hist_obj.getMarketData("FULL", req_payload)
+            if resp and resp.get('status') and resp.get('data') and resp['data'].get('fetched'):
+                fetched = resp['data']['fetched']
+                for item in fetched:
+                    tok = str(item.get('symbolToken'))
+                    exchFeedTime = item.get('exchFeedTime')
+                    
+                    if not tok or not exchFeedTime: continue
+                    ticker = ticker_by_token.get(tok)
+                    if not ticker: continue
+                    
+                    try:
+                        feed_date = pd.to_datetime(exchFeedTime).date()
+                        prev_bday = (pd.to_datetime(exchFeedTime) - pd.tseries.offsets.BDay(1)).date()
+                    except:
+                        failed_tickers.append(ticker)
+                        continue
+                        
+                    cache_file = os.path.join(cache_dir, f"{ticker}_1440.csv")
+                    if not os.path.exists(cache_file):
+                        print(f"Error: Cache for {ticker} not found.")
+                        failed_tickers.append(ticker)
+                        continue
+                        
+                    with csv_lock:
+                        df = pd.read_csv(cache_file)
+                        date_col = 'timestamp' if 'timestamp' in df.columns else 'date' if 'date' in df.columns else None
+                        
+                        if not date_col or df.empty:
+                            print(f"Error: Cache for {ticker} is empty or invalid format.")
+                            failed_tickers.append(ticker)
+                            continue
+                            
+                        # Extract dates to compare
+                        df[date_col] = pd.to_datetime(df[date_col], errors='coerce')
+                        df = df.dropna(subset=[date_col])
+                        if df.empty:
+                            failed_tickers.append(ticker)
+                            continue
+                        last_date = df[date_col].iloc[-1].date()
+                        
+                        if feed_date == last_date:
+                            updated_tickers.add(ticker)  # already up to date — counts as ok
+                            continue
+                            
+                        if last_date != prev_bday:
+                            print(f"Error: Cache for {ticker} not updated. Missing previous data for {prev_bday}. Last date is {last_date}")
+                            failed_tickers.append(ticker)
+                            continue
+                            
+                        new_row = {}
+                        for c in df.columns:
+                            if c == date_col: new_row[c] = feed_date.strftime('%Y-%m-%d')
+                            elif c == 'open': new_row[c] = item.get('open')
+                            elif c == 'high': new_row[c] = item.get('high')
+                            elif c == 'low': new_row[c] = item.get('low')
+                            elif c == 'close': new_row[c] = item.get('ltp')
+                            elif c == 'volume': new_row[c] = item.get('tradeVolume', 0)
+                            else: new_row[c] = 0
+                            
+                        df_new = pd.DataFrame([new_row])
+                        df_new.to_csv(cache_file, mode='a', header=False, index=False)
+                        updated_tickers.add(ticker)
+
+                        # Update session cache if loaded
+                        cache_key = f"{ticker}_1440"
+                        if cache_key in STOCK_DATA_CACHE:
+                            try:
+                                df_loaded = pd.read_csv(cache_file)
+                                df_loaded[date_col] = pd.to_datetime(df_loaded[date_col])
+                                df_loaded.set_index(date_col, inplace=True)
+                                STOCK_DATA_CACHE[cache_key] = df_loaded
+                            except: pass
+            else:
+                # Whole chunk failed — mark all tickers in this chunk as failed
+                chunk_tickers = [ticker_by_token.get(tok) for _, tok in chunk if ticker_by_token.get(tok)]
+                failed_tickers.extend(chunk_tickers)
+                print(f"Error: chunk {i+1} returned no data: {resp}")
+
+        except Exception as e:
+            chunk_tickers = [ticker_by_token.get(tok) for _, tok in chunk if ticker_by_token.get(tok)]
+            failed_tickers.extend(chunk_tickers)
+            print(f"Error fetching FULL data chunk {i+1}: {e}")
+
+    print(f"FULL Mode update complete: {len(updated_tickers)} updated, {len(failed_tickers)} failed.")
+    return failed_tickers
 
 # =============================================================================
 # SHARED HELPERS — buy-time price context (18m high, 3yr high, 200 DMA)
@@ -300,15 +634,20 @@ def Fantastic_Indicator(ticker, verbose=True, force_refresh=False):
              rec_df_chk = pd.read_csv(REC_FILE)
              ticker_rec = rec_df_chk[rec_df_chk["Ticker"] == ticker]
              if not ticker_rec.empty:
-                  run_date = pd.to_datetime(ticker_rec.iloc[0].get("Fantastic_Run_Date")).date()
-                  last_proc = pd.to_datetime(ticker_rec.iloc[0].get("Fantastic_Last_Processed_Date")).date()
-                  if run_date == today_date:
-                       if now.hour < 16:
-                            if verbose: print(f"Skipping {ticker} (Fantastic): Already run today.")
-                            return pd.DataFrame(), {}
-                       elif last_proc == today_date:
-                            if verbose: print(f"Skipping {ticker} (Fantastic): Already got todays data.")
-                            return pd.DataFrame(), {}
+                  run_date = pd.to_datetime(ticker_rec.iloc[0].get("Fantastic_Run_Date"), errors='coerce')
+                  last_proc = pd.to_datetime(ticker_rec.iloc[0].get("Fantastic_Last_Processed_Date"), errors='coerce')
+                  
+                  if not pd.isna(run_date) and not pd.isna(last_proc):
+                      run_date = run_date.date()
+                      last_proc = last_proc.date()
+                      
+                      if run_date == today_date:
+                           if now.hour < 16:
+                                if verbose: print(f"Skipping {ticker} (Fantastic): Already run today.")
+                                return pd.DataFrame(), {}
+                      elif last_proc == today_date:
+                           if verbose: print(f"Skipping {ticker} (Fantastic): Already got todays data.")
+                           return pd.DataFrame(), {}
         except: pass
 
     # --- 2. Load History for this Ticker ---
@@ -318,13 +657,15 @@ def Fantastic_Indicator(ticker, verbose=True, force_refresh=False):
         try:
             global_history = pd.read_csv(HIST_FILE)
             if not global_history.empty:
-                global_history["Date of Buy"] = pd.to_datetime(global_history["Date of Buy"])
+                global_history["Date of Buy"] = pd.to_datetime(global_history["Date of Buy"], errors='coerce')
+                global_history = global_history.dropna(subset=["Date of Buy"])
                 ticker_history = global_history[global_history["Ticker"] == ticker].sort_values("Date of Buy").copy()
                 
                 if not ticker_history.empty:
-                    # Find maximum of 'Date of Buy' and 'Date of Sell' (if exists)
                     max_buy = ticker_history['Date of Buy'].max()
-                    max_sell = pd.to_datetime(ticker_history['Date of Sell']).max() if 'Date of Sell' in ticker_history.columns else pd.Timestamp.min
+                    # Robustly parse Date of Sell
+                    temp_sell = pd.to_datetime(ticker_history['Date of Sell'], errors='coerce')
+                    max_sell = temp_sell.max() if 'Date of Sell' in ticker_history.columns else pd.Timestamp.min
                     if pd.isna(max_sell): max_sell = pd.Timestamp.min
                     last_processed_date = max(max_buy, max_sell)
             else:
@@ -455,7 +796,12 @@ def Fantastic_Indicator(ticker, verbose=True, force_refresh=False):
         final_history = pd.concat([other_tickers, ticker_history], ignore_index=True)
     else:
         final_history = ticker_history
-        
+    
+    # Convert date columns to strings to avoid dtype issues
+    if not final_history.empty:
+        for col in ['Buy Date', 'Sell Date']:
+            if col in final_history.columns:
+                final_history[col] = final_history[col].astype(str).replace('NaT', '').replace('None', '')
     final_history.to_csv(HIST_FILE, index=False)
 
     # --- 7. Recommendations ---
@@ -504,7 +850,7 @@ def Fantastic_Indicator(ticker, verbose=True, force_refresh=False):
     with csv_lock:
         rdf = pd.DataFrame()
         if os.path.exists(REC_FILE):
-            rdf = pd.read_csv(REC_FILE, dtype=str)
+            rdf = safe_read_csv(REC_FILE)
         
         # Merge or Update
         if not rdf.empty and (rdf['Ticker'] == ticker).any():
@@ -514,7 +860,7 @@ def Fantastic_Indicator(ticker, verbose=True, force_refresh=False):
         else:
             rdf = pd.concat([rdf, pd.DataFrame([last_rec]).astype(str)], ignore_index=True)
         
-        rdf.to_csv(REC_FILE, index=False)
+        safe_write_csv(rdf, REC_FILE, index=False)
 
     if verbose:
         print(f"FANTASTIC REPORT FOR {ticker}: {last_rec['Fantastic_Signal'] if last_rec['Fantastic_Signal'] else 'NO SIGNAL'}")
@@ -536,6 +882,36 @@ def Fantastic_Indicator(ticker, verbose=True, force_refresh=False):
 
 # df = Fantastic_Indicator("NSE:JIOFIN-EQ")
 # print(df.tail()) # df is tuple now, need to fix main block
+
+def get_nse_indices():
+    """
+    Reads NSE indices from nse_indices.csv with pre-mapped tokens.
+    Returns a list of tickers like ['NSE:NIFTY 50-EQ', 'NSE:NIFTY BANK-EQ', ...]
+    Uses the 'NSE Ticker' column from nse_indices.csv with -EQ suffix for consistency.
+    """
+    try:
+        indices_file = "nse_indices.csv"
+        if os.path.exists(indices_file):
+            # Read nse_indices.csv
+            df_indices = pd.read_csv(indices_file)
+            
+            # Convert to format: NSE:SYMBOL-EQ using the 'NSE Ticker' column
+            indices = []
+            for _, row in df_indices.iterrows():
+                nse_ticker = str(row['NSE Ticker']).strip()
+                # Add NSE: prefix and -EQ suffix for compatibility
+                ticker = f"NSE:{nse_ticker}-EQ"
+                indices.append(ticker)
+            
+            print(f"✅ Loaded {len(indices)} NSE indices from {indices_file}")
+            return indices
+        else:
+            print(f"⚠️ Warning: {indices_file} not found. Indices will not be included.")
+            return []
+    except Exception as e:
+        print(f"❌ Error loading NSE indices: {e}")
+        traceback.print_exc()
+        return []
 
 def read_scrips_from_sheet(sheet_name="Sheet3.1 5Apr"):
     try:
@@ -571,7 +947,12 @@ def read_scrips_from_sheet(sheet_name="Sheet3.1 5Apr"):
         if 'scrip' in df_sheet.columns:
             scrips = df_sheet['scrip'].dropna().unique().tolist()
             valid_scrips = [str(s).strip() for s in scrips if str(s).strip() and not str(s).strip().isdigit()]
-            return valid_scrips
+            
+            # Append NSE indices to the list
+            indices = get_nse_indices()
+            combined_list = valid_scrips + indices
+            print(f"Total tickers: {len(valid_scrips)} stocks + {len(indices)} indices = {len(combined_list)}")
+            return combined_list
         else:
             print(f"Column 'scrip' not found in {sheet_name}")
             return _read_scrips_from_recommendations()
@@ -626,8 +1007,12 @@ def _read_scrips_from_recommendations():
         if 'Ticker' in rec_df.columns:
             tickers = rec_df['Ticker'].dropna().unique().tolist()
             tickers = [t.strip() for t in tickers if t.strip()]
-            print(f"Fallback: loaded {len(tickers)} tickers from recommendations.csv")
-            return tickers
+            
+            # Append NSE indices to the list
+            indices = get_nse_indices()
+            combined_list = tickers + indices
+            print(f"Fallback: loaded {len(tickers)} stocks + {len(indices)} indices = {len(combined_list)} total")
+            return combined_list
     except Exception as e:
         print(f"Error reading recommendations.csv for fallback: {e}")
     return []
@@ -733,16 +1118,20 @@ def Envelope_Strategy(ticker, verbose=True, save_to_file=True, force_refresh=Fal
              rec_df_chk = pd.read_csv(REC_FILE)
              ticker_rec = rec_df_chk[rec_df_chk['Ticker'] == ticker]
              if not ticker_rec.empty:
-                  run_date = pd.to_datetime(ticker_rec.iloc[0].get('Envelope_Run_Date')).date()
-                  last_proc = pd.to_datetime(ticker_rec.iloc[0].get('Envelope_Last_Processed_Date')).date()
+                  run_date = pd.to_datetime(ticker_rec.iloc[0].get('Envelope_Run_Date'), errors='coerce')
+                  last_proc = pd.to_datetime(ticker_rec.iloc[0].get('Envelope_Last_Processed_Date'), errors='coerce')
                   
-                  if run_date == today_date:
-                       if now.hour < 16:
-                            if verbose: print(f"Skipping {ticker} (Env): Already run today.")
-                            return
-                       elif last_proc == today_date:
-                            if verbose: print(f"Skipping {ticker} (Env): Already got today's data.")
-                            return
+                  if not pd.isna(run_date) and not pd.isna(last_proc):
+                      run_date = run_date.date()
+                      last_proc = last_proc.date()
+                      
+                      if run_date == today_date:
+                           if now.hour < 16:
+                                if verbose: print(f"Skipping {ticker} (Env): Already run today.")
+                                return
+                           elif last_proc == today_date:
+                                if verbose: print(f"Skipping {ticker} (Env): Already got today's data.")
+                                return
         except: pass
 
     # --- 1. Fetch Data ---
@@ -891,7 +1280,7 @@ def Envelope_Strategy(ticker, verbose=True, save_to_file=True, force_refresh=Fal
                         'Verify_Key': str(trade['Buy Date']),
                         'Signal Type': trade['Type'],
                         'Buy Price': buy_price,
-                        'Sell Date': date,
+                        'Sell Date': date.strftime('%Y-%m-%d'),
                         'Sell Price': sell_price,
                         'Gain %': gain_pct,
                         'Days Held': days_held,
@@ -1036,14 +1425,18 @@ def Envelope_Strategy(ticker, verbose=True, save_to_file=True, force_refresh=Fal
                     else:
                         full_hist = pd.concat([full_hist, open_rec_df], ignore_index=True)
                     
-            # Save
-            full_hist.to_csv(ENV_HIST_FILE, index=False)
+            # Save - Convert date columns to strings to avoid dtype issues
+            if not full_hist.empty:
+                for col in ['Buy Date', 'Sell Date']:
+                    if col in full_hist.columns:
+                        full_hist[col] = full_hist[col].astype(str).replace('NaT', '').replace('None', '')
+            safe_write_csv(full_hist, ENV_HIST_FILE, index=False)
 
     # --- 6. Update Recommendations ---
     # Load Master Recommendations
     with csv_lock:
         if os.path.exists(REC_FILE):
-            master_rec = pd.read_csv(REC_FILE, dtype=str)  # Read all as str to prevent dtype mismatch
+            master_rec = safe_read_csv(REC_FILE)  # on_bad_lines='skip' + dtype=str
         else:
             master_rec = pd.DataFrame()
             
@@ -1115,7 +1508,7 @@ def Envelope_Strategy(ticker, verbose=True, save_to_file=True, force_refresh=Fal
         else:
             master_rec = pd.DataFrame([rec_entry])
             
-        master_rec.to_csv(REC_FILE, index=False)
+        safe_write_csv(master_rec, REC_FILE, index=False)
     
     if verbose:
         print(f"Envelope for {ticker}: {latest_signal}")
@@ -1144,16 +1537,20 @@ def HighLow_Strategy(ticker, verbose=True, force_refresh=False):
              rec_df_chk = pd.read_csv(REC_FILE)
              ticker_rec = rec_df_chk[rec_df_chk['Ticker'] == ticker]
              if not ticker_rec.empty:
-                  run_date = pd.to_datetime(ticker_rec.iloc[0].get('HighLow_Run_Date')).date()
-                  last_proc = pd.to_datetime(ticker_rec.iloc[0].get('HighLow_Last_Processed_Date')).date()
+                  run_date = pd.to_datetime(ticker_rec.iloc[0].get('HighLow_Run_Date'), errors='coerce')
+                  last_proc = pd.to_datetime(ticker_rec.iloc[0].get('HighLow_Last_Processed_Date'), errors='coerce')
                   
-                  if run_date == today_date:
-                       if now.hour < 16:
-                            if verbose: print(f"Skipping {ticker} (HL): Already run today.")
-                            return
-                       elif last_proc == today_date:
-                            if verbose: print(f"Skipping {ticker} (HL): Already got today's data.")
-                            return
+                  if not pd.isna(run_date) and not pd.isna(last_proc):
+                      run_date = run_date.date()
+                      last_proc = last_proc.date()
+                      
+                      if run_date == today_date:
+                           if now.hour < 16:
+                                if verbose: print(f"Skipping {ticker} (HL): Already run today.")
+                                return
+                      elif last_proc == today_date:
+                           if verbose: print(f"Skipping {ticker} (HL): Already got today's data.")
+                           return
         except: pass
     
     if not os.path.exists(CACHE_DIR):
@@ -1238,8 +1635,10 @@ def HighLow_Strategy(ticker, verbose=True, force_refresh=False):
     if os.path.exists(HL_HIST_FILE):
         try:
             hist_df = pd.read_csv(HL_HIST_FILE)
-            hist_df['Low Found Date'] = pd.to_datetime(hist_df['Low Found Date'], format='mixed')
-            hist_df['High Found Date'] = pd.to_datetime(hist_df['High Found Date'], format='mixed')
+            hist_df['Low Found Date'] = pd.to_datetime(hist_df['Low Found Date'], errors='coerce')
+            hist_df['High Found Date'] = pd.to_datetime(hist_df['High Found Date'], errors='coerce')
+            # Remove rows where date parsing failed to avoid mixed-type errors
+            hist_df = hist_df.dropna(subset=['Low Found Date'])
             
             # Filter for this ticker
             ticker_hist = hist_df[hist_df['Ticker'] == ticker].sort_values('Low Found Date')
@@ -1393,7 +1792,21 @@ def HighLow_Strategy(ticker, verbose=True, force_refresh=False):
             else:
                 all_history = pd.concat([all_history, open_record_df.dropna(axis=1, how='all')], ignore_index=True)
             
-        all_history.to_csv(HL_HIST_FILE, index=False)
+        # Convert date columns to strings to avoid dtype issues
+        # 'Low Found Date' and 'High Found Date' must also be normalised here because
+        # pd.concat() above mixes str values (from csv read) with pd.Timestamp values
+        # (from new_df / open_record_df), producing a mixed-type object column that
+        # causes "'<' not supported between instances of 'Timestamp' and 'str'" when
+        # sort_values() is called later in the Recommendations section.
+        if not all_history.empty:
+            for col in ['Low Found Date', 'High Found Date', 'Buy Date', 'Sell Date']:
+                if col in all_history.columns:
+                    all_history[col] = (
+                        pd.to_datetime(all_history[col], errors='coerce')
+                        .dt.strftime('%Y-%m-%d')
+                        .fillna('')
+                    )
+        safe_write_csv(all_history, HL_HIST_FILE, index=False)
     
     # --- 6. Update Recommendations ---
     
@@ -1474,7 +1887,7 @@ def HighLow_Strategy(ticker, verbose=True, force_refresh=False):
     with csv_lock:
         rec_df = pd.DataFrame()
         if os.path.exists(REC_FILE):
-             rec_df = pd.read_csv(REC_FILE, dtype=str)  # Read all as str to avoid float64 dtype issues
+             rec_df = safe_read_csv(REC_FILE)  # on_bad_lines='skip' + dtype=str
         
         if rec_df.empty:
              rec_df = pd.DataFrame(columns=['Ticker'])
@@ -1511,7 +1924,7 @@ def HighLow_Strategy(ticker, verbose=True, force_refresh=False):
             new_rec_df = pd.DataFrame([new_rec])
             rec_df = pd.concat([rec_df, new_rec_df], ignore_index=True)
             
-        rec_df.to_csv(REC_FILE, index=False)
+        safe_write_csv(rec_df, REC_FILE, index=False)
     
     if verbose:
         print(f"52WkHL for {ticker}: {latest_signal}")
@@ -1631,11 +2044,11 @@ def run_parallel_envelope(tickers, workers=10, progress_callback=None):
         if new_rows:
             full_hist = pd.concat([full_hist, pd.DataFrame(new_rows)], ignore_index=True)
             
-        full_hist.to_csv(ENV_HIST_FILE, index=False)
-        
+        safe_write_csv(full_hist, ENV_HIST_FILE, index=False)
+
         # 2. Update Recommendations
         if os.path.exists(REC_FILE):
-             master_rec = pd.read_csv(REC_FILE)
+             master_rec = safe_read_csv(REC_FILE)  # on_bad_lines='skip' + dtype=str
         else:
              master_rec = pd.DataFrame()
              
@@ -1684,7 +2097,7 @@ def run_parallel_envelope(tickers, workers=10, progress_callback=None):
             if 'Ticker' not in master_rec.columns:
                  master_rec.reset_index(inplace=True) # Ticker moves from index to col
                  
-        master_rec.to_csv(REC_FILE, index=False)
+        safe_write_csv(master_rec, REC_FILE, index=False)
         
     print("Bulk save complete.")
 
@@ -2024,9 +2437,10 @@ def Super_Strategy(ticker, verbose=False, force_refresh=False):
                 if os.path.exists(SUPER_HIST_FILE):
                     try:
                         SUPER_STRATEGY_HISTORY_CACHE = pd.read_csv(SUPER_HIST_FILE)
-                        SUPER_STRATEGY_HISTORY_CACHE['Rally_Start_Date'] = pd.to_datetime(SUPER_STRATEGY_HISTORY_CACHE['Rally_Start_Date'], format='mixed')
-                        SUPER_STRATEGY_HISTORY_CACHE['Buy_Date'] = pd.to_datetime(SUPER_STRATEGY_HISTORY_CACHE['Buy_Date'], format='mixed', errors='coerce')
-                        SUPER_STRATEGY_HISTORY_CACHE['Sell_Date'] = pd.to_datetime(SUPER_STRATEGY_HISTORY_CACHE['Sell_Date'], format='mixed', errors='coerce')
+                        SUPER_STRATEGY_HISTORY_CACHE['Rally_Start_Date'] = pd.to_datetime(SUPER_STRATEGY_HISTORY_CACHE['Rally_Start_Date'], errors='coerce')
+                        SUPER_STRATEGY_HISTORY_CACHE['Buy_Date'] = pd.to_datetime(SUPER_STRATEGY_HISTORY_CACHE['Buy_Date'], errors='coerce')
+                        SUPER_STRATEGY_HISTORY_CACHE['Sell_Date'] = pd.to_datetime(SUPER_STRATEGY_HISTORY_CACHE['Sell_Date'], errors='coerce')
+                        SUPER_STRATEGY_HISTORY_CACHE = SUPER_STRATEGY_HISTORY_CACHE.dropna(subset=['Rally_Start_Date'])
                     except Exception:
                         SUPER_STRATEGY_HISTORY_CACHE = pd.DataFrame()
                 else:
@@ -2052,7 +2466,12 @@ def Super_Strategy(ticker, verbose=False, force_refresh=False):
 
             # Write cache back to disk
             try:
-                SUPER_STRATEGY_HISTORY_CACHE.to_csv(SUPER_HIST_FILE, index=False)
+                # Convert date columns to strings to avoid dtype issues
+                if not SUPER_STRATEGY_HISTORY_CACHE.empty:
+                    for col in ['Buy Date']:
+                        if col in SUPER_STRATEGY_HISTORY_CACHE.columns:
+                            SUPER_STRATEGY_HISTORY_CACHE[col] = SUPER_STRATEGY_HISTORY_CACHE[col].astype(str).replace('NaT', '').replace('None', '')
+                safe_write_csv(SUPER_STRATEGY_HISTORY_CACHE, SUPER_HIST_FILE, index=False)
             except Exception as e:
                 if verbose: print(f"Error saving super history: {e}")
 
@@ -2125,7 +2544,7 @@ def Super_Strategy(ticker, verbose=False, force_refresh=False):
     with csv_lock:
         rec_df = pd.DataFrame()
         if os.path.exists(REC_FILE):
-            rec_df = pd.read_csv(REC_FILE, dtype=str)
+            rec_df = safe_read_csv(REC_FILE)  # on_bad_lines='skip' + dtype=str
         if rec_df.empty:
             rec_df = pd.DataFrame(columns=['Ticker'])
         if 'Ticker' not in rec_df.columns:
@@ -2138,19 +2557,16 @@ def Super_Strategy(ticker, verbose=False, force_refresh=False):
         else:
             rec_df = pd.concat([rec_df, pd.DataFrame([rec_entry]).astype(str)], ignore_index=True)
 
-        rec_df.to_csv(REC_FILE, index=False)
+        safe_write_csv(rec_df, REC_FILE, index=False)
 
     if verbose:
         print(f"Super Strategy {ticker}: Signal={super_signal}, RS={super_rs_price}, Target={super_target}")
 
 def process_ticker_batch(ticker, force_refresh=False):
     """
-    Executes a batch of strategies for a single ticker. 
-    Ideal for parallel execution via ThreadPoolExecutor.
+    Runs Super, RSI20 and BB strategies for a single ticker sequentially.
     """
     try:
-        # Run the strategies in sequence for this ticker
-        # (The parallelism happens ACROSS tickers)
         Super_Strategy(ticker, verbose=False, force_refresh=force_refresh)
         RSI20_Strategy(ticker, verbose=False, force_refresh=force_refresh)
         BB_Strategy(ticker, verbose=False, force_refresh=force_refresh)
@@ -2161,25 +2577,15 @@ def process_ticker_batch(ticker, force_refresh=False):
 
 def run_parallel_super(tickers, workers=8, force_refresh=False, progress_callback=None):
     """
-    Runs a batch of strategies on a list of tickers in parallel.
+    Runs Super/RSI20/BB strategies for each ticker one at a time (serial).
+    The workers parameter is kept for API compatibility but is ignored.
     """
-    import concurrent.futures
     total = len(tickers)
-    completed_count = 0
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
-        futures = {executor.submit(process_ticker_batch, ticker, force_refresh): ticker for ticker in tickers}
-        for future in concurrent.futures.as_completed(futures):
-            ticker = futures[future]
-            completed_count += 1
-            if progress_callback:
-                progress_callback(completed_count, total)
-            try:
-                future.result()
-            except Exception as e:
-                print(f"Error in batch for {ticker}: {e}")
-
-    print(f"Parallel Batch: Completed {completed_count}/{total} tickers.")
+    for i, ticker in enumerate(tickers, 1):
+        if progress_callback:
+            progress_callback(i, total)
+        process_ticker_batch(ticker, force_refresh=force_refresh)
+    print(f"Serial Batch: Completed {total}/{total} tickers.")
 
 
 def RSI20_Strategy(ticker, verbose=True, force_refresh=False):
@@ -2333,9 +2739,12 @@ def RSI20_Strategy(ticker, verbose=True, force_refresh=False):
                      h_to_save.at[idx, 'Days_Held'] = row['Days_Held']
         if new_entries:
             h_to_save = pd.concat([h_to_save, pd.DataFrame(new_entries)], ignore_index=True)
-        h_to_save.to_csv(RSI20_HIST_FILE, index=False)
-
-    # --- 7. Final Rec ---
+        # Convert date columns to strings to avoid dtype issues
+        if not h_to_save.empty:
+            for col in ['Buy_Date', 'Sell_Date']:
+                if col in h_to_save.columns:
+                    h_to_save[col] = h_to_save[col].astype(str).replace('NaT', '').replace('None', '')
+        safe_write_csv(h_to_save, RSI20_HIST_FILE, index=False)    # --- 7. Final Rec ---
     h_final = h_to_save[h_to_save['Ticker'] == ticker].sort_values('Buy_Date')
     latest_sig = 'HOLD'; rsi20_buy_date = ""; rsi20_buy_price = ""; rsi20_target = ""
     if not h_final.empty:
@@ -2357,14 +2766,14 @@ def RSI20_Strategy(ticker, verbose=True, force_refresh=False):
         'RSI20_Buy_Date': rsi20_buy_date, 'RSI20_Last_Processed_Date': df.index[-1].strftime('%Y-%m-%d'), 'RSI20_Run_Date': today_str
     }
     with csv_lock:
-        rec_df = pd.read_csv(REC_FILE, dtype=str) if os.path.exists(REC_FILE) else pd.DataFrame(columns=['Ticker'])
+        rec_df = safe_read_csv(REC_FILE) if os.path.exists(REC_FILE) else pd.DataFrame(columns=['Ticker'])
         idx = rec_df[rec_df['Ticker'] == ticker].index
         if not idx.empty:
             for key, val in rec_entry.items():
                 rec_df.at[idx[0], key] = str(val) if val is not None else ''
         else:
             rec_df = pd.concat([rec_df, pd.DataFrame([rec_entry]).astype(str)], ignore_index=True)
-        rec_df.to_csv(REC_FILE, index=False)
+        safe_write_csv(rec_df, REC_FILE, index=False)
 
     if verbose:
         print(f"RSI-20 {ticker}: Signal={latest_sig}, RSI={latest_rsi}, Drop={latest_dist}%")
@@ -2499,7 +2908,12 @@ def BB_Strategy(ticker, verbose=True, force_refresh=False):
                         h_df.at[idx, 'Gain_Pct'] = gain
                         h_df.at[idx, 'Days_Held'] = days
                         h_df.at[idx, 'Signal Type'] = 'SELL'
-                        h_df.to_csv(BB_HIST_FILE, index=False)
+                        # Convert date columns to strings
+                        if not h_df.empty:
+                            for col in ['Buy Date', 'Sell Date']:
+                                if col in h_df.columns:
+                                    h_df[col] = h_df[col].astype(str).replace('NaT', '').replace('None', '')
+                        safe_write_csv(h_df, BB_HIST_FILE, index=False)
                 
                 new_signal = 'SELL'
                 buy_price_val = buy_price
@@ -2550,7 +2964,12 @@ def BB_Strategy(ticker, verbose=True, force_refresh=False):
                 with csv_lock:
                     h_df = pd.read_csv(BB_HIST_FILE) if os.path.exists(BB_HIST_FILE) else pd.DataFrame()
                     h_df = pd.concat([h_df, pd.DataFrame([new_entry])], ignore_index=True)
-                    h_df.to_csv(BB_HIST_FILE, index=False)
+                    # Convert date columns to strings
+                    if not h_df.empty:
+                        for col in ['Buy Date', 'Sell Date']:
+                            if col in h_df.columns:
+                                h_df[col] = h_df[col].astype(str).replace('NaT', '').replace('None', '')
+                    safe_write_csv(h_df, BB_HIST_FILE, index=False)
                 
                 new_signal = 'BUY'
                 buy_price_val = buy_price
@@ -2633,7 +3052,7 @@ def BB_Strategy(ticker, verbose=True, force_refresh=False):
     with csv_lock:
         rec_df = pd.DataFrame()
         if os.path.exists(REC_FILE):
-            rec_df = pd.read_csv(REC_FILE, dtype=str)
+            rec_df = safe_read_csv(REC_FILE)  # on_bad_lines='skip' + dtype=str
         if rec_df.empty:
             rec_df = pd.DataFrame(columns=['Ticker'])
         
@@ -2643,7 +3062,7 @@ def BB_Strategy(ticker, verbose=True, force_refresh=False):
                 rec_df.at[idx[0], key] = str(val) if val is not None else ''
         else:
             rec_df = pd.concat([rec_df, pd.DataFrame([rec_entry]).astype(str)], ignore_index=True)
-        rec_df.to_csv(REC_FILE, index=False)
+        safe_write_csv(rec_df, REC_FILE, index=False)
 
     if verbose:
         print(f"BB Strategy {ticker}: Signal={new_signal}, Lower={latest_lower}, Upper={latest_upper}")
@@ -2794,6 +3213,11 @@ def Knoxville_Strategy(ticker, verbose=True, force_refresh=False):
                         h_df.at[idx, 'Gain_Pct'] = gain
                         h_df.at[idx, 'Days_Held'] = days
                         h_df.at[idx, 'Signal Type'] = 'Bearish KD'
+                        # Convert date columns to strings
+                        if not h_df.empty:
+                            for col in ['Buy Date', 'Sell Date']:
+                                if col in h_df.columns:
+                                    h_df[col] = h_df[col].astype(str).replace('NaT', '').replace('None', '')
                         h_df.to_csv(KV_HIST_FILE, index=False)
                 
                 new_signal = 'SELL'
@@ -2840,6 +3264,11 @@ def Knoxville_Strategy(ticker, verbose=True, force_refresh=False):
                 with csv_lock:
                     h_df = pd.read_csv(KV_HIST_FILE) if os.path.exists(KV_HIST_FILE) else pd.DataFrame()
                     h_df = pd.concat([h_df, pd.DataFrame([new_entry])], ignore_index=True)
+                    # Convert date columns to strings
+                    if not h_df.empty:
+                        for col in ['Buy Date', 'Sell Date']:
+                            if col in h_df.columns:
+                                h_df[col] = h_df[col].astype(str).replace('NaT', '').replace('None', '')
                     h_df.to_csv(KV_HIST_FILE, index=False)
                 
                 new_signal = 'BUY'
@@ -2888,7 +3317,7 @@ def Knoxville_Strategy(ticker, verbose=True, force_refresh=False):
     with csv_lock:
         rec_df = pd.DataFrame()
         if os.path.exists(REC_FILE):
-            rec_df = pd.read_csv(REC_FILE, dtype=str)
+            rec_df = safe_read_csv(REC_FILE)  # on_bad_lines='skip' + dtype=str
         if rec_df.empty:
             rec_df = pd.DataFrame(columns=['Ticker'])
         
@@ -2898,7 +3327,7 @@ def Knoxville_Strategy(ticker, verbose=True, force_refresh=False):
                 rec_df.at[idx[0], key] = str(val) if val is not None else ''
         else:
             rec_df = pd.concat([rec_df, pd.DataFrame([rec_entry]).astype(str)], ignore_index=True)
-        rec_df.to_csv(REC_FILE, index=False)
+        safe_write_csv(rec_df, REC_FILE, index=False)
 
     if verbose:
         print(f"Knoxville {ticker}: Signal={new_signal}, RSI={latest_rsi}, Mom={latest_mom}")
@@ -2931,7 +3360,7 @@ def SMA_Strategy(ticker, verbose=True, force_refresh=False):
     # --- 1. Skip logic ---
     if not force_refresh and os.path.exists(REC_FILE):
         try:
-             rec_df_chk = pd.read_csv(REC_FILE)
+             rec_df_chk = pd.read_csv(REC_FILE, dtype=str)
              ticker_rec = rec_df_chk[rec_df_chk["Ticker"] == ticker]
              if not ticker_rec.empty:
                   run_date_val = ticker_rec.iloc[0].get("SMA_Run_Date")
@@ -3085,6 +3514,11 @@ def SMA_Strategy(ticker, verbose=True, force_refresh=False):
                     with csv_lock:
                         h_df = pd.read_csv(SMA_HIST_FILE) if os.path.exists(SMA_HIST_FILE) else pd.DataFrame()
                         h_df = pd.concat([h_df, pd.DataFrame([new_entry])], ignore_index=True)
+                        # Convert date columns to strings
+                        if not h_df.empty:
+                            for col in ['Buy Date', 'Sell Date']:
+                                if col in h_df.columns:
+                                    h_df[col] = h_df[col].astype(str).replace('NaT', '').replace('None', '')
                         h_df.to_csv(SMA_HIST_FILE, index=False)
                     # Update local state to continue scanning for SELL
                     open_trade_dt = dt
@@ -3113,6 +3547,11 @@ def SMA_Strategy(ticker, verbose=True, force_refresh=False):
                         h_df.at[idx, 'Sell Price'] = sell_price
                         h_df.at[idx, 'Days Held'] = days
                         h_df.at[idx, 'Signal Type'] = 'SELL'
+                        # Convert date columns to strings
+                        if not h_df.empty:
+                            for col in ['Buy Date', 'Sell Date']:
+                                if col in h_df.columns:
+                                    h_df[col] = h_df[col].astype(str).replace('NaT', '').replace('None', '')
                         h_df.to_csv(SMA_HIST_FILE, index=False)
                 
                 in_trade = False
@@ -3175,16 +3614,913 @@ def SMA_Strategy(ticker, verbose=True, force_refresh=False):
     }
 
     with csv_lock:
-        rdf = pd.read_csv(REC_FILE, dtype=str) if os.path.exists(REC_FILE) else pd.DataFrame(columns=['Ticker'])
+        rdf = safe_read_csv(REC_FILE) if os.path.exists(REC_FILE) else pd.DataFrame(columns=['Ticker'])
         idx = rdf[rdf['Ticker'] == ticker].index
         if not idx.empty:
             for k, v in rec_entry.items():
                 rdf.at[idx[0], k] = str(v) if v is not None else ''
         else:
             rdf = pd.concat([rdf, pd.DataFrame([rec_entry]).astype(str)], ignore_index=True)
-        rdf.to_csv(REC_FILE, index=False)
+        safe_write_csv(rdf, REC_FILE, index=False)
 
     if verbose: print(f"SMA Strategy {ticker}: Signal={sma_signal}")
+
+
+# =============================================================================
+# 67 KA FUNDA STRATEGY
+# =============================================================================
+# Signal   : BUY  — when CMP drops to ≤ 67% of the 3-year rolling high
+#            (i.e. the stock is at least 33% below its 3-year peak)
+# Exit     : SELL — when CMP recovers to ≥ 2× the entry price (100% gain)
+#
+# History  : cached_results/sattar_67_history.csv
+#            Columns: Ticker, Entry_Date, Entry_Price, Entry_3Yr_High,
+#                     Pct_From_3Yr_High_At_Entry, Exit_Date, Exit_Price, Gain_Pct,
+#                     Days_Held, Signal_Type
+# =============================================================================
+
+def Sattar_67_Strategy(ticker, verbose=True, force_refresh=False):
+    """
+    67 Ka Funda — Buy when a stock is at or below 67% of its 3-year high.
+    Sell when price doubles from the entry (100% gain).
+    """
+    import pandas as pd
+    import os
+    import datetime
+
+    CACHE_DIR    = "cached_results"
+    HIST_FILE    = os.path.join(CACHE_DIR, "sattar_67_history.csv")
+    REC_FILE     = os.path.join(CACHE_DIR, "recommendations.csv")
+    BUY_THRESH   = 0.33       # price ≤ 33% of 3yr high  → BUY (stock down ≥ 67%)
+    SELL_MULT    = 2.0        # price ≥ 2× entry price   → SELL (100% gain)
+
+    now        = datetime.datetime.now()
+    today_str  = now.strftime('%Y-%m-%d')
+    today_date = now.date()
+
+    if not os.path.exists(CACHE_DIR):
+        os.makedirs(CACHE_DIR)
+
+    # ── Skip if already run today ─────────────────────────────────────────────
+    if not force_refresh and os.path.exists(REC_FILE):
+        try:
+            chk = pd.read_csv(REC_FILE)
+            row = chk[chk['Ticker'] == ticker]
+            if not row.empty:
+                run_date = pd.to_datetime(row.iloc[0].get('S67_Run_Date'), errors='coerce')
+                if pd.notna(run_date) and run_date.date() == today_date:
+                    if verbose: print(f"Skipping {ticker} (67): already run today.")
+                    return
+        except: pass
+
+    # ── Load price data ───────────────────────────────────────────────────────
+    df = stockname(ticker, 1440, 2000, allow_fetch=False)
+    if df is None or df.empty:
+        if verbose: print(f"{ticker}: No data.")
+        return
+
+    df.columns = [c.lower() for c in df.columns]
+    if not isinstance(df.index, pd.DatetimeIndex):
+        for c in ['timestamp', 'date']:
+            if c in df.columns:
+                df.set_index(pd.to_datetime(df[c]), inplace=True)
+                break
+    df.sort_index(inplace=True)
+
+    if 'high' not in df.columns or 'close' not in df.columns:
+        if verbose: print(f"{ticker}: Missing high/close columns.")
+        return
+
+    # ── Rolling 3-year high (window = 756 calendar days, shifted so current bar excluded) ─
+    df['_3yr_high'] = df['high'].rolling(window='756D', min_periods=180).max().shift(1)
+
+    # ── Determine resume point from history ──────────────────────────────────
+    in_trade        = False
+    open_entry      = None
+    start_date      = df.index[0]
+
+    if os.path.exists(HIST_FILE):
+        try:
+            if os.path.getsize(HIST_FILE) == 0:
+                raise ValueError("empty file")
+            hist_df = pd.read_csv(HIST_FILE)
+            if hist_df.empty or 'Entry_Date' not in hist_df.columns:
+                raise ValueError("no usable rows")
+            hist_df['Entry_Date'] = pd.to_datetime(hist_df['Entry_Date'], errors='coerce')
+            hist_df['Exit_Date']  = pd.to_datetime(hist_df['Exit_Date'],  errors='coerce')
+            ticker_hist = hist_df[hist_df['Ticker'] == ticker].sort_values('Entry_Date')
+
+            if not ticker_hist.empty and not force_refresh:
+                last_rec = ticker_hist.iloc[-1]
+                if pd.isna(last_rec['Exit_Date']):
+                    # Still in trade — resume scanning for sell from entry+1
+                    in_trade   = True
+                    open_entry = last_rec.to_dict()
+                    start_date = last_rec['Entry_Date'] + pd.Timedelta(days=1)
+                else:
+                    start_date = last_rec['Exit_Date'] + pd.Timedelta(days=1)
+        except Exception as e:
+            if verbose: print(f"{ticker}: History read skipped ({e}) — starting fresh.")
+
+    if force_refresh:
+        start_date = df.index[0]
+        in_trade   = False
+        open_entry = None
+
+    df_sim = df[df.index >= start_date].copy()
+    if df_sim.empty:
+        if verbose: print(f"{ticker}: No new data to process.")
+        # Still update recommendations with current state
+        _s67_update_rec(ticker, df, in_trade, open_entry, today_str, REC_FILE)
+        return
+
+    # ── Simulation loop ───────────────────────────────────────────────────────
+    new_rows = []
+
+    for ts, row in df_sim.iterrows():
+        h3 = row['_3yr_high']
+        if pd.isna(h3) or h3 <= 0:
+            continue
+
+        price = row['close']
+
+        if not in_trade:
+            # BUY condition: price dropped to ≤ 67% of 3yr high
+            if price <= BUY_THRESH * h3:
+                in_trade   = True
+                open_entry = {
+                    'Ticker':                    ticker,
+                    'Entry_Date':                ts,
+                    'Entry_Price':               round(price, 2),
+                    'Entry_3Yr_High':            round(h3, 2),
+                    'Pct_From_3Yr_High_At_Entry': round((price / h3 - 1) * 100, 2),
+                }
+        else:
+            # SELL condition: price doubled from entry (100% gain)
+            if price >= SELL_MULT * open_entry['Entry_Price']:
+                days_held = (ts - open_entry['Entry_Date']).days
+                gain_pct  = round((price / open_entry['Entry_Price'] - 1) * 100, 2)
+                new_rows.append({
+                    'Ticker':                    ticker,
+                    'Entry_Date':                open_entry['Entry_Date'].strftime('%Y-%m-%d'),
+                    'Entry_Price':               open_entry['Entry_Price'],
+                    'Entry_3Yr_High':            open_entry['Entry_3Yr_High'],
+                    'Pct_From_3Yr_High_At_Entry': open_entry['Pct_From_3Yr_High_At_Entry'],
+                    'Exit_Date':                 ts.strftime('%Y-%m-%d'),
+                    'Exit_Price':                round(price, 2),
+                    'Gain_Pct':                  gain_pct,
+                    'Days_Held':                 days_held,
+                    'Signal_Type':               'SELL',
+                })
+                in_trade   = False
+                open_entry = None
+
+    # ── Save history ──────────────────────────────────────────────────────────
+    with csv_lock:
+        if os.path.exists(HIST_FILE) and os.path.getsize(HIST_FILE) > 0:
+            try:
+                all_hist = pd.read_csv(HIST_FILE)
+            except Exception:
+                all_hist = pd.DataFrame()
+        else:
+            all_hist = pd.DataFrame()
+
+        # Remove existing open record for this ticker (will re-add if still open)
+        if not all_hist.empty and 'Ticker' in all_hist.columns:
+            all_hist = all_hist[
+                ~((all_hist['Ticker'] == ticker) & (all_hist['Exit_Date'].isna() | (all_hist['Exit_Date'].astype(str).str.strip() == '')))
+            ]
+
+        if new_rows:
+            all_hist = pd.concat([all_hist, pd.DataFrame(new_rows)], ignore_index=True)
+
+        if in_trade and open_entry:
+            open_row = {
+                'Ticker':                    ticker,
+                'Entry_Date':                open_entry['Entry_Date'].strftime('%Y-%m-%d') if hasattr(open_entry['Entry_Date'], 'strftime') else str(open_entry['Entry_Date'])[:10],
+                'Entry_Price':               open_entry['Entry_Price'],
+                'Entry_3Yr_High':            open_entry['Entry_3Yr_High'],
+                'Pct_From_3Yr_High_At_Entry': open_entry['Pct_From_3Yr_High_At_Entry'],
+                'Exit_Date':                 None,
+                'Exit_Price':                None,
+                'Gain_Pct':                  None,
+                'Days_Held':                 None,
+                'Signal_Type':               'BUY',
+            }
+            all_hist = pd.concat([all_hist, pd.DataFrame([open_row])], ignore_index=True)
+
+        safe_write_csv(all_hist, HIST_FILE, index=False)
+
+    # ── Update recommendations ────────────────────────────────────────────────
+    _s67_update_rec(ticker, df, in_trade, open_entry, today_str, REC_FILE)
+
+    if verbose:
+        state = f"BUY @ {open_entry['Entry_Price']}" if in_trade else "HOLD/SELL"
+        print(f"67 Ka Funda {ticker}: {state}")
+
+
+def _s67_update_rec(ticker, df, in_trade, open_entry, today_str, REC_FILE):
+    """Write the 67 Ka Funda columns into the shared recommendations.csv."""
+    df.columns = [c.lower() for c in df.columns]
+    last_close  = round(float(df['close'].iloc[-1]), 2)
+    last_3yr_h  = df['_3yr_high'].iloc[-1] if '_3yr_high' in df.columns else None
+
+    signal      = 'HOLD'
+    entry_date  = ''
+    entry_price = ''
+    pct_down    = ''
+    pct_from_entry = ''
+    target_price   = ''
+
+    if in_trade and open_entry:
+        signal      = 'BUY'
+        entry_date  = str(open_entry.get('Entry_Date', ''))[:10]
+        entry_price = str(open_entry.get('Entry_Price', ''))
+        pct_down    = str(open_entry.get('Pct_From_3Yr_High_At_Entry', ''))
+        try:
+            ep = float(open_entry['Entry_Price'])
+            pct_from_entry = str(round((last_close / ep - 1) * 100, 2)) + '%'
+            target_price   = str(round(ep * 2.0, 2))   # 100% gain target
+        except: pass
+
+    # Current % from 3yr high (live)
+    curr_pct_3yr = ''
+    if last_3yr_h and not pd.isna(last_3yr_h) and float(last_3yr_h) > 0:
+        curr_pct_3yr = str(round((last_close / float(last_3yr_h) - 1) * 100, 2))
+
+    rec_entry = {
+        'Ticker':                  ticker,
+        'S67_Signal':              signal,
+        'S67_Entry_Date':          entry_date,
+        'S67_Entry_Price':         entry_price,
+        'S67_Pct_Down_At_Entry':   pct_down,
+        'S67_Pct_From_Entry_CMP':  pct_from_entry,
+        'S67_Target_Price':        target_price,
+        'S67_Curr_Pct_From_3Yr_High': curr_pct_3yr,
+        'S67_Run_Date':            today_str,
+    }
+
+    with csv_lock:
+        rdf = pd.DataFrame()
+        if os.path.exists(REC_FILE):
+            rdf = safe_read_csv(REC_FILE)
+        if rdf.empty:
+            rdf = pd.DataFrame(columns=['Ticker'])
+        if 'Ticker' not in rdf.columns:
+            rdf['Ticker'] = ''
+
+        idx = rdf[rdf['Ticker'] == ticker].index
+        if not idx.empty:
+            for k, v in rec_entry.items():
+                rdf.at[idx[0], k] = str(v) if v is not None else ''
+        else:
+            rdf = pd.concat([rdf, pd.DataFrame([rec_entry]).astype(str)], ignore_index=True)
+        safe_write_csv(rdf, REC_FILE, index=False)
+
+
+def _snr_core(ticker, candles, gain, merge_tol, col_prefix, hist_file,
+              run_date_col, verbose, force_refresh):
+    """
+    Shared engine for all SnR variants.
+
+    Parameters
+    ----------
+    candles     : int   – how many daily bars to load from cache
+    gain        : float – min zigzag swing size AND min channel width (e.g. 0.30 or 0.10)
+    merge_tol   : float – nearby-level merge tolerance (e.g. 0.03)
+    col_prefix  : str   – recommendations column prefix (e.g. 'SnR_Maj' or 'SnR_Swg')
+    hist_file   : str   – full path to the history CSV
+    run_date_col: str   – name of the *_Run_Date column in recommendations
+    """
+    import pandas as pd
+    import os
+    import datetime
+
+    CACHE_DIR   = "cached_results"
+    REC_FILE    = os.path.join(CACHE_DIR, "recommendations.csv")
+    BUY_MARGIN  = 1.05   # BUY  if CMP ≤ Support    × 1.05
+    SELL_MARGIN = 0.95   # SELL if CMP ≥ Resistance × 0.95
+
+    now        = datetime.datetime.now()
+    today_str  = now.strftime('%Y-%m-%d')
+    today_date = now.date()
+
+    P = col_prefix  # short alias
+
+    if not os.path.exists(CACHE_DIR):
+        os.makedirs(CACHE_DIR)
+
+    def _write_hold(cmp_val):
+        """Write HOLD into recommendations for this ticker/variant."""
+        rec = {
+            'Ticker': ticker,
+            f'{P}_Signal': 'HOLD',
+            f'{P}_Support': '', f'{P}_Resistance': '', f'{P}_Count': '',
+            f'{P}_Score': '', f'{P}_Pct_From_Support': '',
+            f'{P}_Pct_From_Resistance': '', f'{P}_Channel_Gain_Pct': '',
+            f'{P}_CMP': round(cmp_val, 2) if cmp_val else '',
+            f'{P}_All_Signals': '',
+            'Pct_From_2Y_High': '',
+            run_date_col: today_str,
+        }
+        with csv_lock:
+            rdf = safe_read_csv(REC_FILE) if os.path.exists(REC_FILE) else pd.DataFrame()
+            if rdf.empty: rdf = pd.DataFrame(columns=['Ticker'])
+            if 'Ticker' not in rdf.columns: rdf['Ticker'] = ''
+            idx = rdf[rdf['Ticker'] == ticker].index
+            if not idx.empty:
+                for k, v in rec.items():
+                    rdf.at[idx[0], k] = str(v) if v != '' else ''
+            else:
+                rdf = pd.concat([rdf, pd.DataFrame([{k: str(v) for k, v in rec.items()}])], ignore_index=True)
+            safe_write_csv(rdf, REC_FILE, index=False)
+
+    # ── Skip if already run today ─────────────────────────────────────────────
+    if not force_refresh and os.path.exists(REC_FILE):
+        try:
+            chk = pd.read_csv(REC_FILE)
+            row = chk[chk['Ticker'] == ticker]
+            if not row.empty:
+                rd = pd.to_datetime(row.iloc[0].get(run_date_col), errors='coerce')
+                if pd.notna(rd) and rd.date() == today_date:
+                    if verbose: print(f"Skipping {ticker} ({P}): already run today.")
+                    return
+        except: pass
+
+    # ── Load candles from cache ───────────────────────────────────────────────
+    df_raw = stockname(ticker, 1440, candles, allow_fetch=False)
+    if df_raw is None or df_raw.empty:
+        if verbose: print(f"{ticker} ({P}): No data.")
+        return
+
+    df_raw = df_raw.copy()
+    df_raw.columns = [c.lower() for c in df_raw.columns]
+    df_raw = df_raw.reset_index(drop=True)
+
+    if not all(c in df_raw.columns for c in ['high', 'low', 'close']):
+        if verbose: print(f"{ticker} ({P}): Missing OHLC columns.")
+        return
+
+    cmp = float(df_raw.iloc[-1]['close'])
+
+    # ── 2Y High ───────────────────────────────────────────────────────────────
+    TWO_YR_BARS = 504   # ~2 trading years
+    if len(df_raw) >= TWO_YR_BARS:
+        df_2y = df_raw.iloc[-TWO_YR_BARS:]
+    else:
+        _df2y_raw = stockname(ticker, 1440, TWO_YR_BARS, allow_fetch=False)
+        if _df2y_raw is not None and not _df2y_raw.empty:
+            _df2y_raw = _df2y_raw.copy()
+            _df2y_raw.columns = [c.lower() for c in _df2y_raw.columns]
+            df_2y = _df2y_raw
+        else:
+            df_2y = df_raw
+    _2y_high         = float(df_2y['high'].max())
+    pct_from_2y_high = round((cmp / _2y_high - 1) * 100, 2) if _2y_high > 0 else ''
+
+    # ── Step 1: Zigzag Filter ─────────────────────────────────────────────────
+    filtered  = []
+    last_type = None
+    for i in range(1, len(df_raw) - 1):
+        prev, curr, nxt = df_raw.iloc[i-1], df_raw.iloc[i], df_raw.iloc[i+1]
+        is_high = curr['high'] > prev['high'] and curr['high'] > nxt['high']
+        is_low  = curr['low']  < prev['low']  and curr['low']  < nxt['low']
+
+        if is_high:
+            if not filtered:
+                filtered.append({**curr.to_dict(), 'candle_type': 'HighCandle'}); last_type = 'HighCandle'
+            elif last_type == 'LowCandle':
+                if abs(curr['high'] - filtered[-1]['low']) >= gain * filtered[-1]['low']:
+                    filtered.append({**curr.to_dict(), 'candle_type': 'HighCandle'}); last_type = 'HighCandle'
+            elif last_type == 'HighCandle':
+                if curr['high'] > filtered[-1]['high']:
+                    filtered[-1] = {**curr.to_dict(), 'candle_type': 'HighCandle'}
+        elif is_low:
+            if not filtered:
+                filtered.append({**curr.to_dict(), 'candle_type': 'LowCandle'}); last_type = 'LowCandle'
+            elif last_type == 'HighCandle':
+                if abs(curr['low'] - filtered[-1]['high']) >= (gain / (1 + gain)) * filtered[-1]['high']:
+                    filtered.append({**curr.to_dict(), 'candle_type': 'LowCandle'}); last_type = 'LowCandle'
+            elif last_type == 'LowCandle':
+                if curr['low'] < filtered[-1]['low']:
+                    filtered[-1] = {**curr.to_dict(), 'candle_type': 'LowCandle'}
+
+    if len(filtered) < 2:
+        if verbose: print(f"{ticker} ({P}): Not enough pivots ({len(filtered)}).")
+        _write_hold(cmp); return
+
+    swing_df = pd.DataFrame(filtered)
+
+    # ── Step 2: Rank ──────────────────────────────────────────────────────────
+    df_low  = swing_df[swing_df['candle_type']=='LowCandle'].sort_values('low',  ascending=False).reset_index(drop=True)
+    df_high = swing_df[swing_df['candle_type']=='HighCandle'].sort_values('high', ascending=False).reset_index(drop=True)
+    if df_low.empty or df_high.empty:
+        _write_hold(cmp); return
+    df_low['low_rank']   = range(1, len(df_low)+1)
+    df_high['high_rank'] = range(1, len(df_high)+1)
+
+    # ── Step 3: Cross-join → valid pairs ─────────────────────────────────────
+    pairs = df_low.assign(_k=1).merge(df_high.assign(_k=1), on='_k', suffixes=('_low','_high')).drop(columns='_k')
+    valid = pairs[pairs['high_high'] >= pairs['low_low'] * (1 + gain)].copy()
+    if valid.empty:
+        _write_hold(cmp); return
+
+    valid = valid.rename(columns={'high_high': 'Resistance', 'low_low': 'Support'})
+    valid['count'] = valid['low_rank'] + valid['high_rank']
+
+    # ── Step 4: Score by touch count ─────────────────────────────────────────
+    valid['high_touches'] = valid['Resistance'].apply(lambda r: int((swing_df['high'] >= r).sum()))
+    valid['low_touches']  = valid['Support'].apply(lambda s: int((swing_df['low']  <= s).sum()))
+    valid['score']        = valid['high_touches'] + valid['low_touches']
+
+    # ── Step 5: Best resistance per support ──────────────────────────────────
+    best = valid.loc[valid.groupby('Support')['score'].idxmax()].reset_index(drop=True)
+    best['Support']    = best['Support'].round(2)
+    best['Resistance'] = best['Resistance'].round(2)
+    best['Gain_Pct']   = ((best['Resistance'] - best['Support']) / best['Support'] * 100).round(2)
+    best['Ticker']     = ticker
+    best['Last_Updated'] = today_str
+    best = best[['Ticker', 'Support', 'Resistance', 'count', 'score', 'Gain_Pct', 'Last_Updated']].copy()
+
+    # ── Step 5b: Merge nearby levels (within merge_tol) ──────────────────────
+    best_sorted = best.sort_values('Support').reset_index(drop=True)
+    groups, current = [], [best_sorted.iloc[0].to_dict()]
+    for i in range(1, len(best_sorted)):
+        row    = best_sorted.iloc[i].to_dict()
+        anchor = current[0]['Support']
+        if abs(row['Support'] - anchor) / anchor <= merge_tol:
+            current.append(row)
+        else:
+            groups.append(current); current = [row]
+    groups.append(current)
+
+    merged_rows = []
+    for grp in groups:
+        ms = round(max(g['Support']    for g in grp), 2)
+        mr = round(min(g['Resistance'] for g in grp), 2)
+        mc = sum(g['count'] for g in grp)
+        mv = sum(g['score'] for g in grp)
+        if mr >= ms * (1 + gain):
+            merged_rows.append({'Ticker': ticker, 'Support': ms, 'Resistance': mr,
+                                'count': mc, 'score': mv,
+                                'Gain_Pct': round((mr - ms) / ms * 100, 2),
+                                'Last_Updated': today_str})
+
+    best = pd.DataFrame(merged_rows) if merged_rows else pd.DataFrame(columns=best.columns)
+    if best.empty:
+        _write_hold(cmp); return
+
+    # ── Step 6: Save to history ───────────────────────────────────────────────
+    with csv_lock:
+        if os.path.exists(hist_file) and os.path.getsize(hist_file) > 0:
+            try:    all_hist = pd.read_csv(hist_file)
+            except: all_hist = pd.DataFrame()
+        else:
+            all_hist = pd.DataFrame()
+        if not all_hist.empty and 'Ticker' in all_hist.columns:
+            all_hist = all_hist[all_hist['Ticker'] != ticker]
+        all_hist = pd.concat([all_hist, best], ignore_index=True)
+        safe_write_csv(all_hist, hist_file, index=False)
+
+    # ── Step 7: All matching channels → pick primary ─────────────────────────
+    PRIORITY = {'BUY': 0, 'SELL': 1, 'WATCH': 2}
+    all_matches = []
+    for _, lvl in best.sort_values('score', ascending=False).iterrows():
+        sup = float(lvl['Support']); res = float(lvl['Resistance'])
+        if   cmp <= sup * BUY_MARGIN:  sig = 'BUY'
+        elif cmp >= res * SELL_MARGIN: sig = 'SELL'
+        elif sup < cmp < res:          sig = 'WATCH'
+        else:                          continue
+        all_matches.append({'signal': sig, 'support': sup, 'resistance': res,
+                            'count': int(lvl['count']), 'score': int(lvl['score']),
+                            'pct_from_sup': round((cmp-sup)/sup*100, 2),
+                            'pct_from_res': round((cmp-res)/res*100, 2),
+                            'gain_pct': round(float(lvl['Gain_Pct']), 2)})
+
+    if all_matches:
+        primary       = sorted(all_matches, key=lambda m: PRIORITY.get(m['signal'], 99))[0]
+        signal        = primary['signal']
+        snr_support   = primary['support']
+        snr_resist    = primary['resistance']
+        snr_count     = primary['count']
+        snr_score     = primary['score']
+        pct_from_sup  = primary['pct_from_sup']
+        pct_from_res  = primary['pct_from_res']
+        snr_gain      = primary['gain_pct']
+        all_sigs_str  = ' | '.join(f"{m['signal']}:{m['support']}→{m['resistance']}(sc:{m['score']})"
+                                   for m in all_matches)
+    else:
+        signal = 'HOLD'
+        snr_support = snr_resist = snr_count = snr_score = ''
+        pct_from_sup = pct_from_res = snr_gain = ''
+        all_sigs_str = ''
+
+    # ── Step 8: Update recommendations ───────────────────────────────────────
+    new_rec = {
+        'Ticker':              ticker,
+        f'{P}_Signal':         signal,
+        f'{P}_Support':        snr_support,
+        f'{P}_Resistance':     snr_resist,
+        f'{P}_Count':          snr_count,
+        f'{P}_Score':          snr_score,
+        f'{P}_Pct_From_Support':    pct_from_sup,
+        f'{P}_Pct_From_Resistance': pct_from_res,
+        f'{P}_Channel_Gain_Pct':    snr_gain,
+        f'{P}_CMP':            round(cmp, 2),
+        f'{P}_All_Signals':    all_sigs_str,
+        'Pct_From_2Y_High':    pct_from_2y_high,
+        run_date_col:          today_str,
+    }
+
+    with csv_lock:
+        rdf = safe_read_csv(REC_FILE) if os.path.exists(REC_FILE) else pd.DataFrame()
+        if rdf.empty: rdf = pd.DataFrame(columns=['Ticker'])
+        if 'Ticker' not in rdf.columns: rdf['Ticker'] = ''
+        idx = rdf[rdf['Ticker'] == ticker].index
+        if not idx.empty:
+            for k, v in new_rec.items():
+                rdf.at[idx[0], k] = str(v) if v != '' else ''
+        else:
+            rdf = pd.concat([rdf, pd.DataFrame([{k: str(v) for k, v in new_rec.items()}])], ignore_index=True)
+        safe_write_csv(rdf, REC_FILE, index=False)
+
+    if verbose:
+        print(f"{P} {ticker}: primary={signal} | {len(all_matches)} channel(s)")
+        for m in all_matches:
+            print(f"  {m['signal']:5s}  Sup={m['support']}  Res={m['resistance']}  "
+                  f"Score={m['score']}  %Sup={m['pct_from_sup']}%  %Res={m['pct_from_res']}%")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Public wrappers
+# ─────────────────────────────────────────────────────────────────────────────
+
+def SnR_Major_Strategy(ticker, verbose=True, force_refresh=False):
+    """
+    SnR Major — Structural levels.
+    • 5 years of daily data  (~1260 candles)
+    • 30% minimum channel width  (major swing pivots only)
+    • 3% nearby-level merge tolerance
+    History : snr_major_history.csv
+    Columns : SnR_Maj_*
+    """
+    import os
+    _snr_core(
+        ticker      = ticker,
+        candles     = 1260,
+        gain        = 0.30,
+        merge_tol   = 0.03,
+        col_prefix  = 'SnR_Maj',
+        hist_file   = os.path.join("cached_results", "snr_major_history.csv"),
+        run_date_col= 'SnR_Maj_Run_Date',
+        verbose     = verbose,
+        force_refresh = force_refresh,
+    )
+
+
+def SnR_Swing_Strategy(ticker, verbose=True, force_refresh=False):
+    """
+    SnR Swing — Tactical swing levels.
+    • 1.5 years of daily data  (~378 candles)
+    • 10% minimum channel width  (smaller, more frequent swings)
+    • 3% nearby-level merge tolerance
+    History : snr_swing_history.csv
+    Columns : SnR_Swg_*
+    """
+    import os
+    _snr_core(
+        ticker      = ticker,
+        candles     = 378,
+        gain        = 0.10,
+        merge_tol   = 0.03,
+        col_prefix  = 'SnR_Swg',
+        hist_file   = os.path.join("cached_results", "snr_swing_history.csv"),
+        run_date_col= 'SnR_Swg_Run_Date',
+        verbose     = verbose,
+        force_refresh = force_refresh,
+    )
+
+
+def SnR_Short_Strategy(ticker, verbose=True, force_refresh=False):
+    """
+    SnR Short — Short-term swing levels.
+    • 1 year of daily data  (~252 candles)
+    • 5% minimum channel width  (tight, high-frequency levels)
+    • 2% nearby-level merge tolerance
+    History : snr_short_history.csv
+    Columns : SnR_Sht_*
+    """
+    import os
+    _snr_core(
+        ticker      = ticker,
+        candles     = 252,
+        gain        = 0.05,
+        merge_tol   = 0.02,
+        col_prefix  = 'SnR_Sht',
+        hist_file   = os.path.join("cached_results", "snr_short_history.csv"),
+        run_date_col= 'SnR_Sht_Run_Date',
+        verbose     = verbose,
+        force_refresh = force_refresh,
+    )
+
+
+if __name__ == "__main__":
+    pass
+
+
+def SnR_Strategy(ticker, verbose=True, force_refresh=False):
+    """
+    Support & Resistance Strategy.
+
+    Uses 1 year (252 days) of daily candles.
+
+    Algorithm (adapted from sNrFilteredSwingD_18Nov):
+      1. Zigzag filter  — extract significant swing highs/lows (≥30% swings).
+      2. Rank           — lows by descending price, highs by descending price.
+      3. Pair           — cross-join; keep pairs where Resistance ≥ Support × 1.30.
+      4. Score          — count historical candle touches at each level.
+      5. Best per support — for each unique Support, keep highest-scored Resistance.
+
+    Signals:
+      BUY   — CMP ≤ Support × 1.05  (within 5% above support)
+      SELL  — CMP ≥ Resistance × 0.95 (within 5% below resistance)
+      WATCH — CMP is inside the channel
+      HOLD  — no valid channel found
+
+    History file (multiple rows per ticker):
+      Ticker, Support, Resistance, Count, Score, Gain_Pct, Last_Updated
+    """
+    import pandas as pd
+    import os
+    import datetime
+
+    CACHE_DIR    = "cached_results"
+    HIST_FILE    = os.path.join(CACHE_DIR, "snr_history.csv")
+    REC_FILE     = os.path.join(CACHE_DIR, "recommendations.csv")
+    GAIN         = 0.30   # min swing size AND min S/R gap
+    BUY_MARGIN   = 1.05   # BUY if CMP ≤ Support × 1.05
+    SELL_MARGIN  = 0.95   # SELL if CMP ≥ Resistance × 0.95
+
+    now        = datetime.datetime.now()
+    today_str  = now.strftime('%Y-%m-%d')
+    today_date = now.date()
+
+    if not os.path.exists(CACHE_DIR):
+        os.makedirs(CACHE_DIR)
+
+    # ── Skip if already run today ─────────────────────────────────────────────
+    if not force_refresh and os.path.exists(REC_FILE):
+        try:
+            chk = pd.read_csv(REC_FILE)
+            row = chk[chk['Ticker'] == ticker]
+            if not row.empty:
+                run_date = pd.to_datetime(row.iloc[0].get('SnR_Run_Date'), errors='coerce')
+                if pd.notna(run_date) and run_date.date() == today_date:
+                    if verbose: print(f"Skipping {ticker} (SnR): already run today.")
+                    return
+        except: pass
+
+    # ── Load 1 year of daily candles (from cache only) ────────────────────────
+    df_raw = stockname(ticker, 1440, 252, allow_fetch=False)
+    if df_raw is None or df_raw.empty:
+        if verbose: print(f"{ticker}: No data.")
+        return
+
+    df_raw = df_raw.copy()
+    df_raw.columns = [c.lower() for c in df_raw.columns]
+    if not isinstance(df_raw.index, pd.DatetimeIndex):
+        for c in ['timestamp', 'date']:
+            if c in df_raw.columns:
+                df_raw.set_index(pd.to_datetime(df_raw[c]), inplace=True)
+                break
+    df_raw.sort_index(inplace=True)
+    df_raw = df_raw.reset_index(drop=True)
+
+    if not all(c in df_raw.columns for c in ['high', 'low', 'close']):
+        if verbose: print(f"{ticker}: Missing OHLC columns.")
+        return
+
+    cmp = float(df_raw.iloc[-1]['close'])
+
+    # ── Step 1: Zigzag Filter ──────────────────────────────────────────────────
+    filtered   = []
+    last_type  = None
+
+    for i in range(1, len(df_raw) - 1):
+        prev, curr, nxt = df_raw.iloc[i-1], df_raw.iloc[i], df_raw.iloc[i+1]
+        is_high = curr['high'] > prev['high'] and curr['high'] > nxt['high']
+        is_low  = curr['low']  < prev['low']  and curr['low']  < nxt['low']
+
+        if is_high:
+            if not filtered:
+                filtered.append({**curr.to_dict(), 'candle_type': 'HighCandle'})
+                last_type = 'HighCandle'
+            elif last_type == 'LowCandle':
+                if abs(curr['high'] - filtered[-1]['low']) >= GAIN * filtered[-1]['low']:
+                    filtered.append({**curr.to_dict(), 'candle_type': 'HighCandle'})
+                    last_type = 'HighCandle'
+            elif last_type == 'HighCandle':
+                if curr['high'] > filtered[-1]['high']:
+                    filtered[-1] = {**curr.to_dict(), 'candle_type': 'HighCandle'}
+
+        elif is_low:
+            if not filtered:
+                filtered.append({**curr.to_dict(), 'candle_type': 'LowCandle'})
+                last_type = 'LowCandle'
+            elif last_type == 'HighCandle':
+                if abs(curr['low'] - filtered[-1]['high']) >= (GAIN / (1 + GAIN)) * filtered[-1]['high']:
+                    filtered.append({**curr.to_dict(), 'candle_type': 'LowCandle'})
+                    last_type = 'LowCandle'
+            elif last_type == 'LowCandle':
+                if curr['low'] < filtered[-1]['low']:
+                    filtered[-1] = {**curr.to_dict(), 'candle_type': 'LowCandle'}
+
+    if len(filtered) < 2:
+        if verbose: print(f"{ticker}: Not enough swing points ({len(filtered)}).")
+        _snr_write_hold(ticker, cmp, today_str, REC_FILE)
+        return
+
+    swing_df = pd.DataFrame(filtered)
+
+    # ── Step 2: Rank lows and highs ───────────────────────────────────────────
+    df_low  = swing_df[swing_df['candle_type'] == 'LowCandle'].sort_values('low',  ascending=False).reset_index(drop=True)
+    df_high = swing_df[swing_df['candle_type'] == 'HighCandle'].sort_values('high', ascending=False).reset_index(drop=True)
+    df_low['low_rank']   = range(1, len(df_low)  + 1)
+    df_high['high_rank'] = range(1, len(df_high) + 1)
+
+    if df_low.empty or df_high.empty:
+        _snr_write_hold(ticker, cmp, today_str, REC_FILE)
+        return
+
+    # ── Step 3: Cross-join → valid pairs ─────────────────────────────────────
+    pairs = df_low.assign(_k=1).merge(df_high.assign(_k=1), on='_k', suffixes=('_low', '_high')).drop(columns='_k')
+    valid = pairs[pairs['high_high'] >= pairs['low_low'] * (1 + GAIN)].copy()
+
+    if valid.empty:
+        _snr_write_hold(ticker, cmp, today_str, REC_FILE)
+        return
+
+    valid = valid.rename(columns={'high_high': 'Resistance', 'low_low': 'Support'})
+    valid['count'] = valid['low_rank'] + valid['high_rank']
+
+    # ── Step 4: Score by candle touch count ──────────────────────────────────
+    valid['high_touches'] = valid['Resistance'].apply(lambda r: int((swing_df['high'] >= r).sum()))
+    valid['low_touches']  = valid['Support'].apply(lambda s: int((swing_df['low']  <= s).sum()))
+    valid['score']        = valid['high_touches'] + valid['low_touches']
+
+    # ── Step 5: Best resistance per support ──────────────────────────────────
+    best = (
+        valid.loc[valid.groupby('Support')['score'].idxmax()]
+        .reset_index(drop=True)
+    )
+    best['Gain_Pct']     = ((best['Resistance'] - best['Support']) / best['Support'] * 100).round(2)
+    best['Ticker']       = ticker
+    best['Last_Updated'] = today_str
+    best['Support']      = best['Support'].round(2)
+    best['Resistance']   = best['Resistance'].round(2)
+    best = best[['Ticker', 'Support', 'Resistance', 'count', 'score', 'Gain_Pct', 'Last_Updated']].copy()
+
+    # ── Step 5b: Merge nearby S/R levels (within 3%) ─────────────────────────
+    # Supports within 3% of each other → merge to MAX support (strongest floor)
+    # Resistances within 3% of each other → merge to MIN resistance (nearest ceiling)
+    # count and score are summed across the merged group.
+    MERGE_TOL = 0.03
+    if not best.empty:
+        best_sorted = best.sort_values('Support').reset_index(drop=True)
+        groups      = []
+        current     = [best_sorted.iloc[0].to_dict()]
+
+        for i in range(1, len(best_sorted)):
+            row    = best_sorted.iloc[i].to_dict()
+            anchor = current[0]['Support']                       # group anchor = first item
+            if abs(row['Support'] - anchor) / anchor <= MERGE_TOL:
+                current.append(row)
+            else:
+                groups.append(current)
+                current = [row]
+        groups.append(current)
+
+        merged_rows = []
+        for grp in groups:
+            merged_sup = round(max(g['Support']    for g in grp), 2)   # max of close supports
+            merged_res = round(min(g['Resistance'] for g in grp), 2)   # min of close resistances
+            merged_count = sum(g['count'] for g in grp)
+            merged_score = sum(g['score'] for g in grp)
+            # Re-validate: merged pair must still have ≥ GAIN gap
+            if merged_res >= merged_sup * (1 + GAIN):
+                merged_rows.append({
+                    'Ticker':       ticker,
+                    'Support':      merged_sup,
+                    'Resistance':   merged_res,
+                    'count':        merged_count,
+                    'score':        merged_score,
+                    'Gain_Pct':     round((merged_res - merged_sup) / merged_sup * 100, 2),
+                    'Last_Updated': today_str,
+                })
+
+        best = pd.DataFrame(merged_rows) if merged_rows else pd.DataFrame(columns=best.columns)
+
+    if best.empty:
+        _snr_write_hold(ticker, cmp, today_str, REC_FILE)
+        return
+
+    # ── Step 6: Save to history (replace old rows for this ticker) ────────────
+    with csv_lock:
+        if os.path.exists(HIST_FILE) and os.path.getsize(HIST_FILE) > 0:
+            try:    all_hist = pd.read_csv(HIST_FILE)
+            except: all_hist = pd.DataFrame()
+        else:
+            all_hist = pd.DataFrame()
+
+        if not all_hist.empty and 'Ticker' in all_hist.columns:
+            all_hist = all_hist[all_hist['Ticker'] != ticker]
+
+        all_hist = pd.concat([all_hist, best], ignore_index=True)
+        safe_write_csv(all_hist, HIST_FILE, index=False)
+
+    # ── Step 7: Determine signal — collect ALL matching channels ─────────────
+    SIGNAL_PRIORITY = {'BUY': 0, 'SELL': 1, 'WATCH': 2}
+    all_matches = []   # list of dicts, one per matching channel
+
+    for _, lvl in best.sort_values('score', ascending=False).iterrows():
+        sup = float(lvl['Support'])
+        res = float(lvl['Resistance'])
+
+        if cmp <= sup * BUY_MARGIN:
+            sig = 'BUY'
+        elif cmp >= res * SELL_MARGIN:
+            sig = 'SELL'
+        elif sup < cmp < res:
+            sig = 'WATCH'
+        else:
+            continue  # CMP above resistance — skip this channel
+
+        all_matches.append({
+            'signal':       sig,
+            'support':      round(sup, 2),
+            'resistance':   round(res, 2),
+            'count':        int(lvl['count']),
+            'score':        int(lvl['score']),
+            'pct_from_sup': round((cmp - sup) / sup * 100, 2),
+            'pct_from_res': round((cmp - res) / res * 100, 2),
+            'gain_pct':     round(float(lvl['Gain_Pct']), 2),
+        })
+
+    # Pick the most actionable signal across all matches (BUY > SELL > WATCH)
+    if all_matches:
+        primary = sorted(all_matches, key=lambda m: SIGNAL_PRIORITY.get(m['signal'], 99))[0]
+        signal       = primary['signal']
+        snr_support  = primary['support']
+        snr_resist   = primary['resistance']
+        snr_count    = primary['count']
+        snr_score    = primary['score']
+        pct_from_sup = primary['pct_from_sup']
+        pct_from_res = primary['pct_from_res']
+        snr_gain     = primary['gain_pct']
+        # Serialise all matches as "SIG:sup→res|SIG:sup→res" for the CSV column
+        all_signals_str = ' | '.join(
+            f"{m['signal']}:{m['support']}→{m['resistance']}(sc:{m['score']})"
+            for m in all_matches
+        )
+    else:
+        signal = 'HOLD'
+        snr_support = snr_resist = snr_count = snr_score = ''
+        pct_from_sup = pct_from_res = snr_gain = ''
+        all_signals_str = ''
+
+    # ── Step 8: Update recommendations ───────────────────────────────────────
+    new_rec = {
+        'Ticker':                   ticker,
+        'SnR_Signal':               signal,
+        'SnR_Support':              snr_support,
+        'SnR_Resistance':           snr_resist,
+        'SnR_Count':                snr_count,
+        'SnR_Score':                snr_score,
+        'SnR_Pct_From_Support':     pct_from_sup,
+        'SnR_Pct_From_Resistance':  pct_from_res,
+        'SnR_Channel_Gain_Pct':     snr_gain,
+        'SnR_CMP':                  round(cmp, 2),
+        'SnR_All_Signals':          all_signals_str,
+        'SnR_Run_Date':             today_str,
+    }
+
+    with csv_lock:
+        rdf = safe_read_csv(REC_FILE) if os.path.exists(REC_FILE) else pd.DataFrame()
+        if rdf.empty: rdf = pd.DataFrame(columns=['Ticker'])
+        if 'Ticker' not in rdf.columns: rdf['Ticker'] = ''
+        idx = rdf[rdf['Ticker'] == ticker].index
+        if not idx.empty:
+            for k, v in new_rec.items():
+                rdf.at[idx[0], k] = str(v) if v != '' else ''
+        else:
+            rdf = pd.concat([rdf, pd.DataFrame([{k: str(v) for k, v in new_rec.items()}])], ignore_index=True)
+        safe_write_csv(rdf, REC_FILE, index=False)
+
+    if verbose:
+        print(f"SnR {ticker}: primary={signal} | {len(all_matches)} channel(s) matched")
+        for m in all_matches:
+            print(f"  {m['signal']:5s}  Sup={m['support']}  Res={m['resistance']}  "
+                  f"Score={m['score']}  Pct_Sup={m['pct_from_sup']}%  Pct_Res={m['pct_from_res']}%")
 
 
 if __name__ == "__main__":
