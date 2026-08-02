@@ -1,169 +1,49 @@
 {
-  "2026-06-18": {
-    "attempts": 2,
-    "last_attempt_at": "2026-06-18T23:30:07.116473",
-    "result": "fail",
-    "last_updated": "2026-06-18T23:33:11.811815",
-    "failed_at": "2026-06-18T23:33:11.811214",
-    "stocks_ok": 0,
-    "stocks_failed": 2046
-  },
-  "2026-06-22": {
-    "attempts": 2,
-    "last_attempt_at": "2026-06-22T18:30:08.041307",
-    "result": "success",
-    "last_updated": "2026-06-22T22:42:35.097772",
-    "completed_at": "2026-06-22T22:42:35.096915",
-    "stocks_ok": 2017,
-    "stocks_failed": 29
-  },
-  "2026-06-23": {
-    "attempts": 2,
-    "last_attempt_at": "2026-06-23T18:30:11.187850",
-    "result": "success",
-    "last_updated": "2026-06-23T21:48:30.383291",
-    "completed_at": "2026-06-23T21:48:30.382167",
-    "stocks_ok": 2019,
-    "stocks_failed": 27
-  },
-  "2026-06-24": {
-    "attempts": 2,
-    "last_attempt_at": "2026-06-24T21:30:07.961068",
-    "result": "fail",
-    "last_updated": "2026-06-25T12:47:08.997540",
-    "failed_at": "2026-06-25T12:47:08.996091",
-    "stocks_ok": 0,
-    "stocks_failed": 2046
-  },
-  "2026-06-25": {
+  "2026-07-24": {
     "attempts": 1,
-    "last_attempt_at": "2026-06-25T17:30:09.838275",
+    "last_attempt_at": "2026-07-24T20:30:09.816341",
     "result": "fail",
-    "last_updated": "2026-06-26T11:24:13.205155",
-    "failed_at": "2026-06-26T11:24:13.203264",
-    "stocks_ok": 0,
-    "stocks_failed": 2046
-  },
-  "2026-06-26": {
-    "attempts": 2,
-    "last_attempt_at": "2026-06-26T18:39:34.479073",
-    "result": "fail",
-    "last_updated": "2026-06-27T19:24:58.962276",
-    "failed_at": "2026-06-27T19:24:58.957361",
-    "stocks_ok": 0,
-    "stocks_failed": 2046
-  },
-  "2026-06-29": {
-    "attempts": 2,
-    "last_attempt_at": "2026-06-29T23:30:09.502764",
-    "result": "fail",
-    "last_updated": "2026-06-30T00:43:42.444503",
-    "completed_at": "2026-06-29T23:43:07.717438",
+    "last_updated": "2026-07-25T02:21:00.107014",
+    "completed_at": "2026-07-24T21:38:46.347566",
     "stocks_ok": 0,
     "stocks_failed": 2046,
-    "failed_at": "2026-06-30T00:43:42.441366"
+    "failed_at": "2026-07-25T02:21:00.104630"
   },
-  "2026-06-30": {
-    "attempts": 2,
-    "last_attempt_at": "2026-06-30T18:30:10.818298",
-    "result": "success",
-    "last_updated": "2026-06-30T20:11:11.887661",
-    "completed_at": "2026-06-30T20:11:11.886686",
-    "stocks_ok": 2016,
-    "stocks_failed": 30
-  },
-  "2026-07-01": {
-    "attempts": 3,
-    "last_attempt_at": "2026-07-01T19:30:16.122831",
-    "result": "fail_final",
-    "last_updated": "2026-07-02T11:41:49.237942",
-    "completed_at": "2026-07-01T20:04:48.588559",
-    "stocks_ok": 0,
-    "stocks_failed": 2046,
-    "failed_at": "2026-07-02T03:54:06.951950",
-    "exhausted_at": "2026-07-02T11:41:49.235068"
-  },
-  "2026-07-02": {
+  "2026-07-28": {
     "attempts": 1,
-    "last_attempt_at": "2026-07-02T17:30:08.609486",
-    "result": "success",
-    "last_updated": "2026-07-02T19:00:57.600076",
-    "completed_at": "2026-07-02T19:00:57.599422",
-    "stocks_ok": 2016,
-    "stocks_failed": 30
-  },
-  "2026-07-03": {
-    "attempts": 2,
-    "last_attempt_at": "2026-07-03T18:30:08.157445",
-    "result": "success",
-    "last_updated": "2026-07-03T19:43:37.073660",
-    "completed_at": "2026-07-03T19:43:37.072794",
-    "stocks_ok": 2016,
-    "stocks_failed": 30
-  },
-  "2026-07-06": {
-    "attempts": 2,
-    "last_attempt_at": "2026-07-06T18:30:11.760956",
-    "result": "success",
-    "last_updated": "2026-07-06T23:40:12.375564",
-    "completed_at": "2026-07-06T23:40:12.374730",
-    "stocks_ok": 2013,
-    "stocks_failed": 33
-  },
-  "2026-07-07": {
-    "attempts": 2,
-    "last_attempt_at": "2026-07-07T18:30:13.941362",
-    "result": "success",
-    "last_updated": "2026-07-07T19:59:23.709872",
-    "completed_at": "2026-07-07T19:59:23.709078",
-    "stocks_ok": 2015,
-    "stocks_failed": 31
-  },
-  "2026-07-08": {
-    "attempts": 2,
-    "last_attempt_at": "2026-07-08T18:30:09.687237",
-    "result": "success",
-    "last_updated": "2026-07-08T19:48:04.327529",
-    "completed_at": "2026-07-08T19:48:04.326679",
-    "stocks_ok": 2015,
-    "stocks_failed": 31
-  },
-  "2026-07-09": {
-    "attempts": 1,
-    "last_attempt_at": "2026-07-09T17:30:17.164789",
+    "last_attempt_at": "2026-07-28T17:30:07.342200",
     "result": "fail",
-    "last_updated": "2026-07-10T11:28:05.772807",
-    "failed_at": "2026-07-10T11:28:05.768991",
+    "last_updated": "2026-07-29T07:19:50.463623",
+    "failed_at": "2026-07-29T07:19:50.460751",
     "stocks_ok": 0,
     "stocks_failed": 2046
   },
-  "2026-07-10": {
+  "2026-07-29": {
     "attempts": 3,
-    "last_attempt_at": "2026-07-10T19:30:08.977534",
+    "last_attempt_at": "2026-07-29T19:30:07.801797",
     "result": "fail_final",
-    "last_updated": "2026-07-10T20:59:31.497848",
-    "failed_at": "2026-07-10T20:20:54.320144",
-    "stocks_ok": 15,
-    "stocks_failed": 2031,
-    "exhausted_at": "2026-07-10T20:59:31.496836"
+    "last_updated": "2026-07-29T20:45:04.521644",
+    "failed_at": "2026-07-29T19:51:12.977540",
+    "stocks_ok": 16,
+    "stocks_failed": 2030,
+    "exhausted_at": "2026-07-29T20:45:04.520715"
   },
-  "2026-07-13": {
-    "attempts": 3,
-    "last_attempt_at": "2026-07-13T19:30:09.449223",
-    "result": "fail_final",
-    "last_updated": "2026-07-14T11:56:26.947768",
-    "failed_at": "2026-07-14T03:32:13.625176",
-    "stocks_ok": 0,
-    "stocks_failed": 2046,
-    "exhausted_at": "2026-07-14T11:56:26.940488"
+  "2026-07-30": {
+    "attempts": 1,
+    "last_attempt_at": "2026-07-30T17:30:08.421312",
+    "result": "success",
+    "last_updated": "2026-07-30T22:27:44.316411",
+    "completed_at": "2026-07-30T22:27:44.314995",
+    "stocks_ok": 2021,
+    "stocks_failed": 25
   },
-  "2026-07-15": {
-    "attempts": 2,
-    "last_attempt_at": "2026-07-15T18:30:09.272858",
-    "result": "fail",
-    "last_updated": "2026-07-15T18:49:42.869547",
-    "failed_at": "2026-07-15T18:49:42.867189",
-    "stocks_ok": 15,
-    "stocks_failed": 2031
+  "2026-07-31": {
+    "attempts": 1,
+    "last_attempt_at": "2026-07-31T17:30:06.319278",
+    "result": "success",
+    "last_updated": "2026-07-31T18:26:43.364588",
+    "completed_at": "2026-07-31T18:26:43.363516",
+    "stocks_ok": 2021,
+    "stocks_failed": 25
   }
 }

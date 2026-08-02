@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -m py_compile trading_recommendations.py dashboard.py)",
+      "Bash(python3 -c ' *)"
+    ]
+  }
+}

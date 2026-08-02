@@ -1,0 +1,4740 @@
+{
+  "fantastic_LC_TRUE": {
+    "signals": {
+      "NSE:INFY-EQ": {
+        "Ticker": "NSE:INFY-EQ",
+        "CS": 3,
+        "Pct_From_52W_High": -33.13,
+        "Pct_Buy_From_CMP": -9.82,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-02-17"
+      },
+      "NSE:ITC-EQ": {
+        "Ticker": "NSE:ITC-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -32.96,
+        "Pct_Buy_From_CMP": -26.83,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-01-07"
+      },
+      "NSE:WIPRO-EQ": {
+        "Ticker": "NSE:WIPRO-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -32.77,
+        "Pct_Buy_From_CMP": -19.47,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-02-09"
+      },
+      "NSE:TRENT-EQ": {
+        "Ticker": "NSE:TRENT-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -20.55,
+        "Pct_Buy_From_CMP": NaN,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-01-21"
+      },
+      "NSE:HINDZINC-EQ": {
+        "Ticker": "NSE:HINDZINC-EQ",
+        "CS": 6,
+        "Pct_From_52W_High": -26.78,
+        "Pct_Buy_From_CMP": 0.42,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-06-30"
+      },
+      "NSE:HDFCLIFE-EQ": {
+        "Ticker": "NSE:HDFCLIFE-EQ",
+        "CS": 5,
+        "Pct_From_52W_High": -31.69,
+        "Pct_Buy_From_CMP": -16.66,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-07-24"
+      },
+      "NSE:GVT&D-EQ": {
+        "Ticker": "NSE:GVT&D-EQ",
+        "CS": 14,
+        "Pct_From_52W_High": -27.41,
+        "Pct_Buy_From_CMP": NaN,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-07-29"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "fantastic_LC_FALSE": {
+    "signals": {
+      "NSE:TCS-EQ": {
+        "Ticker": "NSE:TCS-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -26.97,
+        "Pct_Buy_From_CMP": -32.44,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-07-14"
+      },
+      "NSE:AMBUJACEM-EQ": {
+        "Ticker": "NSE:AMBUJACEM-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -30.35,
+        "Pct_Buy_From_CMP": -11.77,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-03-10"
+      },
+      "NSE:MAZDOCK-EQ": {
+        "Ticker": "NSE:MAZDOCK-EQ",
+        "CS": 10,
+        "Pct_From_52W_High": -24.62,
+        "Pct_Buy_From_CMP": -4.05,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-07-13"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "fantastic_MC_TRUE": {
+    "signals": {
+      "NSE:VMM-EQ": {
+        "Ticker": "NSE:VMM-EQ",
+        "CS": 1,
+        "Pct_From_52W_High": -31.32,
+        "Pct_Buy_From_CMP": -8.93,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-07-20"
+      },
+      "NSE:IRCTC-EQ": {
+        "Ticker": "NSE:IRCTC-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -35.86,
+        "Pct_Buy_From_CMP": -41.78,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2024-10-24"
+      },
+      "NSE:GODFRYPHLP-EQ": {
+        "Ticker": "NSE:GODFRYPHLP-EQ",
+        "CS": 3,
+        "Pct_From_52W_High": -47.4,
+        "Pct_Buy_From_CMP": -4.99,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-11-19"
+      },
+      "NSE:ITCHOTELS-EQ": {
+        "Ticker": "NSE:ITCHOTELS-EQ",
+        "CS": 1,
+        "Pct_From_52W_High": -36.17,
+        "Pct_Buy_From_CMP": -14.34,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-01-20"
+      },
+      "NSE:PGHH-EQ": {
+        "Ticker": "NSE:PGHH-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -40.86,
+        "Pct_Buy_From_CMP": -40.7,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-03-10"
+      },
+      "NSE:GODIGIT-EQ": {
+        "Ticker": "NSE:GODIGIT-EQ",
+        "CS": 3,
+        "Pct_From_52W_High": -33.63,
+        "Pct_Buy_From_CMP": -15.97,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-07-29"
+      },
+      "NSE:HINDCOPPER-EQ": {
+        "Ticker": "NSE:HINDCOPPER-EQ",
+        "CS": 6,
+        "Pct_From_52W_High": -36.39,
+        "Pct_Buy_From_CMP": 1.57,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-07-10"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "fantastic_MC_FALSE": {
+    "signals": {
+      "NSE:SBICARD-EQ": {
+        "Ticker": "NSE:SBICARD-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -31.55,
+        "Pct_Buy_From_CMP": -15.64,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-03-09"
+      },
+      "NSE:PATANJALI-EQ": {
+        "Ticker": "NSE:PATANJALI-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -45.38,
+        "Pct_Buy_From_CMP": -31.67,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-03-16"
+      },
+      "NSE:JUBLFOOD-EQ": {
+        "Ticker": "NSE:JUBLFOOD-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -35.53,
+        "Pct_Buy_From_CMP": -26.33,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-12-17"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "fantastic_SC_TRUE": {
+    "signals": {
+      "NSE:KAYNES-EQ": {
+        "Ticker": "NSE:KAYNES-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -52.78,
+        "Pct_Buy_From_CMP": -15.6,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-11-28"
+      },
+      "NSE:KEC-EQ": {
+        "Ticker": "NSE:KEC-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -49.08,
+        "Pct_Buy_From_CMP": -38.54,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-01-22"
+      },
+      "NSE:EIDPARRY-EQ": {
+        "Ticker": "NSE:EIDPARRY-EQ",
+        "CS": 1,
+        "Pct_From_52W_High": -37.53,
+        "Pct_Buy_From_CMP": -13.11,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-01-21"
+      },
+      "NSE:ZENSARTECH-EQ": {
+        "Ticker": "NSE:ZENSARTECH-EQ",
+        "CS": 3,
+        "Pct_From_52W_High": -38.44,
+        "Pct_Buy_From_CMP": -22.12,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-01-30"
+      },
+      "NSE:BLS-EQ": {
+        "Ticker": "NSE:BLS-EQ",
+        "CS": 3,
+        "Pct_From_52W_High": -41.7,
+        "Pct_Buy_From_CMP": -27.91,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-09-08"
+      },
+      "NSE:TECHNOE-EQ": {
+        "Ticker": "NSE:TECHNOE-EQ",
+        "CS": 12,
+        "Pct_From_52W_High": -37.22,
+        "Pct_Buy_From_CMP": -6.99,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-07-22"
+      },
+      "NSE:TARIL-EQ": {
+        "Ticker": "NSE:TARIL-EQ",
+        "CS": 4,
+        "Pct_From_52W_High": -48.49,
+        "Pct_Buy_From_CMP": -25.19,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-10-29"
+      },
+      "NSE:INTELLECT-EQ": {
+        "Ticker": "NSE:INTELLECT-EQ",
+        "CS": 3,
+        "Pct_From_52W_High": -42.15,
+        "Pct_Buy_From_CMP": -19.82,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-01-22"
+      },
+      "NSE:LEMONTREE-EQ": {
+        "Ticker": "NSE:LEMONTREE-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -39.04,
+        "Pct_Buy_From_CMP": -17.34,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-01-22"
+      },
+      "NSE:TRANSRAILL-EQ": {
+        "Ticker": "NSE:TRANSRAILL-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -41.84,
+        "Pct_Buy_From_CMP": -6.32,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-12-04"
+      },
+      "NSE:AVANTIFEED-EQ": {
+        "Ticker": "NSE:AVANTIFEED-EQ",
+        "CS": 13,
+        "Pct_From_52W_High": -40.6,
+        "Pct_Buy_From_CMP": -2.77,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-06-08"
+      },
+      "NSE:AURIONPRO-EQ": {
+        "Ticker": "NSE:AURIONPRO-EQ",
+        "CS": 4,
+        "Pct_From_52W_High": -54.33,
+        "Pct_Buy_From_CMP": -47.41,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-08-26"
+      },
+      "NSE:BALUFORGE-EQ": {
+        "Ticker": "NSE:BALUFORGE-EQ",
+        "CS": 6,
+        "Pct_From_52W_High": -36.69,
+        "Pct_Buy_From_CMP": -21.23,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-01-05"
+      },
+      "NSE:JKIL-EQ": {
+        "Ticker": "NSE:JKIL-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -36.61,
+        "Pct_Buy_From_CMP": -28.04,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-08-25"
+      },
+      "NSE:OSWALPUMPS-EQ": {
+        "Ticker": "NSE:OSWALPUMPS-EQ",
+        "CS": 1,
+        "Pct_From_52W_High": -61.22,
+        "Pct_Buy_From_CMP": -48.0,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-11-21"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "fantastic_SC_FALSE": {
+    "signals": {
+      "NSE:COHANCE-EQ": {
+        "Ticker": "NSE:COHANCE-EQ",
+        "CS": 3,
+        "Pct_From_52W_High": -60.03,
+        "Pct_Buy_From_CMP": -57.15,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-09-26"
+      },
+      "NSE:KPITTECH-EQ": {
+        "Ticker": "NSE:KPITTECH-EQ",
+        "CS": 6,
+        "Pct_From_52W_High": -51.9,
+        "Pct_Buy_From_CMP": -54.89,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-01-30"
+      },
+      "NSE:SYNGENE-EQ": {
+        "Ticker": "NSE:SYNGENE-EQ",
+        "CS": 5,
+        "Pct_From_52W_High": -43.14,
+        "Pct_Buy_From_CMP": -42.29,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-01-22"
+      },
+      "NSE:MANYAVAR-EQ": {
+        "Ticker": "NSE:MANYAVAR-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -49.89,
+        "Pct_Buy_From_CMP": -60.43,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-01-28"
+      },
+      "NSE:GODREJAGRO-EQ": {
+        "Ticker": "NSE:GODREJAGRO-EQ",
+        "CS": 10,
+        "Pct_From_52W_High": -36.06,
+        "Pct_Buy_From_CMP": -16.37,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2026-06-12"
+      },
+      "NSE:BLUEJET-EQ": {
+        "Ticker": "NSE:BLUEJET-EQ",
+        "CS": 1,
+        "Pct_From_52W_High": -41.02,
+        "Pct_Buy_From_CMP": NaN,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-09-24"
+      },
+      "NSE:CELLO-EQ": {
+        "Ticker": "NSE:CELLO-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -48.78,
+        "Pct_Buy_From_CMP": -31.66,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-01-08"
+      },
+      "NSE:NEWGEN-EQ": {
+        "Ticker": "NSE:NEWGEN-EQ",
+        "CS": 3,
+        "Pct_From_52W_High": -46.21,
+        "Pct_Buy_From_CMP": -41.61,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-07-09"
+      },
+      "NSE:JYOTHYLAB-EQ": {
+        "Ticker": "NSE:JYOTHYLAB-EQ",
+        "CS": 1,
+        "Pct_From_52W_High": -41.54,
+        "Pct_Buy_From_CMP": -51.04,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2024-11-18"
+      },
+      "NSE:HAPPSTMNDS-EQ": {
+        "Ticker": "NSE:HAPPSTMNDS-EQ",
+        "CS": 4,
+        "Pct_From_52W_High": -40.31,
+        "Pct_Buy_From_CMP": -46.29,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-03-18"
+      },
+      "NSE:CMSINFO-EQ": {
+        "Ticker": "NSE:CMSINFO-EQ",
+        "CS": 1,
+        "Pct_From_52W_High": -48.3,
+        "Pct_Buy_From_CMP": -32.03,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2025-08-07"
+      },
+      "NSE:HERITGFOOD-EQ": {
+        "Ticker": "NSE:HERITGFOOD-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -39.12,
+        "Pct_Buy_From_CMP": -19.37,
+        "Fantastic_Signal": "BUY",
+        "Fantastic_Buy_Date": "2024-11-06"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "hl_strategy_LC_TRUE": {
+    "signals": {
+      "NSE:INFY-EQ": {
+        "Ticker": "NSE:INFY-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -33.13,
+        "Pct_low_From_CMP": "-11.58%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-04-07"
+      },
+      "NSE:HINDUNILVR-EQ": {
+        "Ticker": "NSE:HINDUNILVR-EQ",
+        "CS": 4,
+        "Pct_From_52W_High": -22.99,
+        "Pct_low_From_CMP": "-6.04%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-01-23"
+      },
+      "NSE:ITC-EQ": {
+        "Ticker": "NSE:ITC-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -32.96,
+        "Pct_low_From_CMP": "-27.75%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-10-14"
+      },
+      "NSE:WIPRO-EQ": {
+        "Ticker": "NSE:WIPRO-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -32.77,
+        "Pct_low_From_CMP": "-23.3%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-01-20"
+      },
+      "NSE:VBL-EQ": {
+        "Ticker": "NSE:VBL-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -19.54,
+        "Pct_low_From_CMP": "2.21%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-10-03"
+      },
+      "NSE:HDFCLIFE-EQ": {
+        "Ticker": "NSE:HDFCLIFE-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -31.69,
+        "Pct_low_From_CMP": "-5.66%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-03-23"
+      },
+      "NSE:HDFCBANK-EQ": {
+        "Ticker": "NSE:HDFCBANK-EQ",
+        "CS": 6,
+        "Pct_From_52W_High": -26.68,
+        "Pct_low_From_CMP": "-8.92%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-03-09"
+      },
+      "NSE:LTM-EQ": {
+        "Ticker": "NSE:LTM-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -31.21,
+        "Pct_low_From_CMP": "-4.9%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-02-28"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "hl_strategy_LC_FALSE": {
+    "signals": {
+      "NSE:TCS-EQ": {
+        "Ticker": "NSE:TCS-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -26.97,
+        "Pct_low_From_CMP": "-29.23%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-02-28"
+      },
+      "NSE:HCLTECH-EQ": {
+        "Ticker": "NSE:HCLTECH-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -24.48,
+        "Pct_low_From_CMP": "1.65%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-02-24"
+      },
+      "NSE:AMBUJACEM-EQ": {
+        "Ticker": "NSE:AMBUJACEM-EQ",
+        "CS": 1,
+        "Pct_From_52W_High": -30.35,
+        "Pct_low_From_CMP": "-7.69%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-03-04"
+      },
+      "NSE:DRREDDY-EQ": {
+        "Ticker": "NSE:DRREDDY-EQ",
+        "CS": 4,
+        "Pct_From_52W_High": -19.27,
+        "Pct_low_From_CMP": "4.56%",
+        "HighLow_Signal": "SELL",
+        "HL_Low_Found_Date": "2025-03-12"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "hl_strategy_MC_TRUE": {
+    "signals": {
+      "NSE:IRCTC-EQ": {
+        "Ticker": "NSE:IRCTC-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -35.86,
+        "Pct_low_From_CMP": "-25.02%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-02-28"
+      },
+      "NSE:ITCHOTELS-EQ": {
+        "Ticker": "NSE:ITCHOTELS-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -36.17,
+        "Pct_low_From_CMP": "1.1%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-03-04"
+      },
+      "NSE:PGHH-EQ": {
+        "Ticker": "NSE:PGHH-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -40.86,
+        "Pct_low_From_CMP": "-41.55%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2024-12-24"
+      },
+      "NSE:GODIGIT-EQ": {
+        "Ticker": "NSE:GODIGIT-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -33.63,
+        "Pct_low_From_CMP": "-8.87%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-07-20"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "hl_strategy_MC_FALSE": {
+    "signals": {
+      "NSE:SBICARD-EQ": {
+        "Ticker": "NSE:SBICARD-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -31.55,
+        "Pct_low_From_CMP": "-4.0%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-03-16"
+      },
+      "NSE:PATANJALI-EQ": {
+        "Ticker": "NSE:PATANJALI-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -45.38,
+        "Pct_low_From_CMP": "-33.57%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-12-30"
+      },
+      "NSE:UBL-EQ": {
+        "Ticker": "NSE:UBL-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -31.74,
+        "Pct_low_From_CMP": "-18.54%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-09-22"
+      },
+      "NSE:JUBLFOOD-EQ": {
+        "Ticker": "NSE:JUBLFOOD-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -35.53,
+        "Pct_low_From_CMP": "-19.75%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-12-17"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "hl_strategy_SC_TRUE": {
+    "signals": {
+      "NSE:KAYNES-EQ": {
+        "Ticker": "NSE:KAYNES-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -52.78,
+        "Pct_low_From_CMP": "-6.23%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-01-02"
+      },
+      "NSE:KEC-EQ": {
+        "Ticker": "NSE:KEC-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -49.08,
+        "Pct_low_From_CMP": "-27.4%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-01-20"
+      },
+      "NSE:ZENSARTECH-EQ": {
+        "Ticker": "NSE:ZENSARTECH-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -38.44,
+        "Pct_low_From_CMP": "-4.18%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-02-13"
+      },
+      "NSE:BLS-EQ": {
+        "Ticker": "NSE:BLS-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -41.7,
+        "Pct_low_From_CMP": "-12.66%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-10-13"
+      },
+      "NSE:LEMONTREE-EQ": {
+        "Ticker": "NSE:LEMONTREE-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -39.04,
+        "Pct_low_From_CMP": "-5.04%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-02-20"
+      },
+      "NSE:AURIONPRO-EQ": {
+        "Ticker": "NSE:AURIONPRO-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -54.33,
+        "Pct_low_From_CMP": "-31.69%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-12-03"
+      },
+      "NSE:JKIL-EQ": {
+        "Ticker": "NSE:JKIL-EQ",
+        "CS": 1,
+        "Pct_From_52W_High": -36.61,
+        "Pct_low_From_CMP": "-20.54%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-11-18"
+      },
+      "NSE:RVHL-EQ": {
+        "Ticker": "NSE:RVHL-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -43.99,
+        "Pct_low_From_CMP": "2.49%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-08-11"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "hl_strategy_SC_FALSE": {
+    "signals": {
+      "NSE:COHANCE-EQ": {
+        "Ticker": "NSE:COHANCE-EQ",
+        "CS": 4,
+        "Pct_From_52W_High": -60.03,
+        "Pct_low_From_CMP": "-30.57%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-11-13"
+      },
+      "NSE:KPITTECH-EQ": {
+        "Ticker": "NSE:KPITTECH-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -51.9,
+        "Pct_low_From_CMP": "-42.74%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-04-04"
+      },
+      "NSE:SYNGENE-EQ": {
+        "Ticker": "NSE:SYNGENE-EQ",
+        "CS": 4,
+        "Pct_From_52W_High": -43.14,
+        "Pct_low_From_CMP": "-34.9%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-03-04"
+      },
+      "NSE:MANYAVAR-EQ": {
+        "Ticker": "NSE:MANYAVAR-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -49.89,
+        "Pct_low_From_CMP": "-56.47%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-01-31"
+      },
+      "NSE:UTIAMC-EQ": {
+        "Ticker": "NSE:UTIAMC-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -38.78,
+        "Pct_low_From_CMP": "-1.31%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-01-27"
+      },
+      "NSE:GODREJAGRO-EQ": {
+        "Ticker": "NSE:GODREJAGRO-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -36.06,
+        "Pct_low_From_CMP": "-1.15%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-12-08"
+      },
+      "NSE:CELLO-EQ": {
+        "Ticker": "NSE:CELLO-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -48.78,
+        "Pct_low_From_CMP": "-52.93%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2024-11-22"
+      },
+      "NSE:NEWGEN-EQ": {
+        "Ticker": "NSE:NEWGEN-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -46.21,
+        "Pct_low_From_CMP": "-28.1%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-01-12"
+      },
+      "NSE:JYOTHYLAB-EQ": {
+        "Ticker": "NSE:JYOTHYLAB-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -41.54,
+        "Pct_low_From_CMP": "-38.0%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-02-18"
+      },
+      "NSE:SUDARSCHEM-EQ": {
+        "Ticker": "NSE:SUDARSCHEM-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -49.21,
+        "Pct_low_From_CMP": "-2.6%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-03-02"
+      },
+      "NSE:TRIVENI-EQ": {
+        "Ticker": "NSE:TRIVENI-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -52.29,
+        "Pct_low_From_CMP": "-15.12%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-07-22"
+      },
+      "NSE:CMSINFO-EQ": {
+        "Ticker": "NSE:CMSINFO-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -48.3,
+        "Pct_low_From_CMP": "-28.35%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-09-24"
+      },
+      "NSE:TEXRAIL-EQ": {
+        "Ticker": "NSE:TEXRAIL-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -47.84,
+        "Pct_low_From_CMP": "-20.56%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-12-04"
+      },
+      "NSE:NIITMTS-EQ": {
+        "Ticker": "NSE:NIITMTS-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -45.38,
+        "Pct_low_From_CMP": "-29.18%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-04-07"
+      },
+      "NSE:HERITGFOOD-EQ": {
+        "Ticker": "NSE:HERITGFOOD-EQ",
+        "CS": 2,
+        "Pct_From_52W_High": -39.12,
+        "Pct_low_From_CMP": "-8.22%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2026-01-29"
+      },
+      "NSE:TRACXN-EQ": {
+        "Ticker": "NSE:TRACXN-EQ",
+        "CS": 0,
+        "Pct_From_52W_High": -50.11,
+        "Pct_low_From_CMP": "-50.41%",
+        "HighLow_Signal": "BUY",
+        "HL_Low_Found_Date": "2025-01-13"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "env_strategy_LC_TRUE": {
+    "signals": {
+      "NSE:RELIANCE-EQ": {
+        "Ticker": "NSE:RELIANCE-EQ",
+        "CS": 10,
+        "Pct_From_52W_High": -20.84,
+        "Pct_Buy_From_CMP": 1.46,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-06-09"
+      },
+      "NSE:INFY-EQ": {
+        "Ticker": "NSE:INFY-EQ",
+        "CS": 9,
+        "Pct_From_52W_High": -33.13,
+        "Pct_Buy_From_CMP": -9.82,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-02-13"
+      },
+      "NSE:HINDUNILVR-EQ": {
+        "Ticker": "NSE:HINDUNILVR-EQ",
+        "CS": 11,
+        "Pct_From_52W_High": -22.99,
+        "Pct_Buy_From_CMP": 0.4,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-03-12"
+      },
+      "NSE:ITC-EQ": {
+        "Ticker": "NSE:ITC-EQ",
+        "CS": 4,
+        "Pct_From_52W_High": -32.96,
+        "Pct_Buy_From_CMP": -26.83,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-03-03"
+      },
+      "NSE:DMART-EQ": {
+        "Ticker": "NSE:DMART-EQ",
+        "CS": 11,
+        "Pct_From_52W_High": -22.25,
+        "Pct_Buy_From_CMP": -6.65,
+        "Envelope_Signal": "Mid Line Buy",
+        "Envelope_Buy_Date": "2026-05-21"
+      },
+      "NSE:WIPRO-EQ": {
+        "Ticker": "NSE:WIPRO-EQ",
+        "CS": 6,
+        "Pct_From_52W_High": -32.77,
+        "Pct_Buy_From_CMP": -19.47,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-04-07"
+      },
+      "NSE:HINDZINC-EQ": {
+        "Ticker": "NSE:HINDZINC-EQ",
+        "CS": 17,
+        "Pct_From_52W_High": -26.78,
+        "Pct_Buy_From_CMP": 0.42,
+        "Envelope_Signal": "Mid Line Buy",
+        "Envelope_Buy_Date": "2026-06-11"
+      },
+      "NSE:VBL-EQ": {
+        "Ticker": "NSE:VBL-EQ",
+        "CS": 5,
+        "Pct_From_52W_High": -19.54,
+        "Pct_Buy_From_CMP": -3.73,
+        "Envelope_Signal": "Mid Line Buy",
+        "Envelope_Buy_Date": "2026-07-13"
+      },
+      "NSE:HDFCLIFE-EQ": {
+        "Ticker": "NSE:HDFCLIFE-EQ",
+        "CS": 10,
+        "Pct_From_52W_High": -31.69,
+        "Pct_Buy_From_CMP": -16.66,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-03-06"
+      },
+      "NSE:MUTHOOTFIN-EQ": {
+        "Ticker": "NSE:MUTHOOTFIN-EQ",
+        "CS": 10,
+        "Pct_From_52W_High": -27.27,
+        "Pct_Buy_From_CMP": 2.6,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-06-09"
+      },
+      "NSE:CANBK-EQ": {
+        "Ticker": "NSE:CANBK-EQ",
+        "CS": 11,
+        "Pct_From_52W_High": -23.43,
+        "Pct_Buy_From_CMP": 2.65,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-07-09"
+      },
+      "NSE:HDFCBANK-EQ": {
+        "Ticker": "NSE:HDFCBANK-EQ",
+        "CS": 10,
+        "Pct_From_52W_High": -26.68,
+        "Pct_Buy_From_CMP": -13.35,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-03-05"
+      },
+      "NSE:LTM-EQ": {
+        "Ticker": "NSE:LTM-EQ",
+        "CS": 13,
+        "Pct_From_52W_High": -31.21,
+        "Pct_Buy_From_CMP": -7.18,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-02-23"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "env_strategy_LC_FALSE": {
+    "signals": {
+      "NSE:JIOFIN-EQ": {
+        "Ticker": "NSE:JIOFIN-EQ",
+        "CS": 7,
+        "Pct_From_52W_High": -26.32,
+        "Pct_Buy_From_CMP": -4.96,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-01-21"
+      },
+      "NSE:TCS-EQ": {
+        "Ticker": "NSE:TCS-EQ",
+        "CS": 5,
+        "Pct_From_52W_High": -26.97,
+        "Pct_Buy_From_CMP": -32.44,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-02-25"
+      },
+      "NSE:HCLTECH-EQ": {
+        "Ticker": "NSE:HCLTECH-EQ",
+        "CS": 10,
+        "Pct_From_52W_High": -24.48,
+        "Pct_Buy_From_CMP": 1.65,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-02-24"
+      },
+      "NSE:ONGC-EQ": {
+        "Ticker": "NSE:ONGC-EQ",
+        "CS": 9,
+        "Pct_From_52W_High": -22.5,
+        "Pct_Buy_From_CMP": 4.68,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-06-30"
+      },
+      "NSE:AMBUJACEM-EQ": {
+        "Ticker": "NSE:AMBUJACEM-EQ",
+        "CS": 10,
+        "Pct_From_52W_High": -30.35,
+        "Pct_Buy_From_CMP": -11.77,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-02-02"
+      },
+      "NSE:BANKBARODA-EQ": {
+        "Ticker": "NSE:BANKBARODA-EQ",
+        "CS": 13,
+        "Pct_From_52W_High": -25.24,
+        "Pct_Buy_From_CMP": 1.82,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-07-08"
+      },
+      "NSE:MAZDOCK-EQ": {
+        "Ticker": "NSE:MAZDOCK-EQ",
+        "CS": 12,
+        "Pct_From_52W_High": -24.62,
+        "Pct_Buy_From_CMP": -4.05,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-12-09"
+      },
+      "NSE:DRREDDY-EQ": {
+        "Ticker": "NSE:DRREDDY-EQ",
+        "CS": 8,
+        "Pct_From_52W_High": -19.27,
+        "Pct_Buy_From_CMP": 3.75,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-07-23"
+      },
+      "NSE:INDUSTOWER-EQ": {
+        "Ticker": "NSE:INDUSTOWER-EQ",
+        "CS": 11,
+        "Pct_From_52W_High": -19.8,
+        "Pct_Buy_From_CMP": -2.98,
+        "Envelope_Signal": "Mid Line Buy",
+        "Envelope_Buy_Date": "2026-06-24"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "env_strategy_MC_TRUE": {
+    "signals": {
+      "NSE:WAAREEENER-EQ": {
+        "Ticker": "NSE:WAAREEENER-EQ",
+        "CS": 10,
+        "Pct_From_52W_High": -29.21,
+        "Pct_Buy_From_CMP": 0.12,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-07-20"
+      },
+      "NSE:VMM-EQ": {
+        "Ticker": "NSE:VMM-EQ",
+        "CS": 4,
+        "Pct_From_52W_High": -31.32,
+        "Pct_Buy_From_CMP": -8.93,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-01-29"
+      },
+      "NSE:IRCTC-EQ": {
+        "Ticker": "NSE:IRCTC-EQ",
+        "CS": 9,
+        "Pct_From_52W_High": -35.86,
+        "Pct_Buy_From_CMP": -41.78,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2024-10-08"
+      },
+      "NSE:GODFRYPHLP-EQ": {
+        "Ticker": "NSE:GODFRYPHLP-EQ",
+        "CS": 14,
+        "Pct_From_52W_High": -47.4,
+        "Pct_Buy_From_CMP": -4.99,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-01-02"
+      },
+      "NSE:ITCHOTELS-EQ": {
+        "Ticker": "NSE:ITCHOTELS-EQ",
+        "CS": 3,
+        "Pct_From_52W_High": -36.17,
+        "Pct_Buy_From_CMP": -14.34,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-12-17"
+      },
+      "NSE:PGHH-EQ": {
+        "Ticker": "NSE:PGHH-EQ",
+        "CS": 5,
+        "Pct_From_52W_High": -40.86,
+        "Pct_Buy_From_CMP": -40.7,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2024-12-30"
+      },
+      "NSE:GODIGIT-EQ": {
+        "Ticker": "NSE:GODIGIT-EQ",
+        "CS": 11,
+        "Pct_From_52W_High": -33.63,
+        "Pct_Buy_From_CMP": -15.97,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-05-05"
+      },
+      "NSE:HINDCOPPER-EQ": {
+        "Ticker": "NSE:HINDCOPPER-EQ",
+        "CS": 15,
+        "Pct_From_52W_High": -36.39,
+        "Pct_Buy_From_CMP": 1.57,
+        "Envelope_Signal": "Mid Line Buy",
+        "Envelope_Buy_Date": "2026-07-17"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "env_strategy_MC_FALSE": {
+    "signals": {
+      "NSE:SBICARD-EQ": {
+        "Ticker": "NSE:SBICARD-EQ",
+        "CS": 14,
+        "Pct_From_52W_High": -31.55,
+        "Pct_Buy_From_CMP": -15.64,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-01-22"
+      },
+      "NSE:PATANJALI-EQ": {
+        "Ticker": "NSE:PATANJALI-EQ",
+        "CS": 18,
+        "Pct_From_52W_High": -45.38,
+        "Pct_Buy_From_CMP": -31.67,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-12-05"
+      },
+      "NSE:UBL-EQ": {
+        "Ticker": "NSE:UBL-EQ",
+        "CS": 9,
+        "Pct_From_52W_High": -31.74,
+        "Pct_Buy_From_CMP": -18.74,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-09-15"
+      },
+      "NSE:COCHINSHIP-EQ": {
+        "Ticker": "NSE:COCHINSHIP-EQ",
+        "CS": 18,
+        "Pct_From_52W_High": -29.11,
+        "Pct_Buy_From_CMP": -0.38,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-06-02"
+      },
+      "NSE:JUBLFOOD-EQ": {
+        "Ticker": "NSE:JUBLFOOD-EQ",
+        "CS": 11,
+        "Pct_From_52W_High": -35.53,
+        "Pct_Buy_From_CMP": -26.33,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-10-10"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "env_strategy_SC_TRUE": {
+    "signals": {
+      "NSE:KAYNES-EQ": {
+        "Ticker": "NSE:KAYNES-EQ",
+        "CS": 10,
+        "Pct_From_52W_High": -52.78,
+        "Pct_Buy_From_CMP": -15.6,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-12-05"
+      },
+      "NSE:KEC-EQ": {
+        "Ticker": "NSE:KEC-EQ",
+        "CS": 11,
+        "Pct_From_52W_High": -49.08,
+        "Pct_Buy_From_CMP": -38.54,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-01-27"
+      },
+      "NSE:EIDPARRY-EQ": {
+        "Ticker": "NSE:EIDPARRY-EQ",
+        "CS": 14,
+        "Pct_From_52W_High": -37.53,
+        "Pct_Buy_From_CMP": -13.11,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-01-21"
+      },
+      "NSE:ZENSARTECH-EQ": {
+        "Ticker": "NSE:ZENSARTECH-EQ",
+        "CS": 10,
+        "Pct_From_52W_High": -38.44,
+        "Pct_Buy_From_CMP": -22.12,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-11-07"
+      },
+      "NSE:BLS-EQ": {
+        "Ticker": "NSE:BLS-EQ",
+        "CS": 10,
+        "Pct_From_52W_High": -41.7,
+        "Pct_Buy_From_CMP": -27.91,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-02-28"
+      },
+      "NSE:TECHNOE-EQ": {
+        "Ticker": "NSE:TECHNOE-EQ",
+        "CS": 20,
+        "Pct_From_52W_High": -37.22,
+        "Pct_Buy_From_CMP": -6.99,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-05-29"
+      },
+      "NSE:TARIL-EQ": {
+        "Ticker": "NSE:TARIL-EQ",
+        "CS": 22,
+        "Pct_From_52W_High": -48.49,
+        "Pct_Buy_From_CMP": -25.19,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-11-06"
+      },
+      "NSE:INTELLECT-EQ": {
+        "Ticker": "NSE:INTELLECT-EQ",
+        "CS": 19,
+        "Pct_From_52W_High": -42.15,
+        "Pct_Buy_From_CMP": -19.82,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-01-19"
+      },
+      "NSE:LEMONTREE-EQ": {
+        "Ticker": "NSE:LEMONTREE-EQ",
+        "CS": 15,
+        "Pct_From_52W_High": -39.04,
+        "Pct_Buy_From_CMP": -17.34,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-01-20"
+      },
+      "NSE:TRANSRAILL-EQ": {
+        "Ticker": "NSE:TRANSRAILL-EQ",
+        "CS": 5,
+        "Pct_From_52W_High": -41.84,
+        "Pct_Buy_From_CMP": -6.32,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-12-08"
+      },
+      "NSE:SHARDACROP-EQ": {
+        "Ticker": "NSE:SHARDACROP-EQ",
+        "CS": 14,
+        "Pct_From_52W_High": -36.41,
+        "Pct_Buy_From_CMP": 2.12,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-07-29"
+      },
+      "NSE:AVANTIFEED-EQ": {
+        "Ticker": "NSE:AVANTIFEED-EQ",
+        "CS": 14,
+        "Pct_From_52W_High": -40.6,
+        "Pct_Buy_From_CMP": -2.77,
+        "Envelope_Signal": "Mid Line Buy",
+        "Envelope_Buy_Date": "2026-06-18"
+      },
+      "NSE:AURIONPRO-EQ": {
+        "Ticker": "NSE:AURIONPRO-EQ",
+        "CS": 12,
+        "Pct_From_52W_High": -54.33,
+        "Pct_Buy_From_CMP": -47.41,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-02-03"
+      },
+      "NSE:CSBBANK-EQ": {
+        "Ticker": "NSE:CSBBANK-EQ",
+        "CS": 17,
+        "Pct_From_52W_High": -41.94,
+        "Pct_Buy_From_CMP": -6.49,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-03-10"
+      },
+      "NSE:BALUFORGE-EQ": {
+        "Ticker": "NSE:BALUFORGE-EQ",
+        "CS": 9,
+        "Pct_From_52W_High": -36.69,
+        "Pct_Buy_From_CMP": -21.23,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-08-12"
+      },
+      "NSE:JKIL-EQ": {
+        "Ticker": "NSE:JKIL-EQ",
+        "CS": 16,
+        "Pct_From_52W_High": -36.61,
+        "Pct_Buy_From_CMP": -28.04,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-02-18"
+      },
+      "NSE:OSWALPUMPS-EQ": {
+        "Ticker": "NSE:OSWALPUMPS-EQ",
+        "CS": 5,
+        "Pct_From_52W_High": -61.22,
+        "Pct_Buy_From_CMP": -48.0,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-11-07"
+      },
+      "NSE:JAINREC-EQ": {
+        "Ticker": "NSE:JAINREC-EQ",
+        "CS": 8,
+        "Pct_From_52W_High": -43.54,
+        "Pct_Buy_From_CMP": -7.78,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-06-02"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "env_strategy_SC_FALSE": {
+    "signals": {
+      "NSE:COHANCE-EQ": {
+        "Ticker": "NSE:COHANCE-EQ",
+        "CS": 14,
+        "Pct_From_52W_High": -60.03,
+        "Pct_Buy_From_CMP": -57.15,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-06-02"
+      },
+      "NSE:KPITTECH-EQ": {
+        "Ticker": "NSE:KPITTECH-EQ",
+        "CS": 7,
+        "Pct_From_52W_High": -51.9,
+        "Pct_Buy_From_CMP": -54.89,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2024-11-08"
+      },
+      "NSE:SYNGENE-EQ": {
+        "Ticker": "NSE:SYNGENE-EQ",
+        "CS": 11,
+        "Pct_From_52W_High": -43.14,
+        "Pct_Buy_From_CMP": -42.29,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-02-11"
+      },
+      "NSE:MANYAVAR-EQ": {
+        "Ticker": "NSE:MANYAVAR-EQ",
+        "CS": 8,
+        "Pct_From_52W_High": -49.89,
+        "Pct_Buy_From_CMP": -60.43,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-01-30"
+      },
+      "NSE:UTIAMC-EQ": {
+        "Ticker": "NSE:UTIAMC-EQ",
+        "CS": 9,
+        "Pct_From_52W_High": -38.78,
+        "Pct_Buy_From_CMP": -12.59,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-01-12"
+      },
+      "NSE:GODREJAGRO-EQ": {
+        "Ticker": "NSE:GODREJAGRO-EQ",
+        "CS": 9,
+        "Pct_From_52W_High": -36.06,
+        "Pct_Buy_From_CMP": -16.37,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-10-08"
+      },
+      "NSE:CELLO-EQ": {
+        "Ticker": "NSE:CELLO-EQ",
+        "CS": 7,
+        "Pct_From_52W_High": -48.78,
+        "Pct_Buy_From_CMP": -31.66,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-01-09"
+      },
+      "NSE:NEWGEN-EQ": {
+        "Ticker": "NSE:NEWGEN-EQ",
+        "CS": 10,
+        "Pct_From_52W_High": -46.21,
+        "Pct_Buy_From_CMP": -41.61,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-07-18"
+      },
+      "NSE:JYOTHYLAB-EQ": {
+        "Ticker": "NSE:JYOTHYLAB-EQ",
+        "CS": 11,
+        "Pct_From_52W_High": -41.54,
+        "Pct_Buy_From_CMP": -51.04,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2024-11-14"
+      },
+      "NSE:HAPPSTMNDS-EQ": {
+        "Ticker": "NSE:HAPPSTMNDS-EQ",
+        "CS": 6,
+        "Pct_From_52W_High": -40.31,
+        "Pct_Buy_From_CMP": -46.29,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2024-11-21"
+      },
+      "NSE:TRIVENI-EQ": {
+        "Ticker": "NSE:TRIVENI-EQ",
+        "CS": 20,
+        "Pct_From_52W_High": -52.29,
+        "Pct_Buy_From_CMP": -15.12,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-07-22"
+      },
+      "NSE:CMSINFO-EQ": {
+        "Ticker": "NSE:CMSINFO-EQ",
+        "CS": 12,
+        "Pct_From_52W_High": -48.3,
+        "Pct_Buy_From_CMP": -32.03,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2025-08-29"
+      },
+      "NSE:NIITMTS-EQ": {
+        "Ticker": "NSE:NIITMTS-EQ",
+        "CS": 11,
+        "Pct_From_52W_High": -45.38,
+        "Pct_Buy_From_CMP": -21.4,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-03-06"
+      },
+      "NSE:HERITGFOOD-EQ": {
+        "Ticker": "NSE:HERITGFOOD-EQ",
+        "CS": 12,
+        "Pct_From_52W_High": -39.12,
+        "Pct_Buy_From_CMP": -19.37,
+        "Envelope_Signal": "Low Line Buy",
+        "Envelope_Buy_Date": "2026-01-22"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "super_strategy_LC_TRUE": {
+    "signals": {
+      "NSE:POWERINDIA-EQ": {
+        "Ticker": "NSE:POWERINDIA-EQ",
+        "CS": 1,
+        "Super_Signal": "SELL",
+        "Super_Buy_Date": "2025-04-07 00:00:00",
+        "Super_Pct_from_52W_High": -19.89
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "super_strategy_MC_TRUE": {
+    "signals": {
+      "NSE:BAJAJHFL-EQ": {
+        "Ticker": "NSE:BAJAJHFL-EQ",
+        "CS": 0,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2024-10-25 00:00:00",
+        "Super_Pct_from_52W_High": -32.1
+      },
+      "NSE:WAAREEENER-EQ": {
+        "Ticker": "NSE:WAAREEENER-EQ",
+        "CS": 2,
+        "Super_Signal": "SELL",
+        "Super_Buy_Date": "2025-01-23 00:00:00",
+        "Super_Pct_from_52W_High": -30.09
+      },
+      "NSE:ASHOKLEY-EQ": {
+        "Ticker": "NSE:ASHOKLEY-EQ",
+        "CS": 3,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-06-03 00:00:00",
+        "Super_Pct_from_52W_High": -29.87
+      },
+      "NSE:VMM-EQ": {
+        "Ticker": "NSE:VMM-EQ",
+        "CS": 1,
+        "Super_Signal": "SELL",
+        "Super_Buy_Date": "2025-02-14 00:00:00",
+        "Super_Pct_from_52W_High": -31.45
+      },
+      "NSE:GODFRYPHLP-EQ": {
+        "Ticker": "NSE:GODFRYPHLP-EQ",
+        "CS": 1,
+        "Super_Signal": "SELL",
+        "Super_Buy_Date": "2026-03-02 00:00:00",
+        "Super_Pct_from_52W_High": -46.05
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "super_strategy_MC_FALSE": {
+    "signals": {
+      "NSE:PATANJALI-EQ": {
+        "Ticker": "NSE:PATANJALI-EQ",
+        "CS": 3,
+        "Super_Signal": "SELL",
+        "Super_Buy_Date": "2024-06-04 00:00:00",
+        "Super_Pct_from_52W_High": -47.86
+      },
+      "NSE:COCHINSHIP-EQ": {
+        "Ticker": "NSE:COCHINSHIP-EQ",
+        "CS": 1,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2025-12-17 00:00:00",
+        "Super_Pct_from_52W_High": -29.67
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "super_strategy_SC_TRUE": {
+    "signals": {
+      "NSE:KAYNES-EQ": {
+        "Ticker": "NSE:KAYNES-EQ",
+        "CS": 0,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2025-12-08 00:00:00",
+        "Super_Pct_from_52W_High": -58.78
+      },
+      "NSE:BRIGADE-EQ": {
+        "Ticker": "NSE:BRIGADE-EQ",
+        "CS": 3,
+        "Super_Signal": "SELL",
+        "Super_Buy_Date": "2025-01-23 00:00:00",
+        "Super_Pct_from_52W_High": -38.65
+      },
+      "NSE:KEC-EQ": {
+        "Ticker": "NSE:KEC-EQ",
+        "CS": 1,
+        "Super_Signal": "SELL",
+        "Super_Buy_Date": "2025-04-07 00:00:00",
+        "Super_Pct_from_52W_High": -49.89
+      },
+      "NSE:ZENSARTECH-EQ": {
+        "Ticker": "NSE:ZENSARTECH-EQ",
+        "CS": 0,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-02-24 00:00:00",
+        "Super_Pct_from_52W_High": -41.78
+      },
+      "NSE:BLS-EQ": {
+        "Ticker": "NSE:BLS-EQ",
+        "CS": 1,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-07-08 00:00:00",
+        "Super_Pct_from_52W_High": -43.7
+      },
+      "NSE:TECHNOE-EQ": {
+        "Ticker": "NSE:TECHNOE-EQ",
+        "CS": 1,
+        "Super_Signal": "SELL",
+        "Super_Buy_Date": "2025-04-07 00:00:00",
+        "Super_Pct_from_52W_High": -37.03
+      },
+      "NSE:TARIL-EQ": {
+        "Ticker": "NSE:TARIL-EQ",
+        "CS": 4,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2025-11-10 00:00:00",
+        "Super_Pct_from_52W_High": -49.01
+      },
+      "NSE:INTELLECT-EQ": {
+        "Ticker": "NSE:INTELLECT-EQ",
+        "CS": 1,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-02-05 00:00:00",
+        "Super_Pct_from_52W_High": -41.17
+      },
+      "NSE:TRANSRAILL-EQ": {
+        "Ticker": "NSE:TRANSRAILL-EQ",
+        "CS": 2,
+        "Super_Signal": "SELL",
+        "Super_Buy_Date": "2026-01-27 00:00:00",
+        "Super_Pct_from_52W_High": -43.6
+      },
+      "NSE:AURIONPRO-EQ": {
+        "Ticker": "NSE:AURIONPRO-EQ",
+        "CS": 1,
+        "Super_Signal": "SELL",
+        "Super_Buy_Date": "2025-04-07 00:00:00",
+        "Super_Pct_from_52W_High": -48.92
+      },
+      "NSE:MASTEK-EQ": {
+        "Ticker": "NSE:MASTEK-EQ",
+        "CS": 2,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-01-27 00:00:00",
+        "Super_Pct_from_52W_High": -40.0
+      },
+      "NSE:BALUFORGE-EQ": {
+        "Ticker": "NSE:BALUFORGE-EQ",
+        "CS": 1,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-05-18 00:00:00",
+        "Super_Pct_from_52W_High": -37.79
+      },
+      "NSE:RVHL-EQ": {
+        "Ticker": "NSE:RVHL-EQ",
+        "CS": 0,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-02-25 00:00:00",
+        "Super_Pct_from_52W_High": -46.05
+      },
+      "NSE:OSWALPUMPS-EQ": {
+        "Ticker": "NSE:OSWALPUMPS-EQ",
+        "CS": 0,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-07-23 00:00:00",
+        "Super_Pct_from_52W_High": -59.57
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "super_strategy_SC_FALSE": {
+    "signals": {
+      "NSE:COHANCE-EQ": {
+        "Ticker": "NSE:COHANCE-EQ",
+        "CS": 1,
+        "Super_Signal": "SELL",
+        "Super_Buy_Date": "2025-04-07 00:00:00",
+        "Super_Pct_from_52W_High": -62.8
+      },
+      "NSE:KPITTECH-EQ": {
+        "Ticker": "NSE:KPITTECH-EQ",
+        "CS": 0,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2025-02-28 00:00:00",
+        "Super_Pct_from_52W_High": -56.08
+      },
+      "NSE:UTIAMC-EQ": {
+        "Ticker": "NSE:UTIAMC-EQ",
+        "CS": 1,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-01-27 00:00:00",
+        "Super_Pct_from_52W_High": -41.04
+      },
+      "NSE:NEWGEN-EQ": {
+        "Ticker": "NSE:NEWGEN-EQ",
+        "CS": 0,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-03-09 00:00:00",
+        "Super_Pct_from_52W_High": -54.17
+      },
+      "NSE:JYOTHYLAB-EQ": {
+        "Ticker": "NSE:JYOTHYLAB-EQ",
+        "CS": 0,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-05-15 00:00:00",
+        "Super_Pct_from_52W_High": -43.7
+      },
+      "NSE:SUDARSCHEM-EQ": {
+        "Ticker": "NSE:SUDARSCHEM-EQ",
+        "CS": 0,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-03-09 00:00:00",
+        "Super_Pct_from_52W_High": -52.03
+      },
+      "NSE:HAPPSTMNDS-EQ": {
+        "Ticker": "NSE:HAPPSTMNDS-EQ",
+        "CS": 1,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-03-02 00:00:00",
+        "Super_Pct_from_52W_High": -42.34
+      },
+      "NSE:TRIVENI-EQ": {
+        "Ticker": "NSE:TRIVENI-EQ",
+        "CS": 2,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-07-22 00:00:00",
+        "Super_Pct_from_52W_High": -49.26
+      },
+      "NSE:TEXRAIL-EQ": {
+        "Ticker": "NSE:TEXRAIL-EQ",
+        "CS": 0,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2025-12-03 00:00:00",
+        "Super_Pct_from_52W_High": -52.56
+      },
+      "NSE:CAPACITE-EQ": {
+        "Ticker": "NSE:CAPACITE-EQ",
+        "CS": 3,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-07-15 00:00:00",
+        "Super_Pct_from_52W_High": -37.18
+      },
+      "NSE:TRACXN-EQ": {
+        "Ticker": "NSE:TRACXN-EQ",
+        "CS": 0,
+        "Super_Signal": "BUY",
+        "Super_Buy_Date": "2026-03-04 00:00:00",
+        "Super_Pct_from_52W_High": -55.41
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "bb_strategy_LC_TRUE": {
+    "signals": {
+      "NSE:ITC-EQ": {
+        "Ticker": "NSE:ITC-EQ",
+        "CS": 0,
+        "BB_Pct_from_52W_High": -32.96,
+        "BB_Signal": "BUY",
+        "BB_Buy_Date": "2024-02-12",
+        "BB_Pct_Buy_From_CMP": "-23.81"
+      },
+      "NSE:VBL-EQ": {
+        "Ticker": "NSE:VBL-EQ",
+        "CS": 2,
+        "BB_Pct_from_52W_High": -19.54,
+        "BB_Signal": "BUY",
+        "BB_Buy_Date": "2025-01-20",
+        "BB_Pct_Buy_From_CMP": "-19.12"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "bb_strategy_LC_FALSE": {
+    "signals": {
+      "NSE:JIOFIN-EQ": {
+        "Ticker": "NSE:JIOFIN-EQ",
+        "CS": 0,
+        "BB_Pct_from_52W_High": -26.32,
+        "BB_Signal": "BUY",
+        "BB_Buy_Date": "2024-12-20",
+        "BB_Pct_Buy_From_CMP": "-18.02"
+      },
+      "NSE:DRREDDY-EQ": {
+        "Ticker": "NSE:DRREDDY-EQ",
+        "CS": 3,
+        "BB_Pct_from_52W_High": -19.27,
+        "BB_Signal": "SELL",
+        "BB_Buy_Date": "2025-02-25",
+        "BB_Pct_Buy_From_CMP": "1.25"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "bb_strategy_MC_TRUE": {
+    "signals": {
+      "NSE:VMM-EQ": {
+        "Ticker": "NSE:VMM-EQ",
+        "CS": 0,
+        "BB_Pct_from_52W_High": -31.32,
+        "BB_Signal": "BUY",
+        "BB_Buy_Date": "2026-03-04",
+        "BB_Pct_Buy_From_CMP": "-3.03"
+      },
+      "NSE:ITCHOTELS-EQ": {
+        "Ticker": "NSE:ITCHOTELS-EQ",
+        "CS": 0,
+        "BB_Pct_from_52W_High": -36.17,
+        "BB_Signal": "BUY",
+        "BB_Buy_Date": "2026-01-20",
+        "BB_Pct_Buy_From_CMP": "-9.23"
+      },
+      "NSE:PGHH-EQ": {
+        "Ticker": "NSE:PGHH-EQ",
+        "CS": 0,
+        "BB_Pct_from_52W_High": -40.86,
+        "BB_Signal": "BUY",
+        "BB_Buy_Date": "2024-11-07",
+        "BB_Pct_Buy_From_CMP": "-44.37"
+      },
+      "NSE:GODIGIT-EQ": {
+        "Ticker": "NSE:GODIGIT-EQ",
+        "CS": 1,
+        "BB_Pct_from_52W_High": -33.63,
+        "BB_Signal": "BUY",
+        "BB_Buy_Date": "2025-01-09",
+        "BB_Pct_Buy_From_CMP": "-14.84"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "bb_strategy_MC_FALSE": {
+    "signals": {
+      "NSE:PATANJALI-EQ": {
+        "Ticker": "NSE:PATANJALI-EQ",
+        "CS": 0,
+        "BB_Pct_from_52W_High": -45.38,
+        "BB_Signal": "BUY",
+        "BB_Buy_Date": "2025-06-19",
+        "BB_Pct_Buy_From_CMP": "-34.49"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "bb_strategy_SC_TRUE": {
+    "signals": {
+      "NSE:AURIONPRO-EQ": {
+        "Ticker": "NSE:AURIONPRO-EQ",
+        "CS": 0,
+        "BB_Pct_from_52W_High": -54.33,
+        "BB_Signal": "BUY",
+        "BB_Buy_Date": "2025-09-26",
+        "BB_Pct_Buy_From_CMP": "-36.42"
+      },
+      "NSE:OSWALPUMPS-EQ": {
+        "Ticker": "NSE:OSWALPUMPS-EQ",
+        "CS": 0,
+        "BB_Pct_from_52W_High": -61.22,
+        "BB_Signal": "BUY",
+        "BB_Buy_Date": "2025-11-12",
+        "BB_Pct_Buy_From_CMP": "-45.9"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "bb_strategy_SC_FALSE": {
+    "signals": {
+      "NSE:KPITTECH-EQ": {
+        "Ticker": "NSE:KPITTECH-EQ",
+        "CS": 0,
+        "BB_Pct_from_52W_High": -51.9,
+        "BB_Signal": "BUY",
+        "BB_Buy_Date": "2025-04-07",
+        "BB_Pct_Buy_From_CMP": "-40.04"
+      },
+      "NSE:MANYAVAR-EQ": {
+        "Ticker": "NSE:MANYAVAR-EQ",
+        "CS": 1,
+        "BB_Pct_from_52W_High": -49.89,
+        "BB_Signal": "BUY",
+        "BB_Buy_Date": "2024-01-17",
+        "BB_Pct_Buy_From_CMP": "-65.36"
+      },
+      "NSE:TRIVENI-EQ": {
+        "Ticker": "NSE:TRIVENI-EQ",
+        "CS": 2,
+        "BB_Pct_from_52W_High": -52.29,
+        "BB_Signal": "BUY",
+        "BB_Buy_Date": "2025-08-07",
+        "BB_Pct_Buy_From_CMP": "-29.26"
+      },
+      "NSE:NIITMTS-EQ": {
+        "Ticker": "NSE:NIITMTS-EQ",
+        "CS": 0,
+        "BB_Pct_from_52W_High": -45.38,
+        "BB_Signal": "BUY",
+        "BB_Buy_Date": "2025-02-25",
+        "BB_Pct_Buy_From_CMP": "-41.77"
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "sma_strategy_LC_TRUE": {
+    "signals": {},
+    "last_sent_date": "2026-07-29"
+  },
+  "sma_strategy_LC_FALSE": {
+    "signals": {},
+    "last_sent_date": "2026-07-29"
+  },
+  "sma_strategy_MC_TRUE": {
+    "signals": {},
+    "last_sent_date": "2026-07-29"
+  },
+  "sma_strategy_MC_FALSE": {
+    "signals": {},
+    "last_sent_date": "2026-07-29"
+  },
+  "sma_strategy_SC_TRUE": {
+    "signals": {},
+    "last_sent_date": "2026-07-29"
+  },
+  "sma_strategy_SC_FALSE": {
+    "signals": {},
+    "last_sent_date": "2026-07-29"
+  },
+  "knoxville_strategy_LC_TRUE": {
+    "signals": {
+      "NSE:RELIANCE-EQ": {
+        "Ticker": "NSE:RELIANCE-EQ",
+        "CS": 7,
+        "KV_Signal": "BUY",
+        "KV_RSI": 43.83,
+        "KV_Mom": -2.45,
+        "KV_Pct_Buy_From_CMP": 1.0,
+        "KV_Pct_from_52W_High": -20.84,
+        "KV_Buy_Date": "2026-06-08",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:HINDUNILVR-EQ": {
+        "Ticker": "NSE:HINDUNILVR-EQ",
+        "CS": 9,
+        "KV_Signal": "BUY",
+        "KV_RSI": 46.84,
+        "KV_Mom": -2.94,
+        "KV_Pct_Buy_From_CMP": 2.54,
+        "KV_Pct_from_52W_High": -22.99,
+        "KV_Buy_Date": "2026-04-02",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:ITC-EQ": {
+        "Ticker": "NSE:ITC-EQ",
+        "CS": 0,
+        "KV_Signal": "BUY",
+        "KV_RSI": 49.25,
+        "KV_Mom": -1.4,
+        "KV_Pct_Buy_From_CMP": 2.36,
+        "KV_Pct_from_52W_High": -32.96,
+        "KV_Buy_Date": "2026-06-01",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:HDFCLIFE-EQ": {
+        "Ticker": "NSE:HDFCLIFE-EQ",
+        "CS": 12,
+        "KV_Signal": "BUY",
+        "KV_RSI": 43.83,
+        "KV_Mom": -2.32,
+        "KV_Pct_Buy_From_CMP": 2.1,
+        "KV_Pct_from_52W_High": -31.69,
+        "KV_Buy_Date": "2026-06-11",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:HDFCBANK-EQ": {
+        "Ticker": "NSE:HDFCBANK-EQ",
+        "CS": 0,
+        "KV_Signal": "BUY",
+        "KV_RSI": 41.5,
+        "KV_Mom": -6.02,
+        "KV_Pct_Buy_From_CMP": -0.36,
+        "KV_Pct_from_52W_High": -26.68,
+        "KV_Buy_Date": "2026-04-02",
+        "KV_Sell_Date": NaN
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "knoxville_strategy_LC_FALSE": {
+    "signals": {
+      "NSE:ONGC-EQ": {
+        "Ticker": "NSE:ONGC-EQ",
+        "CS": 7,
+        "KV_Signal": "BUY",
+        "KV_RSI": 37.54,
+        "KV_Mom": 1.41,
+        "KV_Pct_Buy_From_CMP": 1.45,
+        "KV_Pct_from_52W_High": -22.5,
+        "KV_Buy_Date": "2026-06-30",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:MAZDOCK-EQ": {
+        "Ticker": "NSE:MAZDOCK-EQ",
+        "CS": 0,
+        "KV_Signal": "BUY",
+        "KV_RSI": 41.06,
+        "KV_Mom": -8.99,
+        "KV_Pct_Buy_From_CMP": 4.43,
+        "KV_Pct_from_52W_High": -24.62,
+        "KV_Buy_Date": "2026-03-02",
+        "KV_Sell_Date": NaN
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "knoxville_strategy_MC_TRUE": {
+    "signals": {
+      "NSE:IRCTC-EQ": {
+        "Ticker": "NSE:IRCTC-EQ",
+        "CS": 10,
+        "KV_Signal": "BUY",
+        "KV_RSI": 43.13,
+        "KV_Mom": -1.33,
+        "KV_Pct_Buy_From_CMP": -8.11,
+        "KV_Pct_from_52W_High": -35.86,
+        "KV_Buy_Date": "2026-03-09",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:ITCHOTELS-EQ": {
+        "Ticker": "NSE:ITCHOTELS-EQ",
+        "CS": 0,
+        "KV_Signal": "BUY",
+        "KV_RSI": 45.79,
+        "KV_Mom": -8.09,
+        "KV_Pct_Buy_From_CMP": -0.57,
+        "KV_Pct_from_52W_High": -36.17,
+        "KV_Buy_Date": "2026-03-04",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:PGHH-EQ": {
+        "Ticker": "NSE:PGHH-EQ",
+        "CS": 0,
+        "KV_Signal": "BUY",
+        "KV_RSI": 36.64,
+        "KV_Mom": -4.02,
+        "KV_Pct_Buy_From_CMP": -20.44,
+        "KV_Pct_from_52W_High": -40.86,
+        "KV_Buy_Date": "2026-03-10",
+        "KV_Sell_Date": NaN
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "knoxville_strategy_MC_FALSE": {
+    "signals": {
+      "NSE:PATANJALI-EQ": {
+        "Ticker": "NSE:PATANJALI-EQ",
+        "CS": 14,
+        "KV_Signal": "BUY",
+        "KV_RSI": 33.92,
+        "KV_Mom": -13.56,
+        "KV_Pct_Buy_From_CMP": -31.48,
+        "KV_Pct_from_52W_High": -45.38,
+        "KV_Buy_Date": "2026-01-19",
+        "KV_Sell_Date": NaN
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "knoxville_strategy_SC_TRUE": {
+    "signals": {
+      "NSE:KEC-EQ": {
+        "Ticker": "NSE:KEC-EQ",
+        "CS": 1,
+        "KV_Signal": "BUY",
+        "KV_RSI": 42.37,
+        "KV_Mom": -8.42,
+        "KV_Pct_Buy_From_CMP": 1.74,
+        "KV_Pct_from_52W_High": -49.08,
+        "KV_Buy_Date": "2026-05-19",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:EIDPARRY-EQ": {
+        "Ticker": "NSE:EIDPARRY-EQ",
+        "CS": 4,
+        "KV_Signal": "BUY",
+        "KV_RSI": 54.61,
+        "KV_Mom": 8.07,
+        "KV_Pct_Buy_From_CMP": 1.7,
+        "KV_Pct_from_52W_High": -37.53,
+        "KV_Buy_Date": "2026-03-23",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:TRANSRAILL-EQ": {
+        "Ticker": "NSE:TRANSRAILL-EQ",
+        "CS": 0,
+        "KV_Signal": "BUY",
+        "KV_RSI": 48.46,
+        "KV_Mom": -3.84,
+        "KV_Pct_Buy_From_CMP": 3.76,
+        "KV_Pct_from_52W_High": -41.84,
+        "KV_Buy_Date": "2026-01-19",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:JKIL-EQ": {
+        "Ticker": "NSE:JKIL-EQ",
+        "CS": 0,
+        "KV_Signal": "BUY",
+        "KV_RSI": 45.16,
+        "KV_Mom": -1.92,
+        "KV_Pct_Buy_From_CMP": 1.5,
+        "KV_Pct_from_52W_High": -36.61,
+        "KV_Buy_Date": "2026-03-24",
+        "KV_Sell_Date": NaN
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "knoxville_strategy_SC_FALSE": {
+    "signals": {
+      "NSE:SYNGENE-EQ": {
+        "Ticker": "NSE:SYNGENE-EQ",
+        "CS": 3,
+        "KV_Signal": "BUY",
+        "KV_RSI": 43.78,
+        "KV_Mom": -4.01,
+        "KV_Pct_Buy_From_CMP": 3.72,
+        "KV_Pct_from_52W_High": -43.14,
+        "KV_Buy_Date": "2026-04-06",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:MANYAVAR-EQ": {
+        "Ticker": "NSE:MANYAVAR-EQ",
+        "CS": 6,
+        "KV_Signal": "BUY",
+        "KV_RSI": 47.9,
+        "KV_Mom": 0.3,
+        "KV_Pct_Buy_From_CMP": 0.73,
+        "KV_Pct_from_52W_High": -49.89,
+        "KV_Buy_Date": "2026-02-25",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:UTIAMC-EQ": {
+        "Ticker": "NSE:UTIAMC-EQ",
+        "CS": 10,
+        "KV_Signal": "BUY",
+        "KV_RSI": 44.96,
+        "KV_Mom": -3.13,
+        "KV_Pct_Buy_From_CMP": 0.93,
+        "KV_Pct_from_52W_High": -38.78,
+        "KV_Buy_Date": "2026-03-23",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:GODREJAGRO-EQ": {
+        "Ticker": "NSE:GODREJAGRO-EQ",
+        "CS": 18,
+        "KV_Signal": "BUY",
+        "KV_RSI": 46.34,
+        "KV_Mom": 1.61,
+        "KV_Pct_Buy_From_CMP": 4.8,
+        "KV_Pct_from_52W_High": -36.06,
+        "KV_Buy_Date": "2026-03-30",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:CELLO-EQ": {
+        "Ticker": "NSE:CELLO-EQ",
+        "CS": 0,
+        "KV_Signal": "BUY",
+        "KV_RSI": 36.44,
+        "KV_Mom": -5.47,
+        "KV_Pct_Buy_From_CMP": -6.29,
+        "KV_Pct_from_52W_High": -48.78,
+        "KV_Buy_Date": "2026-05-29",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:JYOTHYLAB-EQ": {
+        "Ticker": "NSE:JYOTHYLAB-EQ",
+        "CS": 3,
+        "KV_Signal": "BUY",
+        "KV_RSI": 53.49,
+        "KV_Mom": 8.73,
+        "KV_Pct_Buy_From_CMP": -1.13,
+        "KV_Pct_from_52W_High": -41.54,
+        "KV_Buy_Date": "2026-03-20",
+        "KV_Sell_Date": NaN
+      },
+      "NSE:TRIVENI-EQ": {
+        "Ticker": "NSE:TRIVENI-EQ",
+        "CS": 6,
+        "KV_Signal": "SELL",
+        "KV_RSI": 24.34,
+        "KV_Mom": -48.23,
+        "KV_Pct_Buy_From_CMP": -29.34,
+        "KV_Pct_from_52W_High": -52.29,
+        "KV_Buy_Date": "2026-01-20",
+        "KV_Sell_Date": "2026-07-13"
+      },
+      "NSE:NIITMTS-EQ": {
+        "Ticker": "NSE:NIITMTS-EQ",
+        "CS": 0,
+        "KV_Signal": "BUY",
+        "KV_RSI": 51.36,
+        "KV_Mom": 5.64,
+        "KV_Pct_Buy_From_CMP": -1.0,
+        "KV_Pct_from_52W_High": -45.38,
+        "KV_Buy_Date": "2026-05-13",
+        "KV_Sell_Date": NaN
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "sattar_67_strategy_SC_TRUE": {
+    "signals": {},
+    "last_sent_date": "2026-07-29"
+  },
+  "sattar_67_strategy_SC_FALSE": {
+    "signals": {
+      "NSE:COHANCE-EQ": {
+        "Ticker": "NSE:COHANCE-EQ",
+        "S67_Signal": "BUY",
+        "S67_Entry_Price": 448.3,
+        "S67_Target_Price": 896.6,
+        "S67_Pct_Down_At_Entry": -67.04,
+        "S67_Pct_From_Entry_CMP": "-3.79%",
+        "S67_Entry_Date": "2026-01-13",
+        "S67_Curr_Pct_From_3Yr_High": -68.29
+      },
+      "NSE:KPITTECH-EQ": {
+        "Ticker": "NSE:KPITTECH-EQ",
+        "S67_Signal": "BUY",
+        "S67_Entry_Price": 631.95,
+        "S67_Target_Price": 1263.9,
+        "S67_Pct_Down_At_Entry": -67.23,
+        "S67_Pct_From_Entry_CMP": "1.08%",
+        "S67_Entry_Date": "2026-03-16",
+        "S67_Curr_Pct_From_3Yr_High": -66.88
+      },
+      "NSE:PSB-EQ": {
+        "Ticker": "NSE:PSB-EQ",
+        "S67_Signal": "BUY",
+        "S67_Entry_Price": 25.55,
+        "S67_Target_Price": 51.1,
+        "S67_Pct_Down_At_Entry": -67.03,
+        "S67_Pct_From_Entry_CMP": "-7.36%",
+        "S67_Entry_Date": "2025-04-07",
+        "S67_Curr_Pct_From_3Yr_High": -67.86
+      },
+      "NSE:MANYAVAR-EQ": {
+        "Ticker": "NSE:MANYAVAR-EQ",
+        "S67_Signal": "BUY",
+        "S67_Entry_Price": 495.1,
+        "S67_Target_Price": 990.2,
+        "S67_Pct_Down_At_Entry": -67.26,
+        "S67_Pct_From_Entry_CMP": "-18.63%",
+        "S67_Entry_Date": "2026-01-20",
+        "S67_Curr_Pct_From_3Yr_High": -73.36
+      },
+      "NSE:NEWGEN-EQ": {
+        "Ticker": "NSE:NEWGEN-EQ",
+        "S67_Signal": "BUY",
+        "S67_Entry_Price": 581.45,
+        "S67_Target_Price": 1162.9,
+        "S67_Pct_Down_At_Entry": -67.68,
+        "S67_Pct_From_Entry_CMP": "-3.6%",
+        "S67_Entry_Date": "2026-01-29",
+        "S67_Curr_Pct_From_3Yr_High": -68.84
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_major_strategy_LC_TRUE": {
+    "signals": {
+      "NSE:INFY-EQ_1728.00": {
+        "Ticker": "NSE:INFY-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -33.13,
+        "Pct_From_3Yr_High": -42.41,
+        "SnR_Maj_Support": 1185.3,
+        "SnR_Maj_Resistance": 1728.0,
+        "SnR_Maj_Pct_From_Support": -2.51,
+        "SnR_Maj_Pct_From_Resistance": -33.13,
+        "SnR_Maj_Channel_Gain_Pct": 45.79,
+        "SnR_Maj_Score": 4.0,
+        "SnR_Maj_CMP": 1155.6
+      },
+      "NSE:HINDUNILVR-EQ_3035.00": {
+        "Ticker": "NSE:HINDUNILVR-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -22.99,
+        "Pct_From_3Yr_High": -30.22,
+        "SnR_Maj_Support": 2022.5,
+        "SnR_Maj_Resistance": 3035.0,
+        "SnR_Maj_Pct_From_Support": 4.71,
+        "SnR_Maj_Pct_From_Resistance": -30.22,
+        "SnR_Maj_Channel_Gain_Pct": 50.06,
+        "SnR_Maj_Score": 2.0,
+        "SnR_Maj_CMP": 2117.8
+      },
+      "NSE:LICI-EQ_587.50": {
+        "Ticker": "NSE:LICI-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -9.52,
+        "Pct_From_3Yr_High": -30.62,
+        "SnR_Maj_Support": 432.5,
+        "SnR_Maj_Resistance": 587.5,
+        "SnR_Maj_Pct_From_Support": -1.99,
+        "SnR_Maj_Pct_From_Resistance": -27.85,
+        "SnR_Maj_Channel_Gain_Pct": 35.84,
+        "SnR_Maj_Score": 5.0,
+        "SnR_Maj_CMP": 423.9
+      },
+      "NSE:ITC-EQ_496.79": {
+        "Ticker": "NSE:ITC-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -32.96,
+        "Pct_From_3Yr_High": -42.38,
+        "SnR_Maj_Support": 275.0,
+        "SnR_Maj_Resistance": 496.79,
+        "SnR_Maj_Pct_From_Support": 4.09,
+        "SnR_Maj_Pct_From_Resistance": -42.38,
+        "SnR_Maj_Channel_Gain_Pct": 80.65,
+        "SnR_Maj_Score": 2.0,
+        "SnR_Maj_CMP": 286.25
+      },
+      "NSE:WIPRO-EQ_272.95": {
+        "Ticker": "NSE:WIPRO-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -32.77,
+        "Pct_From_3Yr_High": -43.43,
+        "SnR_Maj_Support": 208.5,
+        "SnR_Maj_Resistance": 272.95,
+        "SnR_Maj_Pct_From_Support": -11.94,
+        "SnR_Maj_Pct_From_Resistance": -32.73,
+        "SnR_Maj_Channel_Gain_Pct": 30.91,
+        "SnR_Maj_Score": 4.0,
+        "SnR_Maj_CMP": 183.61
+      },
+      "NSE:TRENT-EQ_4174.00": {
+        "Ticker": "NSE:TRENT-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -20.55,
+        "Pct_From_3Yr_High": -45.98,
+        "SnR_Maj_Support": 2992.0,
+        "SnR_Maj_Resistance": 4174.0,
+        "SnR_Maj_Pct_From_Support": 0.44,
+        "SnR_Maj_Pct_From_Resistance": -28.0,
+        "SnR_Maj_Channel_Gain_Pct": 39.51,
+        "SnR_Maj_Score": 4.0,
+        "SnR_Maj_CMP": 3005.2
+      },
+      "NSE:HINDZINC-EQ_678.25": {
+        "Ticker": "NSE:HINDZINC-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -26.78,
+        "Pct_From_3Yr_High": -33.55,
+        "SnR_Maj_Support": 514.95,
+        "SnR_Maj_Resistance": 678.25,
+        "SnR_Maj_Pct_From_Support": 4.22,
+        "SnR_Maj_Pct_From_Resistance": -20.87,
+        "SnR_Maj_Channel_Gain_Pct": 31.71,
+        "SnR_Maj_Score": 8.0,
+        "SnR_Maj_CMP": 536.7
+      },
+      "NSE:HDFCLIFE-EQ_710.60": {
+        "Ticker": "NSE:HDFCLIFE-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -31.69,
+        "Pct_From_3Yr_High": -32.17,
+        "SnR_Maj_Support": 543.0,
+        "SnR_Maj_Resistance": 710.6,
+        "SnR_Maj_Pct_From_Support": 2.52,
+        "SnR_Maj_Pct_From_Resistance": -21.66,
+        "SnR_Maj_Channel_Gain_Pct": 30.87,
+        "SnR_Maj_Score": 5.0,
+        "SnR_Maj_CMP": 556.7
+      },
+      "NSE:HDFCLIFE-EQ_761.20": {
+        "Ticker": "NSE:HDFCLIFE-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -31.69,
+        "Pct_From_3Yr_High": -32.17,
+        "SnR_Maj_Support": 584.3,
+        "SnR_Maj_Resistance": 761.2,
+        "SnR_Maj_Pct_From_Support": -4.72,
+        "SnR_Maj_Pct_From_Resistance": -26.87,
+        "SnR_Maj_Channel_Gain_Pct": 30.28,
+        "SnR_Maj_Score": 5.0,
+        "SnR_Maj_CMP": 556.7
+      },
+      "NSE:CANBK-EQ_162.89": {
+        "Ticker": "NSE:CANBK-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -23.43,
+        "Pct_From_3Yr_High": -23.43,
+        "SnR_Maj_Support": 120.5,
+        "SnR_Maj_Resistance": 162.89,
+        "SnR_Maj_Pct_From_Support": 3.5,
+        "SnR_Maj_Pct_From_Resistance": -23.43,
+        "SnR_Maj_Channel_Gain_Pct": 35.18,
+        "SnR_Maj_Score": 3.0,
+        "SnR_Maj_CMP": 124.72
+      },
+      "NSE:GVT&D-EQ_5650.00": {
+        "Ticker": "NSE:GVT&D-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -27.41,
+        "Pct_From_3Yr_High": -27.41,
+        "SnR_Maj_Support": 3962.2,
+        "SnR_Maj_Resistance": 5650.0,
+        "SnR_Maj_Pct_From_Support": 3.52,
+        "SnR_Maj_Pct_From_Resistance": -27.41,
+        "SnR_Maj_Channel_Gain_Pct": 42.6,
+        "SnR_Maj_Score": 8.0,
+        "SnR_Maj_CMP": 4101.6
+      },
+      "NSE:HDFCBANK-EQ_1020.50": {
+        "Ticker": "NSE:HDFCBANK-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -26.68,
+        "Pct_From_3Yr_High": -26.68,
+        "SnR_Maj_Support": 726.65,
+        "SnR_Maj_Resistance": 1020.5,
+        "SnR_Maj_Pct_From_Support": 2.97,
+        "SnR_Maj_Pct_From_Resistance": -26.68,
+        "SnR_Maj_Channel_Gain_Pct": 40.44,
+        "SnR_Maj_Score": 2.0,
+        "SnR_Maj_CMP": 748.2
+      },
+      "NSE:LTM-EQ_6429.50": {
+        "Ticker": "NSE:LTM-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -31.21,
+        "Pct_From_3Yr_High": -34.65,
+        "SnR_Maj_Support": 4513.55,
+        "SnR_Maj_Resistance": 6429.5,
+        "SnR_Maj_Pct_From_Support": -2.01,
+        "SnR_Maj_Pct_From_Resistance": -31.21,
+        "SnR_Maj_Channel_Gain_Pct": 42.45,
+        "SnR_Maj_Score": 6.0,
+        "SnR_Maj_CMP": 4422.7
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_major_strategy_LC_FALSE": {
+    "signals": {
+      "NSE:TCS-EQ_4592.25": {
+        "Ticker": "NSE:TCS-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -26.97,
+        "Pct_From_3Yr_High": -46.72,
+        "SnR_Maj_Support": 3070.25,
+        "SnR_Maj_Resistance": 4592.25,
+        "SnR_Maj_Pct_From_Support": -20.31,
+        "SnR_Maj_Pct_From_Resistance": -46.72,
+        "SnR_Maj_Channel_Gain_Pct": 49.57,
+        "SnR_Maj_Score": 3.0,
+        "SnR_Maj_CMP": 2446.6
+      },
+      "NSE:HCLTECH-EQ_1697.35": {
+        "Ticker": "NSE:HCLTECH-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -24.48,
+        "Pct_From_3Yr_High": -33.19,
+        "SnR_Maj_Support": 1302.75,
+        "SnR_Maj_Resistance": 1697.35,
+        "SnR_Maj_Pct_From_Support": 3.19,
+        "SnR_Maj_Pct_From_Resistance": -20.8,
+        "SnR_Maj_Channel_Gain_Pct": 30.29,
+        "SnR_Maj_Score": 7.0,
+        "SnR_Maj_CMP": 1344.3
+      },
+      "NSE:ADANIGREEN-EQ_2091.00": {
+        "Ticker": "NSE:ADANIGREEN-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -15.84,
+        "Pct_From_3Yr_High": -36.84,
+        "SnR_Maj_Support": 1545.15,
+        "SnR_Maj_Resistance": 2091.0,
+        "SnR_Maj_Pct_From_Support": -11.13,
+        "SnR_Maj_Pct_From_Resistance": -34.33,
+        "SnR_Maj_Channel_Gain_Pct": 35.33,
+        "SnR_Maj_Score": 14.0,
+        "SnR_Maj_CMP": 1373.1
+      },
+      "NSE:AMBUJACEM-EQ_624.95": {
+        "Ticker": "NSE:AMBUJACEM-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -30.35,
+        "Pct_From_3Yr_High": -38.43,
+        "SnR_Maj_Support": 453.05,
+        "SnR_Maj_Resistance": 624.95,
+        "SnR_Maj_Pct_From_Support": -3.92,
+        "SnR_Maj_Pct_From_Resistance": -30.35,
+        "SnR_Maj_Channel_Gain_Pct": 37.94,
+        "SnR_Maj_Score": 7.0,
+        "SnR_Maj_CMP": 435.3
+      },
+      "NSE:AMBUJACEM-EQ_676.65": {
+        "Ticker": "NSE:AMBUJACEM-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -30.35,
+        "Pct_From_3Yr_High": -38.43,
+        "SnR_Maj_Support": 518.35,
+        "SnR_Maj_Resistance": 676.65,
+        "SnR_Maj_Pct_From_Support": -16.02,
+        "SnR_Maj_Pct_From_Resistance": -35.67,
+        "SnR_Maj_Channel_Gain_Pct": 30.54,
+        "SnR_Maj_Score": 6.0,
+        "SnR_Maj_CMP": 435.3
+      },
+      "NSE:BANKBARODA-EQ_325.50": {
+        "Ticker": "NSE:BANKBARODA-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -25.24,
+        "Pct_From_3Yr_High": -25.24,
+        "SnR_Maj_Support": 238.45,
+        "SnR_Maj_Resistance": 325.5,
+        "SnR_Maj_Pct_From_Support": 2.05,
+        "SnR_Maj_Pct_From_Resistance": -25.24,
+        "SnR_Maj_Channel_Gain_Pct": 36.51,
+        "SnR_Maj_Score": 4.0,
+        "SnR_Maj_CMP": 243.35
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_major_strategy_MC_TRUE": {
+    "signals": {
+      "NSE:RECLTD-EQ_607.80": {
+        "Ticker": "NSE:RECLTD-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -8.33,
+        "Pct_From_3Yr_High": -42.78,
+        "SnR_Maj_Support": 408.3,
+        "SnR_Maj_Resistance": 607.8,
+        "SnR_Maj_Pct_From_Support": -8.34,
+        "SnR_Maj_Pct_From_Resistance": -38.43,
+        "SnR_Maj_Channel_Gain_Pct": 48.86,
+        "SnR_Maj_Score": 5.0,
+        "SnR_Maj_CMP": 374.25
+      },
+      "NSE:BAJAJHFL-EQ_136.96": {
+        "Ticker": "NSE:BAJAJHFL-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -28.83,
+        "Pct_From_3Yr_High": -53.51,
+        "SnR_Maj_Support": 103.1,
+        "SnR_Maj_Resistance": 136.96,
+        "SnR_Maj_Pct_From_Support": -15.0,
+        "SnR_Maj_Pct_From_Resistance": -36.02,
+        "SnR_Maj_Channel_Gain_Pct": 32.84,
+        "SnR_Maj_Score": 4.0,
+        "SnR_Maj_CMP": 87.63
+      },
+      "NSE:DABUR-EQ_672.00": {
+        "Ticker": "NSE:DABUR-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -24.84,
+        "Pct_From_3Yr_High": -35.46,
+        "SnR_Maj_Support": 489.2,
+        "SnR_Maj_Resistance": 672.0,
+        "SnR_Maj_Pct_From_Support": -11.35,
+        "SnR_Maj_Pct_From_Resistance": -35.46,
+        "SnR_Maj_Channel_Gain_Pct": 37.37,
+        "SnR_Maj_Score": 4.0,
+        "SnR_Maj_CMP": 433.7
+      },
+      "NSE:IOB-EQ_51.10": {
+        "Ticker": "NSE:IOB-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -19.16,
+        "Pct_From_3Yr_High": -59.65,
+        "SnR_Maj_Support": 36.65,
+        "SnR_Maj_Resistance": 51.1,
+        "SnR_Maj_Pct_From_Support": -7.8,
+        "SnR_Maj_Pct_From_Resistance": -33.87,
+        "SnR_Maj_Channel_Gain_Pct": 39.43,
+        "SnR_Maj_Score": 6.0,
+        "SnR_Maj_CMP": 33.79
+      },
+      "NSE:IOB-EQ_75.55": {
+        "Ticker": "NSE:IOB-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -19.16,
+        "Pct_From_3Yr_High": -59.65,
+        "SnR_Maj_Support": 55.05,
+        "SnR_Maj_Resistance": 75.55,
+        "SnR_Maj_Pct_From_Support": -38.62,
+        "SnR_Maj_Pct_From_Resistance": -55.27,
+        "SnR_Maj_Channel_Gain_Pct": 37.24,
+        "SnR_Maj_Score": 6.0,
+        "SnR_Maj_CMP": 33.79
+      },
+      "NSE:IRCTC-EQ_1138.90": {
+        "Ticker": "NSE:IRCTC-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -35.86,
+        "Pct_From_3Yr_High": -56.45,
+        "SnR_Maj_Support": 485.3,
+        "SnR_Maj_Resistance": 1138.9,
+        "SnR_Maj_Pct_From_Support": 2.2,
+        "SnR_Maj_Pct_From_Resistance": -56.45,
+        "SnR_Maj_Channel_Gain_Pct": 134.68,
+        "SnR_Maj_Score": 2.0,
+        "SnR_Maj_CMP": 496.0
+      },
+      "NSE:PGHH-EQ_19250.00": {
+        "Ticker": "NSE:PGHH-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -40.86,
+        "Pct_From_3Yr_High": -55.33,
+        "SnR_Maj_Support": 8680.0,
+        "SnR_Maj_Resistance": 19250.0,
+        "SnR_Maj_Pct_From_Support": -0.94,
+        "SnR_Maj_Pct_From_Resistance": -55.33,
+        "SnR_Maj_Channel_Gain_Pct": 121.77,
+        "SnR_Maj_Score": 2.0,
+        "SnR_Maj_CMP": 8598.5
+      },
+      "NSE:HUDCO-EQ_300.00": {
+        "Ticker": "NSE:HUDCO-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -20.92,
+        "Pct_From_3Yr_High": -44.81,
+        "SnR_Maj_Support": 203.3,
+        "SnR_Maj_Resistance": 300.0,
+        "SnR_Maj_Pct_From_Support": -3.98,
+        "SnR_Maj_Pct_From_Resistance": -34.93,
+        "SnR_Maj_Channel_Gain_Pct": 47.57,
+        "SnR_Maj_Score": 9.0,
+        "SnR_Maj_CMP": 195.21
+      },
+      "NSE:IREDA-EQ_186.58": {
+        "Ticker": "NSE:IREDA-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -26.04,
+        "Pct_From_3Yr_High": -61.03,
+        "SnR_Maj_Support": 121.05,
+        "SnR_Maj_Resistance": 186.58,
+        "SnR_Maj_Pct_From_Support": -0.19,
+        "SnR_Maj_Pct_From_Resistance": -35.24,
+        "SnR_Maj_Channel_Gain_Pct": 54.13,
+        "SnR_Maj_Score": 7.0,
+        "SnR_Maj_CMP": 120.82
+      },
+      "NSE:IREDA-EQ_200.25": {
+        "Ticker": "NSE:IREDA-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -26.04,
+        "Pct_From_3Yr_High": -61.03,
+        "SnR_Maj_Support": 154.0,
+        "SnR_Maj_Resistance": 200.25,
+        "SnR_Maj_Pct_From_Support": -21.55,
+        "SnR_Maj_Pct_From_Resistance": -39.67,
+        "SnR_Maj_Channel_Gain_Pct": 30.03,
+        "SnR_Maj_Score": 8.0,
+        "SnR_Maj_CMP": 120.82
+      },
+      "NSE:UCOBANK-EQ_48.45": {
+        "Ticker": "NSE:UCOBANK-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -22.49,
+        "Pct_From_3Yr_High": -62.48,
+        "SnR_Maj_Support": 34.75,
+        "SnR_Maj_Resistance": 48.45,
+        "SnR_Maj_Pct_From_Support": -23.71,
+        "SnR_Maj_Pct_From_Resistance": -45.28,
+        "SnR_Maj_Channel_Gain_Pct": 39.42,
+        "SnR_Maj_Score": 7.0,
+        "SnR_Maj_CMP": 26.51
+      },
+      "NSE:GODIGIT-EQ_381.40": {
+        "Ticker": "NSE:GODIGIT-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -33.63,
+        "Pct_From_3Yr_High": -37.86,
+        "SnR_Maj_Support": 244.2,
+        "SnR_Maj_Resistance": 381.4,
+        "SnR_Maj_Pct_From_Support": 3.67,
+        "SnR_Maj_Pct_From_Resistance": -33.63,
+        "SnR_Maj_Channel_Gain_Pct": 56.18,
+        "SnR_Maj_Score": 3.0,
+        "SnR_Maj_CMP": 253.15
+      },
+      "NSE:CENTRALBK-EQ_56.00": {
+        "Ticker": "NSE:CENTRALBK-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -23.78,
+        "Pct_From_3Yr_High": -59.44,
+        "SnR_Maj_Support": 40.85,
+        "SnR_Maj_Resistance": 56.0,
+        "SnR_Maj_Pct_From_Support": -23.65,
+        "SnR_Maj_Pct_From_Resistance": -44.3,
+        "SnR_Maj_Channel_Gain_Pct": 37.09,
+        "SnR_Maj_Score": 7.0,
+        "SnR_Maj_CMP": 31.19
+      },
+      "NSE:CENTRALBK-EQ_73.00": {
+        "Ticker": "NSE:CENTRALBK-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -23.78,
+        "Pct_From_3Yr_High": -59.44,
+        "SnR_Maj_Support": 52.05,
+        "SnR_Maj_Resistance": 73.0,
+        "SnR_Maj_Pct_From_Support": -40.08,
+        "SnR_Maj_Pct_From_Resistance": -57.27,
+        "SnR_Maj_Channel_Gain_Pct": 40.25,
+        "SnR_Maj_Score": 7.0,
+        "SnR_Maj_CMP": 31.19
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_major_strategy_MC_FALSE": {
+    "signals": {
+      "NSE:SBICARD-EQ_933.00": {
+        "Ticker": "NSE:SBICARD-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -31.55,
+        "Pct_From_3Yr_High": -35.7,
+        "SnR_Maj_Support": 647.95,
+        "SnR_Maj_Resistance": 933.0,
+        "SnR_Maj_Pct_From_Support": 1.94,
+        "SnR_Maj_Pct_From_Resistance": -29.21,
+        "SnR_Maj_Channel_Gain_Pct": 43.99,
+        "SnR_Maj_Score": 4.0,
+        "SnR_Maj_CMP": 660.5
+      },
+      "NSE:PATANJALI-EQ_571.27": {
+        "Ticker": "NSE:PATANJALI-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -45.38,
+        "Pct_From_3Yr_High": -46.72,
+        "SnR_Maj_Support": 389.98,
+        "SnR_Maj_Resistance": 571.27,
+        "SnR_Maj_Pct_From_Support": -8.42,
+        "SnR_Maj_Pct_From_Resistance": -37.48,
+        "SnR_Maj_Channel_Gain_Pct": 46.49,
+        "SnR_Maj_Score": 5.0,
+        "SnR_Maj_CMP": 357.15
+      },
+      "NSE:ATGL-EQ_1190.00": {
+        "Ticker": "NSE:ATGL-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -23.72,
+        "Pct_From_3Yr_High": -47.92,
+        "SnR_Maj_Support": 846.55,
+        "SnR_Maj_Resistance": 1190.0,
+        "SnR_Maj_Pct_From_Support": -22.52,
+        "SnR_Maj_Pct_From_Resistance": -44.88,
+        "SnR_Maj_Channel_Gain_Pct": 40.57,
+        "SnR_Maj_Score": 16.0,
+        "SnR_Maj_CMP": 655.9
+      },
+      "NSE:LTTS-EQ_5873.35": {
+        "Ticker": "NSE:LTTS-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -24.14,
+        "Pct_From_3Yr_High": -40.25,
+        "SnR_Maj_Support": 4200.0,
+        "SnR_Maj_Resistance": 5873.35,
+        "SnR_Maj_Pct_From_Support": -14.64,
+        "SnR_Maj_Pct_From_Resistance": -38.96,
+        "SnR_Maj_Channel_Gain_Pct": 39.84,
+        "SnR_Maj_Score": 4.0,
+        "SnR_Maj_CMP": 3585.0
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_major_strategy_SC_TRUE": {
+    "signals": {
+      "NSE:ACC-EQ_2844.00": {
+        "Ticker": "NSE:ACC-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -31.24,
+        "Pct_From_3Yr_High": -51.8,
+        "SnR_Maj_Support": 1592.35,
+        "SnR_Maj_Resistance": 2844.0,
+        "SnR_Maj_Pct_From_Support": -13.91,
+        "SnR_Maj_Pct_From_Resistance": -51.8,
+        "SnR_Maj_Channel_Gain_Pct": 78.6,
+        "SnR_Maj_Score": 3.0,
+        "SnR_Maj_CMP": 1370.8
+      },
+      "NSE:BRIGADE-EQ_1086.53": {
+        "Ticker": "NSE:BRIGADE-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -33.35,
+        "Pct_From_3Yr_High": -48.23,
+        "SnR_Maj_Support": 817.35,
+        "SnR_Maj_Resistance": 1086.53,
+        "SnR_Maj_Pct_From_Support": -30.97,
+        "SnR_Maj_Pct_From_Resistance": -48.07,
+        "SnR_Maj_Channel_Gain_Pct": 32.93,
+        "SnR_Maj_Score": 8.0,
+        "SnR_Maj_CMP": 564.25
+      },
+      "NSE:JYOTICNC-EQ_1330.00": {
+        "Ticker": "NSE:JYOTICNC-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -24.15,
+        "Pct_From_3Yr_High": -45.46,
+        "SnR_Maj_Support": 970.3,
+        "SnR_Maj_Resistance": 1330.0,
+        "SnR_Maj_Pct_From_Support": -15.44,
+        "SnR_Maj_Pct_From_Resistance": -38.31,
+        "SnR_Maj_Channel_Gain_Pct": 37.07,
+        "SnR_Maj_Score": 8.0,
+        "SnR_Maj_CMP": 820.5
+      },
+      "NSE:KEC-EQ_861.65": {
+        "Ticker": "NSE:KEC-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -49.08,
+        "Pct_From_3Yr_High": -63.64,
+        "SnR_Maj_Support": 627.45,
+        "SnR_Maj_Resistance": 861.65,
+        "SnR_Maj_Pct_From_Support": -23.89,
+        "SnR_Maj_Pct_From_Resistance": -44.58,
+        "SnR_Maj_Channel_Gain_Pct": 37.33,
+        "SnR_Maj_Score": 7.0,
+        "SnR_Maj_CMP": 477.55
+      },
+      "NSE:KEC-EQ_747.70": {
+        "Ticker": "NSE:KEC-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -49.08,
+        "Pct_From_3Yr_High": -63.64,
+        "SnR_Maj_Support": 460.3,
+        "SnR_Maj_Resistance": 747.7,
+        "SnR_Maj_Pct_From_Support": 3.75,
+        "SnR_Maj_Pct_From_Resistance": -36.13,
+        "SnR_Maj_Channel_Gain_Pct": 62.44,
+        "SnR_Maj_Score": 6.0,
+        "SnR_Maj_CMP": 477.55
+      },
+      "NSE:POLYMED-EQ_2937.60": {
+        "Ticker": "NSE:POLYMED-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -22.09,
+        "Pct_From_3Yr_High": -50.24,
+        "SnR_Maj_Support": 1934.5,
+        "SnR_Maj_Resistance": 2937.6,
+        "SnR_Maj_Pct_From_Support": -13.62,
+        "SnR_Maj_Pct_From_Resistance": -43.12,
+        "SnR_Maj_Channel_Gain_Pct": 51.85,
+        "SnR_Maj_Score": 8.0,
+        "SnR_Maj_CMP": 1671.0
+      },
+      "NSE:ZENSARTECH-EQ_894.00": {
+        "Ticker": "NSE:ZENSARTECH-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -38.44,
+        "Pct_From_3Yr_High": -45.69,
+        "SnR_Maj_Support": 535.85,
+        "SnR_Maj_Resistance": 894.0,
+        "SnR_Maj_Pct_From_Support": -0.17,
+        "SnR_Maj_Pct_From_Resistance": -40.16,
+        "SnR_Maj_Channel_Gain_Pct": 66.84,
+        "SnR_Maj_Score": 6.0,
+        "SnR_Maj_CMP": 534.95
+      },
+      "NSE:BLS-EQ_428.60": {
+        "Ticker": "NSE:BLS-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -41.7,
+        "Pct_From_3Yr_High": -53.64,
+        "SnR_Maj_Support": 308.25,
+        "SnR_Maj_Resistance": 428.6,
+        "SnR_Maj_Pct_From_Support": -21.52,
+        "SnR_Maj_Pct_From_Resistance": -43.56,
+        "SnR_Maj_Channel_Gain_Pct": 39.04,
+        "SnR_Maj_Score": 13.0,
+        "SnR_Maj_CMP": 241.9
+      },
+      "NSE:BLS-EQ_474.40": {
+        "Ticker": "NSE:BLS-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -41.7,
+        "Pct_From_3Yr_High": -53.64,
+        "SnR_Maj_Support": 338.7,
+        "SnR_Maj_Resistance": 474.4,
+        "SnR_Maj_Pct_From_Support": -28.58,
+        "SnR_Maj_Pct_From_Resistance": -49.01,
+        "SnR_Maj_Channel_Gain_Pct": 40.06,
+        "SnR_Maj_Score": 13.0,
+        "SnR_Maj_CMP": 241.9
+      },
+      "NSE:INDIAMART-EQ_2799.00": {
+        "Ticker": "NSE:INDIAMART-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -34.79,
+        "Pct_From_3Yr_High": -46.81,
+        "SnR_Maj_Support": 1751.1,
+        "SnR_Maj_Resistance": 2799.0,
+        "SnR_Maj_Pct_From_Support": -0.01,
+        "SnR_Maj_Pct_From_Resistance": -37.44,
+        "SnR_Maj_Channel_Gain_Pct": 59.84,
+        "SnR_Maj_Score": 4.0,
+        "SnR_Maj_CMP": 1751.0
+      },
+      "NSE:INDIAMART-EQ_3198.40": {
+        "Ticker": "NSE:INDIAMART-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -34.79,
+        "Pct_From_3Yr_High": -46.81,
+        "SnR_Maj_Support": 2230.0,
+        "SnR_Maj_Resistance": 3198.4,
+        "SnR_Maj_Pct_From_Support": -21.48,
+        "SnR_Maj_Pct_From_Resistance": -45.25,
+        "SnR_Maj_Channel_Gain_Pct": 43.43,
+        "SnR_Maj_Score": 5.0,
+        "SnR_Maj_CMP": 1751.0
+      },
+      "NSE:TARIL-EQ_594.00": {
+        "Ticker": "NSE:TARIL-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -48.49,
+        "Pct_From_3Yr_High": -54.08,
+        "SnR_Maj_Support": 356.0,
+        "SnR_Maj_Resistance": 594.0,
+        "SnR_Maj_Pct_From_Support": -16.29,
+        "SnR_Maj_Pct_From_Resistance": -49.83,
+        "SnR_Maj_Channel_Gain_Pct": 66.85,
+        "SnR_Maj_Score": 18.0,
+        "SnR_Maj_CMP": 298.0
+      },
+      "NSE:JBMA-EQ_1169.38": {
+        "Ticker": "NSE:JBMA-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -14.43,
+        "Pct_From_3Yr_High": -44.32,
+        "SnR_Maj_Support": 837.5,
+        "SnR_Maj_Resistance": 1169.38,
+        "SnR_Maj_Pct_From_Support": -19.28,
+        "SnR_Maj_Pct_From_Resistance": -42.19,
+        "SnR_Maj_Channel_Gain_Pct": 39.63,
+        "SnR_Maj_Score": 14.0,
+        "SnR_Maj_CMP": 676.0
+      },
+      "NSE:INTELLECT-EQ_1199.00": {
+        "Ticker": "NSE:INTELLECT-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -42.15,
+        "Pct_From_3Yr_High": -42.63,
+        "SnR_Maj_Support": 890.25,
+        "SnR_Maj_Resistance": 1199.0,
+        "SnR_Maj_Pct_From_Support": -19.12,
+        "SnR_Maj_Pct_From_Resistance": -39.95,
+        "SnR_Maj_Channel_Gain_Pct": 34.68,
+        "SnR_Maj_Score": 9.0,
+        "SnR_Maj_CMP": 720.0
+      },
+      "NSE:IEX-EQ_215.40": {
+        "Ticker": "NSE:IEX-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -32.9,
+        "Pct_From_3Yr_High": -45.09,
+        "SnR_Maj_Support": 151.0,
+        "SnR_Maj_Resistance": 215.4,
+        "SnR_Maj_Pct_From_Support": -11.13,
+        "SnR_Maj_Pct_From_Resistance": -37.7,
+        "SnR_Maj_Channel_Gain_Pct": 42.65,
+        "SnR_Maj_Score": 6.0,
+        "SnR_Maj_CMP": 134.19
+      },
+      "NSE:AVANTIFEED-EQ_1489.00": {
+        "Ticker": "NSE:AVANTIFEED-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -40.6,
+        "Pct_From_3Yr_High": -40.6,
+        "SnR_Maj_Support": 906.0,
+        "SnR_Maj_Resistance": 1489.0,
+        "SnR_Maj_Pct_From_Support": 4.49,
+        "SnR_Maj_Pct_From_Resistance": -36.42,
+        "SnR_Maj_Channel_Gain_Pct": 64.35,
+        "SnR_Maj_Score": 8.0,
+        "SnR_Maj_CMP": 946.7
+      },
+      "NSE:AURIONPRO-EQ_1652.45": {
+        "Ticker": "NSE:AURIONPRO-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -54.33,
+        "Pct_From_3Yr_High": -63.26,
+        "SnR_Maj_Support": 1269.8,
+        "SnR_Maj_Resistance": 1652.45,
+        "SnR_Maj_Pct_From_Support": -42.38,
+        "SnR_Maj_Pct_From_Resistance": -55.72,
+        "SnR_Maj_Channel_Gain_Pct": 30.13,
+        "SnR_Maj_Score": 23.0,
+        "SnR_Maj_CMP": 731.7
+      },
+      "NSE:AURIONPRO-EQ_1224.50": {
+        "Ticker": "NSE:AURIONPRO-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -54.33,
+        "Pct_From_3Yr_High": -63.26,
+        "SnR_Maj_Support": 719.6,
+        "SnR_Maj_Resistance": 1224.5,
+        "SnR_Maj_Pct_From_Support": 1.68,
+        "SnR_Maj_Pct_From_Resistance": -40.24,
+        "SnR_Maj_Channel_Gain_Pct": 70.16,
+        "SnR_Maj_Score": 12.0,
+        "SnR_Maj_CMP": 731.7
+      },
+      "NSE:AURIONPRO-EQ_1923.75": {
+        "Ticker": "NSE:AURIONPRO-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -54.33,
+        "Pct_From_3Yr_High": -63.26,
+        "SnR_Maj_Support": 1418.9,
+        "SnR_Maj_Resistance": 1923.75,
+        "SnR_Maj_Pct_From_Support": -48.43,
+        "SnR_Maj_Pct_From_Resistance": -61.96,
+        "SnR_Maj_Channel_Gain_Pct": 35.58,
+        "SnR_Maj_Score": 13.0,
+        "SnR_Maj_CMP": 731.7
+      },
+      "NSE:AURIONPRO-EQ_1397.48": {
+        "Ticker": "NSE:AURIONPRO-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -54.33,
+        "Pct_From_3Yr_High": -63.26,
+        "SnR_Maj_Support": 992.48,
+        "SnR_Maj_Resistance": 1397.48,
+        "SnR_Maj_Pct_From_Support": -26.28,
+        "SnR_Maj_Pct_From_Resistance": -47.64,
+        "SnR_Maj_Channel_Gain_Pct": 40.81,
+        "SnR_Maj_Score": 12.0,
+        "SnR_Maj_CMP": 731.7
+      },
+      "NSE:ISGEC-EQ_1591.25": {
+        "Ticker": "NSE:ISGEC-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -27.0,
+        "Pct_From_3Yr_High": -49.08,
+        "SnR_Maj_Support": 1216.95,
+        "SnR_Maj_Resistance": 1591.25,
+        "SnR_Maj_Pct_From_Support": -29.89,
+        "SnR_Maj_Pct_From_Resistance": -46.38,
+        "SnR_Maj_Channel_Gain_Pct": 30.76,
+        "SnR_Maj_Score": 11.0,
+        "SnR_Maj_CMP": 853.25
+      },
+      "NSE:SHARDAMOTR-EQ_1431.70": {
+        "Ticker": "NSE:SHARDAMOTR-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -30.79,
+        "Pct_From_3Yr_High": -42.61,
+        "SnR_Maj_Support": 1100.03,
+        "SnR_Maj_Resistance": 1431.7,
+        "SnR_Maj_Pct_From_Support": -22.99,
+        "SnR_Maj_Pct_From_Resistance": -40.83,
+        "SnR_Maj_Channel_Gain_Pct": 30.15,
+        "SnR_Maj_Score": 11.0,
+        "SnR_Maj_CMP": 847.15
+      },
+      "NSE:JKIL-EQ_765.60": {
+        "Ticker": "NSE:JKIL-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -36.61,
+        "Pct_From_3Yr_High": -48.68,
+        "SnR_Maj_Support": 578.0,
+        "SnR_Maj_Resistance": 765.6,
+        "SnR_Maj_Pct_From_Support": -16.83,
+        "SnR_Maj_Pct_From_Resistance": -37.21,
+        "SnR_Maj_Channel_Gain_Pct": 32.46,
+        "SnR_Maj_Score": 6.0,
+        "SnR_Maj_CMP": 480.75
+      },
+      "NSE:CCAVENUE-EQ_30.57": {
+        "Ticker": "NSE:CCAVENUE-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -18.63,
+        "Pct_From_3Yr_High": -56.11,
+        "SnR_Maj_Support": 22.57,
+        "SnR_Maj_Resistance": 30.57,
+        "SnR_Maj_Pct_From_Support": -26.1,
+        "SnR_Maj_Pct_From_Resistance": -45.44,
+        "SnR_Maj_Channel_Gain_Pct": 35.45,
+        "SnR_Maj_Score": 12.0,
+        "SnR_Maj_CMP": 16.68
+      },
+      "NSE:OSWALPUMPS-EQ_888.40": {
+        "Ticker": "NSE:OSWALPUMPS-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -61.22,
+        "Pct_From_3Yr_High": -61.22,
+        "SnR_Maj_Support": 614.25,
+        "SnR_Maj_Resistance": 888.4,
+        "SnR_Maj_Pct_From_Support": -43.92,
+        "SnR_Maj_Pct_From_Resistance": -61.22,
+        "SnR_Maj_Channel_Gain_Pct": 44.63,
+        "SnR_Maj_Score": 4.0,
+        "SnR_Maj_CMP": 344.5
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_major_strategy_SC_FALSE": {
+    "signals": {
+      "NSE:SJVN-EQ_153.00": {
+        "Ticker": "NSE:SJVN-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -31.97,
+        "Pct_From_3Yr_High": -59.52,
+        "SnR_Maj_Support": 98.05,
+        "SnR_Maj_Resistance": 153.0,
+        "SnR_Maj_Pct_From_Support": -29.61,
+        "SnR_Maj_Pct_From_Resistance": -54.89,
+        "SnR_Maj_Channel_Gain_Pct": 56.04,
+        "SnR_Maj_Score": 10.0,
+        "SnR_Maj_CMP": 69.02
+      },
+      "NSE:COHANCE-EQ_1250.00": {
+        "Ticker": "NSE:COHANCE-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -60.03,
+        "Pct_From_3Yr_High": -68.29,
+        "SnR_Maj_Support": 940.0,
+        "SnR_Maj_Resistance": 1250.0,
+        "SnR_Maj_Pct_From_Support": -54.12,
+        "SnR_Maj_Pct_From_Resistance": -65.5,
+        "SnR_Maj_Channel_Gain_Pct": 32.98,
+        "SnR_Maj_Score": 21.0,
+        "SnR_Maj_CMP": 431.3
+      },
+      "NSE:COHANCE-EQ_768.00": {
+        "Ticker": "NSE:COHANCE-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -60.03,
+        "Pct_From_3Yr_High": -68.29,
+        "SnR_Maj_Support": 463.3,
+        "SnR_Maj_Resistance": 768.0,
+        "SnR_Maj_Pct_From_Support": -6.91,
+        "SnR_Maj_Pct_From_Resistance": -43.84,
+        "SnR_Maj_Channel_Gain_Pct": 65.77,
+        "SnR_Maj_Score": 10.0,
+        "SnR_Maj_CMP": 431.3
+      },
+      "NSE:AWL-EQ_410.50": {
+        "Ticker": "NSE:AWL-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -32.87,
+        "Pct_From_3Yr_High": -55.04,
+        "SnR_Maj_Support": 285.8,
+        "SnR_Maj_Resistance": 410.5,
+        "SnR_Maj_Pct_From_Support": -33.55,
+        "SnR_Maj_Pct_From_Resistance": -53.74,
+        "SnR_Maj_Channel_Gain_Pct": 43.63,
+        "SnR_Maj_Score": 6.0,
+        "SnR_Maj_CMP": 189.91
+      },
+      "NSE:AWL-EQ_455.00": {
+        "Ticker": "NSE:AWL-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -32.87,
+        "Pct_From_3Yr_High": -55.04,
+        "SnR_Maj_Support": 327.25,
+        "SnR_Maj_Resistance": 455.0,
+        "SnR_Maj_Pct_From_Support": -41.97,
+        "SnR_Maj_Pct_From_Resistance": -58.26,
+        "SnR_Maj_Channel_Gain_Pct": 39.04,
+        "SnR_Maj_Score": 6.0,
+        "SnR_Maj_CMP": 189.91
+      },
+      "NSE:AWL-EQ_484.45": {
+        "Ticker": "NSE:AWL-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -32.87,
+        "Pct_From_3Yr_High": -55.04,
+        "SnR_Maj_Support": 357.4,
+        "SnR_Maj_Resistance": 484.45,
+        "SnR_Maj_Pct_From_Support": -46.86,
+        "SnR_Maj_Pct_From_Resistance": -60.8,
+        "SnR_Maj_Channel_Gain_Pct": 35.55,
+        "SnR_Maj_Score": 6.0,
+        "SnR_Maj_CMP": 189.91
+      },
+      "NSE:KPITTECH-EQ_1434.50": {
+        "Ticker": "NSE:KPITTECH-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -51.9,
+        "Pct_From_3Yr_High": -66.88,
+        "SnR_Maj_Support": 1020.6,
+        "SnR_Maj_Resistance": 1434.5,
+        "SnR_Maj_Pct_From_Support": -37.41,
+        "SnR_Maj_Pct_From_Resistance": -55.47,
+        "SnR_Maj_Channel_Gain_Pct": 40.55,
+        "SnR_Maj_Score": 8.0,
+        "SnR_Maj_CMP": 638.75
+      },
+      "NSE:KPITTECH-EQ_1764.00": {
+        "Ticker": "NSE:KPITTECH-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -51.9,
+        "Pct_From_3Yr_High": -66.88,
+        "SnR_Maj_Support": 1293.05,
+        "SnR_Maj_Resistance": 1764.0,
+        "SnR_Maj_Pct_From_Support": -50.6,
+        "SnR_Maj_Pct_From_Resistance": -63.79,
+        "SnR_Maj_Channel_Gain_Pct": 36.42,
+        "SnR_Maj_Score": 7.0,
+        "SnR_Maj_CMP": 638.75
+      },
+      "NSE:NIACL-EQ_310.11": {
+        "Ticker": "NSE:NIACL-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -24.71,
+        "Pct_From_3Yr_High": -49.45,
+        "SnR_Maj_Support": 192.45,
+        "SnR_Maj_Resistance": 310.11,
+        "SnR_Maj_Pct_From_Support": -14.72,
+        "SnR_Maj_Pct_From_Resistance": -47.07,
+        "SnR_Maj_Channel_Gain_Pct": 61.14,
+        "SnR_Maj_Score": 8.0,
+        "SnR_Maj_CMP": 164.13
+      },
+      "NSE:IGL-EQ_285.18": {
+        "Ticker": "NSE:IGL-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -31.58,
+        "Pct_From_3Yr_High": -46.38,
+        "SnR_Maj_Support": 187.85,
+        "SnR_Maj_Resistance": 285.18,
+        "SnR_Maj_Pct_From_Support": -18.6,
+        "SnR_Maj_Pct_From_Resistance": -46.38,
+        "SnR_Maj_Channel_Gain_Pct": 51.81,
+        "SnR_Maj_Score": 5.0,
+        "SnR_Maj_CMP": 152.91
+      },
+      "NSE:SYNGENE-EQ_860.25": {
+        "Ticker": "NSE:SYNGENE-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -43.14,
+        "Pct_From_3Yr_High": -56.88,
+        "SnR_Maj_Support": 607.65,
+        "SnR_Maj_Resistance": 860.25,
+        "SnR_Maj_Pct_From_Support": -31.83,
+        "SnR_Maj_Pct_From_Resistance": -51.85,
+        "SnR_Maj_Channel_Gain_Pct": 41.57,
+        "SnR_Maj_Score": 5.0,
+        "SnR_Maj_CMP": 414.25
+      },
+      "NSE:IRB-EQ_38.28": {
+        "Ticker": "NSE:IRB-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -18.25,
+        "Pct_From_3Yr_High": -48.87,
+        "SnR_Maj_Support": 29.13,
+        "SnR_Maj_Resistance": 38.28,
+        "SnR_Maj_Pct_From_Support": -31.41,
+        "SnR_Maj_Pct_From_Resistance": -47.81,
+        "SnR_Maj_Channel_Gain_Pct": 31.41,
+        "SnR_Maj_Score": 10.0,
+        "SnR_Maj_CMP": 19.98
+      },
+      "NSE:IRB-EQ_36.00": {
+        "Ticker": "NSE:IRB-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -18.25,
+        "Pct_From_3Yr_High": -48.87,
+        "SnR_Maj_Support": 24.7,
+        "SnR_Maj_Resistance": 36.0,
+        "SnR_Maj_Pct_From_Support": -19.11,
+        "SnR_Maj_Pct_From_Resistance": -44.5,
+        "SnR_Maj_Channel_Gain_Pct": 45.75,
+        "SnR_Maj_Score": 9.0,
+        "SnR_Maj_CMP": 19.98
+      },
+      "NSE:PSB-EQ_50.50": {
+        "Ticker": "NSE:PSB-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -27.08,
+        "Pct_From_3Yr_High": -69.46,
+        "SnR_Maj_Support": 36.99,
+        "SnR_Maj_Resistance": 50.5,
+        "SnR_Maj_Pct_From_Support": -36.01,
+        "SnR_Maj_Pct_From_Resistance": -53.13,
+        "SnR_Maj_Channel_Gain_Pct": 36.52,
+        "SnR_Maj_Score": 25.0,
+        "SnR_Maj_CMP": 23.67
+      },
+      "NSE:PSB-EQ_73.64": {
+        "Ticker": "NSE:PSB-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -27.08,
+        "Pct_From_3Yr_High": -69.46,
+        "SnR_Maj_Support": 52.5,
+        "SnR_Maj_Resistance": 73.64,
+        "SnR_Maj_Pct_From_Support": -54.91,
+        "SnR_Maj_Pct_From_Resistance": -67.86,
+        "SnR_Maj_Channel_Gain_Pct": 40.27,
+        "SnR_Maj_Score": 13.0,
+        "SnR_Maj_CMP": 23.67
+      },
+      "NSE:PSB-EQ_38.70": {
+        "Ticker": "NSE:PSB-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -27.08,
+        "Pct_From_3Yr_High": -69.46,
+        "SnR_Maj_Support": 29.45,
+        "SnR_Maj_Resistance": 38.7,
+        "SnR_Maj_Pct_From_Support": -19.63,
+        "SnR_Maj_Pct_From_Resistance": -38.84,
+        "SnR_Maj_Channel_Gain_Pct": 31.41,
+        "SnR_Maj_Score": 12.0,
+        "SnR_Maj_CMP": 23.67
+      },
+      "NSE:MANYAVAR-EQ_1487.90": {
+        "Ticker": "NSE:MANYAVAR-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -49.89,
+        "Pct_From_3Yr_High": -73.36,
+        "SnR_Maj_Support": 886.05,
+        "SnR_Maj_Resistance": 1487.9,
+        "SnR_Maj_Pct_From_Support": -54.53,
+        "SnR_Maj_Pct_From_Resistance": -72.92,
+        "SnR_Maj_Channel_Gain_Pct": 67.93,
+        "SnR_Maj_Score": 5.0,
+        "SnR_Maj_CMP": 402.85
+      },
+      "NSE:PGEL-EQ_990.00": {
+        "Ticker": "NSE:PGEL-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -25.63,
+        "Pct_From_3Yr_High": -41.9,
+        "SnR_Maj_Support": 597.05,
+        "SnR_Maj_Resistance": 990.0,
+        "SnR_Maj_Pct_From_Support": 2.58,
+        "SnR_Maj_Pct_From_Resistance": -38.14,
+        "SnR_Maj_Channel_Gain_Pct": 65.82,
+        "SnR_Maj_Score": 9.0,
+        "SnR_Maj_CMP": 612.45
+      },
+      "NSE:GODREJAGRO-EQ_876.35": {
+        "Ticker": "NSE:GODREJAGRO-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -36.06,
+        "Pct_From_3Yr_High": -36.08,
+        "SnR_Maj_Support": 654.0,
+        "SnR_Maj_Resistance": 876.35,
+        "SnR_Maj_Pct_From_Support": -14.32,
+        "SnR_Maj_Pct_From_Resistance": -36.06,
+        "SnR_Maj_Channel_Gain_Pct": 34.0,
+        "SnR_Maj_Score": 4.0,
+        "SnR_Maj_CMP": 560.35
+      },
+      "NSE:BLUEJET-EQ_968.30": {
+        "Ticker": "NSE:BLUEJET-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -41.02,
+        "Pct_From_3Yr_High": -41.36,
+        "SnR_Maj_Support": 625.1,
+        "SnR_Maj_Resistance": 968.3,
+        "SnR_Maj_Pct_From_Support": -3.58,
+        "SnR_Maj_Pct_From_Resistance": -37.75,
+        "SnR_Maj_Channel_Gain_Pct": 54.9,
+        "SnR_Maj_Score": 7.0,
+        "SnR_Maj_CMP": 602.75
+      },
+      "NSE:AARTIIND-EQ_765.50": {
+        "Ticker": "NSE:AARTIIND-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -7.19,
+        "Pct_From_3Yr_High": -36.89,
+        "SnR_Maj_Support": 563.0,
+        "SnR_Maj_Resistance": 765.5,
+        "SnR_Maj_Pct_From_Support": -13.77,
+        "SnR_Maj_Pct_From_Resistance": -36.58,
+        "SnR_Maj_Channel_Gain_Pct": 35.97,
+        "SnR_Maj_Score": 9.0,
+        "SnR_Maj_CMP": 485.5
+      },
+      "NSE:CELLO-EQ_673.80": {
+        "Ticker": "NSE:CELLO-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -48.78,
+        "Pct_From_3Yr_High": -66.33,
+        "SnR_Maj_Support": 336.6,
+        "SnR_Maj_Resistance": 673.8,
+        "SnR_Maj_Pct_From_Support": 2.53,
+        "SnR_Maj_Pct_From_Resistance": -48.78,
+        "SnR_Maj_Channel_Gain_Pct": 100.18,
+        "SnR_Maj_Score": 4.0,
+        "SnR_Maj_CMP": 345.1
+      },
+      "NSE:CELLO-EQ_1025.00": {
+        "Ticker": "NSE:CELLO-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -48.78,
+        "Pct_From_3Yr_High": -66.33,
+        "SnR_Maj_Support": 711.2,
+        "SnR_Maj_Resistance": 1025.0,
+        "SnR_Maj_Pct_From_Support": -51.48,
+        "SnR_Maj_Pct_From_Resistance": -66.33,
+        "SnR_Maj_Channel_Gain_Pct": 44.12,
+        "SnR_Maj_Score": 5.0,
+        "SnR_Maj_CMP": 345.1
+      },
+      "NSE:NEWGEN-EQ_894.90": {
+        "Ticker": "NSE:NEWGEN-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -46.21,
+        "Pct_From_3Yr_High": -68.84,
+        "SnR_Maj_Support": 685.15,
+        "SnR_Maj_Resistance": 894.9,
+        "SnR_Maj_Pct_From_Support": -18.19,
+        "SnR_Maj_Pct_From_Resistance": -37.37,
+        "SnR_Maj_Channel_Gain_Pct": 30.61,
+        "SnR_Maj_Score": 27.0,
+        "SnR_Maj_CMP": 560.5
+      },
+      "NSE:NEWGEN-EQ_1058.10": {
+        "Ticker": "NSE:NEWGEN-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -46.21,
+        "Pct_From_3Yr_High": -68.84,
+        "SnR_Maj_Support": 780.0,
+        "SnR_Maj_Resistance": 1058.1,
+        "SnR_Maj_Pct_From_Support": -28.14,
+        "SnR_Maj_Pct_From_Resistance": -47.03,
+        "SnR_Maj_Channel_Gain_Pct": 35.65,
+        "SnR_Maj_Score": 25.0,
+        "SnR_Maj_CMP": 560.5
+      },
+      "NSE:NEWGEN-EQ_1377.15": {
+        "Ticker": "NSE:NEWGEN-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -46.21,
+        "Pct_From_3Yr_High": -68.84,
+        "SnR_Maj_Support": 1031.0,
+        "SnR_Maj_Resistance": 1377.15,
+        "SnR_Maj_Pct_From_Support": -45.64,
+        "SnR_Maj_Pct_From_Resistance": -59.3,
+        "SnR_Maj_Channel_Gain_Pct": 33.57,
+        "SnR_Maj_Score": 15.0,
+        "SnR_Maj_CMP": 560.5
+      },
+      "NSE:JYOTHYLAB-EQ_399.90": {
+        "Ticker": "NSE:JYOTHYLAB-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -41.54,
+        "Pct_From_3Yr_High": -65.4,
+        "SnR_Maj_Support": 300.1,
+        "SnR_Maj_Resistance": 399.9,
+        "SnR_Maj_Pct_From_Support": -31.29,
+        "SnR_Maj_Pct_From_Resistance": -48.44,
+        "SnR_Maj_Channel_Gain_Pct": 33.26,
+        "SnR_Maj_Score": 8.0,
+        "SnR_Maj_CMP": 206.19
+      },
+      "NSE:JYOTHYLAB-EQ_554.00": {
+        "Ticker": "NSE:JYOTHYLAB-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -41.54,
+        "Pct_From_3Yr_High": -65.4,
+        "SnR_Maj_Support": 366.8,
+        "SnR_Maj_Resistance": 554.0,
+        "SnR_Maj_Pct_From_Support": -43.79,
+        "SnR_Maj_Pct_From_Resistance": -62.78,
+        "SnR_Maj_Channel_Gain_Pct": 51.04,
+        "SnR_Maj_Score": 7.0,
+        "SnR_Maj_CMP": 206.19
+      },
+      "NSE:RHIM-EQ_755.55": {
+        "Ticker": "NSE:RHIM-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -26.54,
+        "Pct_From_3Yr_High": -52.06,
+        "SnR_Maj_Support": 504.25,
+        "SnR_Maj_Resistance": 755.55,
+        "SnR_Maj_Pct_From_Support": -21.67,
+        "SnR_Maj_Pct_From_Resistance": -47.72,
+        "SnR_Maj_Channel_Gain_Pct": 49.84,
+        "SnR_Maj_Score": 6.0,
+        "SnR_Maj_CMP": 395.0
+      },
+      "NSE:SONATSOFTW-EQ_763.70": {
+        "Ticker": "NSE:SONATSOFTW-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -28.31,
+        "Pct_From_3Yr_High": -63.51,
+        "SnR_Maj_Support": 469.6,
+        "SnR_Maj_Resistance": 763.7,
+        "SnR_Maj_Pct_From_Support": -32.4,
+        "SnR_Maj_Pct_From_Resistance": -58.43,
+        "SnR_Maj_Channel_Gain_Pct": 62.63,
+        "SnR_Maj_Score": 7.0,
+        "SnR_Maj_CMP": 317.45
+      },
+      "NSE:TANLA-EQ_1086.45": {
+        "Ticker": "NSE:TANLA-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -20.25,
+        "Pct_From_3Yr_High": -53.61,
+        "SnR_Maj_Support": 782.05,
+        "SnR_Maj_Resistance": 1086.45,
+        "SnR_Maj_Pct_From_Support": -21.88,
+        "SnR_Maj_Pct_From_Resistance": -43.77,
+        "SnR_Maj_Channel_Gain_Pct": 38.92,
+        "SnR_Maj_Score": 8.0,
+        "SnR_Maj_CMP": 610.9
+      },
+      "NSE:TANLA-EQ_1248.00": {
+        "Ticker": "NSE:TANLA-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -20.25,
+        "Pct_From_3Yr_High": -53.61,
+        "SnR_Maj_Support": 900.0,
+        "SnR_Maj_Resistance": 1248.0,
+        "SnR_Maj_Pct_From_Support": -32.12,
+        "SnR_Maj_Pct_From_Resistance": -51.05,
+        "SnR_Maj_Channel_Gain_Pct": 38.67,
+        "SnR_Maj_Score": 8.0,
+        "SnR_Maj_CMP": 610.9
+      },
+      "NSE:CERA-EQ_9740.00": {
+        "Ticker": "NSE:CERA-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -12.57,
+        "Pct_From_3Yr_High": -43.07,
+        "SnR_Maj_Support": 5882.65,
+        "SnR_Maj_Resistance": 9740.0,
+        "SnR_Maj_Pct_From_Support": 4.43,
+        "SnR_Maj_Pct_From_Resistance": -36.93,
+        "SnR_Maj_Channel_Gain_Pct": 65.57,
+        "SnR_Maj_Score": 5.0,
+        "SnR_Maj_CMP": 6143.0
+      },
+      "NSE:TRIVENI-EQ_416.50": {
+        "Ticker": "NSE:TRIVENI-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -52.29,
+        "Pct_From_3Yr_High": -56.37,
+        "SnR_Maj_Support": 228.05,
+        "SnR_Maj_Resistance": 416.5,
+        "SnR_Maj_Pct_From_Support": 2.54,
+        "SnR_Maj_Pct_From_Resistance": -43.85,
+        "SnR_Maj_Channel_Gain_Pct": 82.64,
+        "SnR_Maj_Score": 6.0,
+        "SnR_Maj_CMP": 233.85
+      },
+      "NSE:TRIVENI-EQ_468.10": {
+        "Ticker": "NSE:TRIVENI-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -52.29,
+        "Pct_From_3Yr_High": -56.37,
+        "SnR_Maj_Support": 356.55,
+        "SnR_Maj_Resistance": 468.1,
+        "SnR_Maj_Pct_From_Support": -34.41,
+        "SnR_Maj_Pct_From_Resistance": -50.04,
+        "SnR_Maj_Channel_Gain_Pct": 31.29,
+        "SnR_Maj_Score": 10.0,
+        "SnR_Maj_CMP": 233.85
+      },
+      "NSE:CMSINFO-EQ_541.15": {
+        "Ticker": "NSE:CMSINFO-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -48.3,
+        "Pct_From_3Yr_High": -54.96,
+        "SnR_Maj_Support": 410.55,
+        "SnR_Maj_Resistance": 541.15,
+        "SnR_Maj_Pct_From_Support": -32.37,
+        "SnR_Maj_Pct_From_Resistance": -48.69,
+        "SnR_Maj_Channel_Gain_Pct": 31.81,
+        "SnR_Maj_Score": 4.0,
+        "SnR_Maj_CMP": 277.65
+      },
+      "NSE:AHLUCONT-EQ_1389.00": {
+        "Ticker": "NSE:AHLUCONT-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -26.88,
+        "Pct_From_3Yr_High": -47.14,
+        "SnR_Maj_Support": 1050.0,
+        "SnR_Maj_Resistance": 1389.0,
+        "SnR_Maj_Pct_From_Support": -22.35,
+        "SnR_Maj_Pct_From_Resistance": -41.3,
+        "SnR_Maj_Channel_Gain_Pct": 32.29,
+        "SnR_Maj_Score": 7.0,
+        "SnR_Maj_CMP": 815.3
+      },
+      "NSE:PDSL-EQ_620.80": {
+        "Ticker": "NSE:PDSL-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -15.89,
+        "Pct_From_3Yr_High": -47.15,
+        "SnR_Maj_Support": 394.7,
+        "SnR_Maj_Resistance": 620.8,
+        "SnR_Maj_Pct_From_Support": -10.82,
+        "SnR_Maj_Pct_From_Resistance": -43.3,
+        "SnR_Maj_Channel_Gain_Pct": 57.28,
+        "SnR_Maj_Score": 9.0,
+        "SnR_Maj_CMP": 352.0
+      },
+      "NSE:NIITMTS-EQ_514.00": {
+        "Ticker": "NSE:NIITMTS-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -45.38,
+        "Pct_From_3Yr_High": -57.97,
+        "SnR_Maj_Support": 385.0,
+        "SnR_Maj_Resistance": 514.0,
+        "SnR_Maj_Pct_From_Support": -37.03,
+        "SnR_Maj_Pct_From_Resistance": -52.83,
+        "SnR_Maj_Channel_Gain_Pct": 33.51,
+        "SnR_Maj_Score": 11.0,
+        "SnR_Maj_CMP": 242.45
+      },
+      "NSE:NIITMTS-EQ_443.90": {
+        "Ticker": "NSE:NIITMTS-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -45.38,
+        "Pct_From_3Yr_High": -57.97,
+        "SnR_Maj_Support": 300.05,
+        "SnR_Maj_Resistance": 443.9,
+        "SnR_Maj_Pct_From_Support": -19.2,
+        "SnR_Maj_Pct_From_Resistance": -45.38,
+        "SnR_Maj_Channel_Gain_Pct": 47.94,
+        "SnR_Maj_Score": 8.0,
+        "SnR_Maj_CMP": 242.45
+      },
+      "NSE:HERITGFOOD-EQ_540.00": {
+        "Ticker": "NSE:HERITGFOOD-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -39.12,
+        "Pct_From_3Yr_High": -54.8,
+        "SnR_Maj_Support": 352.1,
+        "SnR_Maj_Resistance": 540.0,
+        "SnR_Maj_Pct_From_Support": -6.63,
+        "SnR_Maj_Pct_From_Resistance": -39.12,
+        "SnR_Maj_Channel_Gain_Pct": 53.37,
+        "SnR_Maj_Score": 6.0,
+        "SnR_Maj_CMP": 328.75
+      },
+      "NSE:GATEWAY-EQ_116.80": {
+        "Ticker": "NSE:GATEWAY-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -23.92,
+        "Pct_From_3Yr_High": -52.12,
+        "SnR_Maj_Support": 86.3,
+        "SnR_Maj_Resistance": 116.8,
+        "SnR_Maj_Pct_From_Support": -32.56,
+        "SnR_Maj_Pct_From_Resistance": -50.17,
+        "SnR_Maj_Channel_Gain_Pct": 35.34,
+        "SnR_Maj_Score": 7.0,
+        "SnR_Maj_CMP": 58.2
+      },
+      "NSE:PATELENG-EQ_59.89": {
+        "Ticker": "NSE:PATELENG-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -32.7,
+        "Pct_From_3Yr_High": -63.57,
+        "SnR_Maj_Support": 39.27,
+        "SnR_Maj_Resistance": 59.89,
+        "SnR_Maj_Pct_From_Support": -29.21,
+        "SnR_Maj_Pct_From_Resistance": -53.58,
+        "SnR_Maj_Channel_Gain_Pct": 52.51,
+        "SnR_Maj_Score": 13.0,
+        "SnR_Maj_CMP": 27.8
+      },
+      "NSE:PATELENG-EQ_71.87": {
+        "Ticker": "NSE:PATELENG-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -32.7,
+        "Pct_From_3Yr_High": -63.57,
+        "SnR_Maj_Support": 48.49,
+        "SnR_Maj_Resistance": 71.87,
+        "SnR_Maj_Pct_From_Support": -42.67,
+        "SnR_Maj_Pct_From_Resistance": -61.32,
+        "SnR_Maj_Channel_Gain_Pct": 48.22,
+        "SnR_Maj_Score": 14.0,
+        "SnR_Maj_CMP": 27.8
+      },
+      "NSE:PATELENG-EQ_46.95": {
+        "Ticker": "NSE:PATELENG-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -32.7,
+        "Pct_From_3Yr_High": -63.57,
+        "SnR_Maj_Support": 34.47,
+        "SnR_Maj_Resistance": 46.95,
+        "SnR_Maj_Pct_From_Support": -19.35,
+        "SnR_Maj_Pct_From_Resistance": -40.79,
+        "SnR_Maj_Channel_Gain_Pct": 36.21,
+        "SnR_Maj_Score": 13.0,
+        "SnR_Maj_CMP": 27.8
+      },
+      "NSE:CAPACITE-EQ_396.45": {
+        "Ticker": "NSE:CAPACITE-EQ",
+        "SnR_Maj_Signal": "BUY",
+        "Pct_From_52W_High": -35.27,
+        "Pct_From_3Yr_High": -52.86,
+        "SnR_Maj_Support": 287.5,
+        "SnR_Maj_Resistance": 396.45,
+        "SnR_Maj_Pct_From_Support": -23.76,
+        "SnR_Maj_Pct_From_Resistance": -44.71,
+        "SnR_Maj_Channel_Gain_Pct": 37.9,
+        "SnR_Maj_Score": 14.0,
+        "SnR_Maj_CMP": 219.2
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_swing_strategy_LC_TRUE": {
+    "signals": {
+      "NSE:INFY-EQ_1591.90": {
+        "Ticker": "NSE:INFY-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -33.13,
+        "Pct_From_3Yr_High": -42.41,
+        "SnR_Swg_Support": 1414.0,
+        "SnR_Swg_Resistance": 1591.9,
+        "SnR_Swg_Pct_From_Support": -18.27,
+        "SnR_Swg_Pct_From_Resistance": -27.41,
+        "SnR_Swg_Channel_Gain_Pct": 12.58,
+        "SnR_Swg_Score": 12,
+        "SnR_Swg_CMP": 1155.6
+      },
+      "NSE:INFY-EQ_1431.00": {
+        "Ticker": "NSE:INFY-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -33.13,
+        "Pct_From_3Yr_High": -42.41,
+        "SnR_Swg_Support": 1281.5,
+        "SnR_Swg_Resistance": 1431.0,
+        "SnR_Swg_Pct_From_Support": -9.82,
+        "SnR_Swg_Pct_From_Resistance": -19.25,
+        "SnR_Swg_Channel_Gain_Pct": 11.67,
+        "SnR_Swg_Score": 11,
+        "SnR_Swg_CMP": 1155.6
+      },
+      "NSE:HINDUNILVR-EQ_2727.50": {
+        "Ticker": "NSE:HINDUNILVR-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -22.99,
+        "Pct_From_3Yr_High": -30.22,
+        "SnR_Swg_Support": 2473.2,
+        "SnR_Swg_Resistance": 2727.5,
+        "SnR_Swg_Pct_From_Support": -14.37,
+        "SnR_Swg_Pct_From_Resistance": -22.35,
+        "SnR_Swg_Channel_Gain_Pct": 10.28,
+        "SnR_Swg_Score": 8,
+        "SnR_Swg_CMP": 2117.8
+      },
+      "NSE:WIPRO-EQ_259.89": {
+        "Ticker": "NSE:WIPRO-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -32.77,
+        "Pct_From_3Yr_High": -43.43,
+        "SnR_Swg_Support": 235.01,
+        "SnR_Swg_Resistance": 259.89,
+        "SnR_Swg_Pct_From_Support": -21.87,
+        "SnR_Swg_Pct_From_Resistance": -29.35,
+        "SnR_Swg_Channel_Gain_Pct": 10.59,
+        "SnR_Swg_Score": 19,
+        "SnR_Swg_CMP": 183.61
+      },
+      "NSE:TRENT-EQ_3782.67": {
+        "Ticker": "NSE:TRENT-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -20.55,
+        "Pct_From_3Yr_High": -45.98,
+        "SnR_Swg_Support": 3305.0,
+        "SnR_Swg_Resistance": 3782.67,
+        "SnR_Swg_Pct_From_Support": -9.07,
+        "SnR_Swg_Pct_From_Resistance": -20.55,
+        "SnR_Swg_Channel_Gain_Pct": 14.45,
+        "SnR_Swg_Score": 10,
+        "SnR_Swg_CMP": 3005.2
+      },
+      "NSE:HDFCLIFE-EQ_815.00": {
+        "Ticker": "NSE:HDFCLIFE-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -31.69,
+        "Pct_From_3Yr_High": -32.17,
+        "SnR_Swg_Support": 731.65,
+        "SnR_Swg_Resistance": 815.0,
+        "SnR_Swg_Pct_From_Support": -23.91,
+        "SnR_Swg_Pct_From_Resistance": -31.69,
+        "SnR_Swg_Channel_Gain_Pct": 11.39,
+        "SnR_Swg_Score": 7,
+        "SnR_Swg_CMP": 556.7
+      },
+      "NSE:MUTHOOTFIN-EQ_4082.90": {
+        "Ticker": "NSE:MUTHOOTFIN-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -27.27,
+        "Pct_From_3Yr_High": -27.27,
+        "SnR_Swg_Support": 3410.5,
+        "SnR_Swg_Resistance": 4082.9,
+        "SnR_Swg_Pct_From_Support": -11.51,
+        "SnR_Swg_Pct_From_Resistance": -26.08,
+        "SnR_Swg_Channel_Gain_Pct": 19.72,
+        "SnR_Swg_Score": 9,
+        "SnR_Swg_CMP": 3017.9
+      },
+      "NSE:CANBK-EQ_157.50": {
+        "Ticker": "NSE:CANBK-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -23.43,
+        "Pct_From_3Yr_High": -23.43,
+        "SnR_Swg_Support": 140.15,
+        "SnR_Swg_Resistance": 157.5,
+        "SnR_Swg_Pct_From_Support": -11.01,
+        "SnR_Swg_Pct_From_Resistance": -20.81,
+        "SnR_Swg_Channel_Gain_Pct": 12.38,
+        "SnR_Swg_Score": 19,
+        "SnR_Swg_CMP": 124.72
+      },
+      "NSE:GVT&D-EQ_5148.50": {
+        "Ticker": "NSE:GVT&D-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -27.41,
+        "Pct_From_3Yr_High": -27.41,
+        "SnR_Swg_Support": 4660.0,
+        "SnR_Swg_Resistance": 5148.5,
+        "SnR_Swg_Pct_From_Support": -11.98,
+        "SnR_Swg_Pct_From_Resistance": -20.33,
+        "SnR_Swg_Channel_Gain_Pct": 10.48,
+        "SnR_Swg_Score": 52,
+        "SnR_Swg_CMP": 4101.6
+      },
+      "NSE:LTM-EQ_5619.00": {
+        "Ticker": "NSE:LTM-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -31.21,
+        "Pct_From_3Yr_High": -34.65,
+        "SnR_Swg_Support": 5010.0,
+        "SnR_Swg_Resistance": 5619.0,
+        "SnR_Swg_Pct_From_Support": -11.72,
+        "SnR_Swg_Pct_From_Resistance": -21.29,
+        "SnR_Swg_Channel_Gain_Pct": 12.16,
+        "SnR_Swg_Score": 19,
+        "SnR_Swg_CMP": 4422.7
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_swing_strategy_LC_FALSE": {
+    "signals": {
+      "NSE:TCS-EQ_3350.00": {
+        "Ticker": "NSE:TCS-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -26.97,
+        "Pct_From_3Yr_High": -46.72,
+        "SnR_Swg_Support": 2891.3,
+        "SnR_Swg_Resistance": 3350.0,
+        "SnR_Swg_Pct_From_Support": -15.38,
+        "SnR_Swg_Pct_From_Resistance": -26.97,
+        "SnR_Swg_Channel_Gain_Pct": 15.86,
+        "SnR_Swg_Score": 8.0,
+        "SnR_Swg_CMP": 2446.6
+      },
+      "NSE:AMBUJACEM-EQ_547.00": {
+        "Ticker": "NSE:AMBUJACEM-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -30.35,
+        "Pct_From_3Yr_High": -38.43,
+        "SnR_Swg_Support": 493.35,
+        "SnR_Swg_Resistance": 547.0,
+        "SnR_Swg_Pct_From_Support": -11.77,
+        "SnR_Swg_Pct_From_Resistance": -20.42,
+        "SnR_Swg_Channel_Gain_Pct": 10.87,
+        "SnR_Swg_Score": 6.0,
+        "SnR_Swg_CMP": 435.3
+      },
+      "NSE:BANKBARODA-EQ_313.35": {
+        "Ticker": "NSE:BANKBARODA-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -25.24,
+        "Pct_From_3Yr_High": -25.24,
+        "SnR_Swg_Support": 270.5,
+        "SnR_Swg_Resistance": 313.35,
+        "SnR_Swg_Pct_From_Support": -10.04,
+        "SnR_Swg_Pct_From_Resistance": -22.34,
+        "SnR_Swg_Channel_Gain_Pct": 15.84,
+        "SnR_Swg_Score": 7.0,
+        "SnR_Swg_CMP": 243.35
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_swing_strategy_MC_TRUE": {
+    "signals": {
+      "NSE:VMM-EQ_157.60": {
+        "Ticker": "NSE:VMM-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -31.32,
+        "Pct_From_3Yr_High": -31.32,
+        "SnR_Swg_Support": 136.17,
+        "SnR_Swg_Resistance": 157.6,
+        "SnR_Swg_Pct_From_Support": -20.51,
+        "SnR_Swg_Pct_From_Resistance": -31.32,
+        "SnR_Swg_Channel_Gain_Pct": 15.74,
+        "SnR_Swg_Score": 13.0,
+        "SnR_Swg_CMP": 108.24
+      },
+      "NSE:GODFRYPHLP-EQ_3725.00": {
+        "Ticker": "NSE:GODFRYPHLP-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -47.4,
+        "Pct_From_3Yr_High": -47.4,
+        "SnR_Swg_Support": 2879.83,
+        "SnR_Swg_Resistance": 3725.0,
+        "SnR_Swg_Pct_From_Support": -27.91,
+        "SnR_Swg_Pct_From_Resistance": -44.27,
+        "SnR_Swg_Channel_Gain_Pct": 29.35,
+        "SnR_Swg_Score": 19.0,
+        "SnR_Swg_CMP": 2076.0
+      },
+      "NSE:GODFRYPHLP-EQ_2938.00": {
+        "Ticker": "NSE:GODFRYPHLP-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -47.4,
+        "Pct_From_3Yr_High": -47.4,
+        "SnR_Swg_Support": 2572.0,
+        "SnR_Swg_Resistance": 2938.0,
+        "SnR_Swg_Pct_From_Support": -19.28,
+        "SnR_Swg_Pct_From_Resistance": -29.34,
+        "SnR_Swg_Channel_Gain_Pct": 14.23,
+        "SnR_Swg_Score": 22.0,
+        "SnR_Swg_CMP": 2076.0
+      },
+      "NSE:ITCHOTELS-EQ_253.67": {
+        "Ticker": "NSE:ITCHOTELS-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -36.17,
+        "Pct_From_3Yr_High": -37.69,
+        "SnR_Swg_Support": 222.4,
+        "SnR_Swg_Resistance": 253.67,
+        "SnR_Swg_Pct_From_Support": -26.7,
+        "SnR_Swg_Pct_From_Resistance": -35.74,
+        "SnR_Swg_Channel_Gain_Pct": 14.06,
+        "SnR_Swg_Score": 12.0,
+        "SnR_Swg_CMP": 163.02
+      },
+      "NSE:PGHH-EQ_14509.00": {
+        "Ticker": "NSE:PGHH-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -40.86,
+        "Pct_From_3Yr_High": -55.33,
+        "SnR_Swg_Support": 13000.0,
+        "SnR_Swg_Resistance": 14509.0,
+        "SnR_Swg_Pct_From_Support": -33.86,
+        "SnR_Swg_Pct_From_Resistance": -40.74,
+        "SnR_Swg_Channel_Gain_Pct": 11.61,
+        "SnR_Swg_Score": 8.0,
+        "SnR_Swg_CMP": 8598.5
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_swing_strategy_MC_FALSE": {
+    "signals": {
+      "NSE:SBICARD-EQ_965.00": {
+        "Ticker": "NSE:SBICARD-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -31.55,
+        "Pct_From_3Yr_High": -35.7,
+        "SnR_Swg_Support": 784.3,
+        "SnR_Swg_Resistance": 965.0,
+        "SnR_Swg_Pct_From_Support": -15.78,
+        "SnR_Swg_Pct_From_Resistance": -31.55,
+        "SnR_Swg_Channel_Gain_Pct": 23.04,
+        "SnR_Swg_Score": 10,
+        "SnR_Swg_CMP": 660.5
+      },
+      "NSE:PATANJALI-EQ_540.30": {
+        "Ticker": "NSE:PATANJALI-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -45.38,
+        "Pct_From_3Yr_High": -46.72,
+        "SnR_Swg_Support": 480.0,
+        "SnR_Swg_Resistance": 540.3,
+        "SnR_Swg_Pct_From_Support": -25.59,
+        "SnR_Swg_Pct_From_Resistance": -33.9,
+        "SnR_Swg_Channel_Gain_Pct": 12.56,
+        "SnR_Swg_Score": 6,
+        "SnR_Swg_CMP": 357.15
+      },
+      "NSE:PATANJALI-EQ_582.35": {
+        "Ticker": "NSE:PATANJALI-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -45.38,
+        "Pct_From_3Yr_High": -46.72,
+        "SnR_Swg_Support": 521.0,
+        "SnR_Swg_Resistance": 582.35,
+        "SnR_Swg_Pct_From_Support": -31.45,
+        "SnR_Swg_Pct_From_Resistance": -38.67,
+        "SnR_Swg_Channel_Gain_Pct": 11.78,
+        "SnR_Swg_Score": 5,
+        "SnR_Swg_CMP": 357.15
+      },
+      "NSE:JUBLFOOD-EQ_622.95": {
+        "Ticker": "NSE:JUBLFOOD-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -35.53,
+        "Pct_From_3Yr_High": -44.76,
+        "SnR_Swg_Support": 564.95,
+        "SnR_Swg_Resistance": 622.95,
+        "SnR_Swg_Pct_From_Support": -22.1,
+        "SnR_Swg_Pct_From_Resistance": -29.35,
+        "SnR_Swg_Channel_Gain_Pct": 10.27,
+        "SnR_Swg_Score": 12,
+        "SnR_Swg_CMP": 440.1
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_swing_strategy_SC_TRUE": {
+    "signals": {
+      "NSE:KAYNES-EQ_6515.00": {
+        "Ticker": "NSE:KAYNES-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -52.78,
+        "Pct_From_3Yr_High": -53.48,
+        "SnR_Swg_Support": 5405.0,
+        "SnR_Swg_Resistance": 6515.0,
+        "SnR_Swg_Pct_From_Support": -32.68,
+        "SnR_Swg_Pct_From_Resistance": -44.15,
+        "SnR_Swg_Channel_Gain_Pct": 20.54,
+        "SnR_Swg_Score": 22.0,
+        "SnR_Swg_CMP": 3638.6
+      },
+      "NSE:KEC-EQ_764.80": {
+        "Ticker": "NSE:KEC-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -49.08,
+        "Pct_From_3Yr_High": -63.64,
+        "SnR_Swg_Support": 668.7,
+        "SnR_Swg_Resistance": 764.8,
+        "SnR_Swg_Pct_From_Support": -28.59,
+        "SnR_Swg_Pct_From_Resistance": -37.56,
+        "SnR_Swg_Channel_Gain_Pct": 14.37,
+        "SnR_Swg_Score": 17.0,
+        "SnR_Swg_CMP": 477.55
+      },
+      "NSE:KEC-EQ_937.80": {
+        "Ticker": "NSE:KEC-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -49.08,
+        "Pct_From_3Yr_High": -63.64,
+        "SnR_Swg_Support": 775.3,
+        "SnR_Swg_Resistance": 937.8,
+        "SnR_Swg_Pct_From_Support": -38.4,
+        "SnR_Swg_Pct_From_Resistance": -49.08,
+        "SnR_Swg_Channel_Gain_Pct": 20.96,
+        "SnR_Swg_Score": 17.0,
+        "SnR_Swg_CMP": 477.55
+      },
+      "NSE:KEC-EQ_803.40": {
+        "Ticker": "NSE:KEC-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -49.08,
+        "Pct_From_3Yr_High": -63.64,
+        "SnR_Swg_Support": 718.0,
+        "SnR_Swg_Resistance": 803.4,
+        "SnR_Swg_Pct_From_Support": -33.49,
+        "SnR_Swg_Pct_From_Resistance": -40.56,
+        "SnR_Swg_Channel_Gain_Pct": 11.89,
+        "SnR_Swg_Score": 15.0,
+        "SnR_Swg_CMP": 477.55
+      },
+      "NSE:ZENSARTECH-EQ_868.95": {
+        "Ticker": "NSE:ZENSARTECH-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -38.44,
+        "Pct_From_3Yr_High": -45.69,
+        "SnR_Swg_Support": 761.0,
+        "SnR_Swg_Resistance": 868.95,
+        "SnR_Swg_Pct_From_Support": -29.7,
+        "SnR_Swg_Pct_From_Resistance": -38.44,
+        "SnR_Swg_Channel_Gain_Pct": 14.19,
+        "SnR_Swg_Score": 16.0,
+        "SnR_Swg_CMP": 534.95
+      },
+      "NSE:BLS-EQ_414.90": {
+        "Ticker": "NSE:BLS-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -41.7,
+        "Pct_From_3Yr_High": -53.64,
+        "SnR_Swg_Support": 355.2,
+        "SnR_Swg_Resistance": 414.9,
+        "SnR_Swg_Pct_From_Support": -31.9,
+        "SnR_Swg_Pct_From_Resistance": -41.7,
+        "SnR_Swg_Channel_Gain_Pct": 16.81,
+        "SnR_Swg_Score": 27.0,
+        "SnR_Swg_CMP": 241.9
+      },
+      "NSE:TECHNOE-EQ_1554.20": {
+        "Ticker": "NSE:TECHNOE-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -37.22,
+        "Pct_From_3Yr_High": -45.73,
+        "SnR_Swg_Support": 1357.0,
+        "SnR_Swg_Resistance": 1554.2,
+        "SnR_Swg_Pct_From_Support": -27.13,
+        "SnR_Swg_Pct_From_Resistance": -36.38,
+        "SnR_Swg_Channel_Gain_Pct": 14.53,
+        "SnR_Swg_Score": 16.0,
+        "SnR_Swg_CMP": 988.8
+      },
+      "NSE:TARIL-EQ_537.40": {
+        "Ticker": "NSE:TARIL-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -48.49,
+        "Pct_From_3Yr_High": -54.08,
+        "SnR_Swg_Support": 488.0,
+        "SnR_Swg_Resistance": 537.4,
+        "SnR_Swg_Pct_From_Support": -38.93,
+        "SnR_Swg_Pct_From_Resistance": -44.55,
+        "SnR_Swg_Channel_Gain_Pct": 10.12,
+        "SnR_Swg_Score": 80.0,
+        "SnR_Swg_CMP": 298.0
+      },
+      "NSE:TRANSRAILL-EQ_823.00": {
+        "Ticker": "NSE:TRANSRAILL-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -41.84,
+        "Pct_From_3Yr_High": -41.84,
+        "SnR_Swg_Support": 738.05,
+        "SnR_Swg_Resistance": 823.0,
+        "SnR_Swg_Pct_From_Support": -32.56,
+        "SnR_Swg_Pct_From_Resistance": -39.52,
+        "SnR_Swg_Channel_Gain_Pct": 11.51,
+        "SnR_Swg_Score": 16.0,
+        "SnR_Swg_CMP": 497.75
+      },
+      "NSE:TRANSRAILL-EQ_806.90": {
+        "Ticker": "NSE:TRANSRAILL-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -41.84,
+        "Pct_From_3Yr_High": -41.84,
+        "SnR_Swg_Support": 663.35,
+        "SnR_Swg_Resistance": 806.9,
+        "SnR_Swg_Pct_From_Support": -24.96,
+        "SnR_Swg_Pct_From_Resistance": -38.31,
+        "SnR_Swg_Channel_Gain_Pct": 21.64,
+        "SnR_Swg_Score": 15.0,
+        "SnR_Swg_CMP": 497.75
+      },
+      "NSE:AURIONPRO-EQ_1164.50": {
+        "Ticker": "NSE:AURIONPRO-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -54.33,
+        "Pct_From_3Yr_High": -63.26,
+        "SnR_Swg_Support": 1031.1,
+        "SnR_Swg_Resistance": 1164.5,
+        "SnR_Swg_Pct_From_Support": -29.04,
+        "SnR_Swg_Pct_From_Resistance": -37.17,
+        "SnR_Swg_Channel_Gain_Pct": 12.94,
+        "SnR_Swg_Score": 55.0,
+        "SnR_Swg_CMP": 731.7
+      },
+      "NSE:AURIONPRO-EQ_1507.00": {
+        "Ticker": "NSE:AURIONPRO-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -54.33,
+        "Pct_From_3Yr_High": -63.26,
+        "SnR_Swg_Support": 1316.9,
+        "SnR_Swg_Resistance": 1507.0,
+        "SnR_Swg_Pct_From_Support": -44.44,
+        "SnR_Swg_Pct_From_Resistance": -51.45,
+        "SnR_Swg_Channel_Gain_Pct": 14.44,
+        "SnR_Swg_Score": 30.0,
+        "SnR_Swg_CMP": 731.7
+      },
+      "NSE:AURIONPRO-EQ_1296.80": {
+        "Ticker": "NSE:AURIONPRO-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -54.33,
+        "Pct_From_3Yr_High": -63.26,
+        "SnR_Swg_Support": 1173.4,
+        "SnR_Swg_Resistance": 1296.8,
+        "SnR_Swg_Pct_From_Support": -37.64,
+        "SnR_Swg_Pct_From_Resistance": -43.58,
+        "SnR_Swg_Channel_Gain_Pct": 10.52,
+        "SnR_Swg_Score": 29.0,
+        "SnR_Swg_CMP": 731.7
+      },
+      "NSE:CSBBANK-EQ_535.55": {
+        "Ticker": "NSE:CSBBANK-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -41.94,
+        "Pct_From_3Yr_High": -41.94,
+        "SnR_Swg_Support": 455.0,
+        "SnR_Swg_Resistance": 535.55,
+        "SnR_Swg_Pct_From_Support": -26.7,
+        "SnR_Swg_Pct_From_Resistance": -37.73,
+        "SnR_Swg_Channel_Gain_Pct": 17.7,
+        "SnR_Swg_Score": 25.0,
+        "SnR_Swg_CMP": 333.5
+      },
+      "NSE:OSWALPUMPS-EQ_781.15": {
+        "Ticker": "NSE:OSWALPUMPS-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -61.22,
+        "Pct_From_3Yr_High": -61.22,
+        "SnR_Swg_Support": 707.6,
+        "SnR_Swg_Resistance": 781.15,
+        "SnR_Swg_Pct_From_Support": -51.31,
+        "SnR_Swg_Pct_From_Resistance": -55.9,
+        "SnR_Swg_Channel_Gain_Pct": 10.39,
+        "SnR_Swg_Score": 49.0,
+        "SnR_Swg_CMP": 344.5
+      },
+      "NSE:OSWALPUMPS-EQ_572.80": {
+        "Ticker": "NSE:OSWALPUMPS-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -61.22,
+        "Pct_From_3Yr_High": -61.22,
+        "SnR_Swg_Support": 486.2,
+        "SnR_Swg_Resistance": 572.8,
+        "SnR_Swg_Pct_From_Support": -29.14,
+        "SnR_Swg_Pct_From_Resistance": -39.86,
+        "SnR_Swg_Channel_Gain_Pct": 17.81,
+        "SnR_Swg_Score": 26.0,
+        "SnR_Swg_CMP": 344.5
+      },
+      "NSE:OSWALPUMPS-EQ_790.00": {
+        "Ticker": "NSE:OSWALPUMPS-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -61.22,
+        "Pct_From_3Yr_High": -61.22,
+        "SnR_Swg_Support": 717.3,
+        "SnR_Swg_Resistance": 790.0,
+        "SnR_Swg_Pct_From_Support": -51.97,
+        "SnR_Swg_Pct_From_Resistance": -56.39,
+        "SnR_Swg_Channel_Gain_Pct": 10.14,
+        "SnR_Swg_Score": 24.0,
+        "SnR_Swg_CMP": 344.5
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_swing_strategy_SC_FALSE": {
+    "signals": {
+      "NSE:COHANCE-EQ_1038.90": {
+        "Ticker": "NSE:COHANCE-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -60.03,
+        "Pct_From_3Yr_High": -68.29,
+        "SnR_Swg_Support": 856.3,
+        "SnR_Swg_Resistance": 1038.9,
+        "SnR_Swg_Pct_From_Support": -49.63,
+        "SnR_Swg_Pct_From_Resistance": -58.48,
+        "SnR_Swg_Channel_Gain_Pct": 21.32,
+        "SnR_Swg_Score": 21,
+        "SnR_Swg_CMP": 431.3
+      },
+      "NSE:KPITTECH-EQ_1063.00": {
+        "Ticker": "NSE:KPITTECH-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -51.9,
+        "Pct_From_3Yr_High": -66.88,
+        "SnR_Swg_Support": 963.6,
+        "SnR_Swg_Resistance": 1063.0,
+        "SnR_Swg_Pct_From_Support": -33.71,
+        "SnR_Swg_Pct_From_Resistance": -39.91,
+        "SnR_Swg_Channel_Gain_Pct": 10.32,
+        "SnR_Swg_Score": 15,
+        "SnR_Swg_CMP": 638.75
+      },
+      "NSE:KPITTECH-EQ_1284.90": {
+        "Ticker": "NSE:KPITTECH-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -51.9,
+        "Pct_From_3Yr_High": -66.88,
+        "SnR_Swg_Support": 1066.2,
+        "SnR_Swg_Resistance": 1284.9,
+        "SnR_Swg_Pct_From_Support": -40.09,
+        "SnR_Swg_Pct_From_Resistance": -50.29,
+        "SnR_Swg_Channel_Gain_Pct": 20.51,
+        "SnR_Swg_Score": 14,
+        "SnR_Swg_CMP": 638.75
+      },
+      "NSE:SYNGENE-EQ_728.60": {
+        "Ticker": "NSE:SYNGENE-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -43.14,
+        "Pct_From_3Yr_High": -56.88,
+        "SnR_Swg_Support": 653.6,
+        "SnR_Swg_Resistance": 728.6,
+        "SnR_Swg_Pct_From_Support": -36.62,
+        "SnR_Swg_Pct_From_Resistance": -43.14,
+        "SnR_Swg_Channel_Gain_Pct": 11.47,
+        "SnR_Swg_Score": 13,
+        "SnR_Swg_CMP": 414.25
+      },
+      "NSE:SYNGENE-EQ_678.95": {
+        "Ticker": "NSE:SYNGENE-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -43.14,
+        "Pct_From_3Yr_High": -56.88,
+        "SnR_Swg_Support": 607.05,
+        "SnR_Swg_Resistance": 678.95,
+        "SnR_Swg_Pct_From_Support": -31.76,
+        "SnR_Swg_Pct_From_Resistance": -38.99,
+        "SnR_Swg_Channel_Gain_Pct": 11.84,
+        "SnR_Swg_Score": 12,
+        "SnR_Swg_CMP": 414.25
+      },
+      "NSE:MANYAVAR-EQ_796.55": {
+        "Ticker": "NSE:MANYAVAR-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -49.89,
+        "Pct_From_3Yr_High": -73.36,
+        "SnR_Swg_Support": 724.0,
+        "SnR_Swg_Resistance": 796.55,
+        "SnR_Swg_Pct_From_Support": -44.36,
+        "SnR_Swg_Pct_From_Resistance": -49.43,
+        "SnR_Swg_Channel_Gain_Pct": 10.02,
+        "SnR_Swg_Score": 13,
+        "SnR_Swg_CMP": 402.85
+      },
+      "NSE:CELLO-EQ_642.00": {
+        "Ticker": "NSE:CELLO-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -48.78,
+        "Pct_From_3Yr_High": -66.33,
+        "SnR_Swg_Support": 523.1,
+        "SnR_Swg_Resistance": 642.0,
+        "SnR_Swg_Pct_From_Support": -34.03,
+        "SnR_Swg_Pct_From_Resistance": -46.25,
+        "SnR_Swg_Channel_Gain_Pct": 22.73,
+        "SnR_Swg_Score": 8,
+        "SnR_Swg_CMP": 345.1
+      },
+      "NSE:NEWGEN-EQ_947.00": {
+        "Ticker": "NSE:NEWGEN-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -46.21,
+        "Pct_From_3Yr_High": -68.84,
+        "SnR_Swg_Support": 850.1,
+        "SnR_Swg_Resistance": 947.0,
+        "SnR_Swg_Pct_From_Support": -34.07,
+        "SnR_Swg_Pct_From_Resistance": -40.81,
+        "SnR_Swg_Channel_Gain_Pct": 11.4,
+        "SnR_Swg_Score": 31,
+        "SnR_Swg_CMP": 560.5
+      },
+      "NSE:HAPPSTMNDS-EQ_635.00": {
+        "Ticker": "NSE:HAPPSTMNDS-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -40.31,
+        "Pct_From_3Yr_High": -62.19,
+        "SnR_Swg_Support": 575.0,
+        "SnR_Swg_Resistance": 635.0,
+        "SnR_Swg_Pct_From_Support": -32.93,
+        "SnR_Swg_Pct_From_Resistance": -39.27,
+        "SnR_Swg_Channel_Gain_Pct": 10.43,
+        "SnR_Swg_Score": 20,
+        "SnR_Swg_CMP": 385.65
+      },
+      "NSE:TRIVENI-EQ_367.50": {
+        "Ticker": "NSE:TRIVENI-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -52.29,
+        "Pct_From_3Yr_High": -56.37,
+        "SnR_Swg_Support": 228.05,
+        "SnR_Swg_Resistance": 367.5,
+        "SnR_Swg_Pct_From_Support": 2.54,
+        "SnR_Swg_Pct_From_Resistance": -36.37,
+        "SnR_Swg_Channel_Gain_Pct": 61.15,
+        "SnR_Swg_Score": 11,
+        "SnR_Swg_CMP": 233.85
+      },
+      "NSE:TRIVENI-EQ_418.00": {
+        "Ticker": "NSE:TRIVENI-EQ",
+        "SnR_Swg_Signal": "BUY",
+        "Pct_From_52W_High": -52.29,
+        "Pct_From_3Yr_High": -56.37,
+        "SnR_Swg_Support": 376.0,
+        "SnR_Swg_Resistance": 418.0,
+        "SnR_Swg_Pct_From_Support": -37.81,
+        "SnR_Swg_Pct_From_Resistance": -44.06,
+        "SnR_Swg_Channel_Gain_Pct": 11.17,
+        "SnR_Swg_Score": 15,
+        "SnR_Swg_CMP": 233.85
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_short_strategy_LC_TRUE": {
+    "signals": {
+      "NSE:INFY-EQ_1693.20": {
+        "Ticker": "NSE:INFY-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -33.13,
+        "Pct_From_3Yr_High": -42.41,
+        "SnR_Sht_Support": 1525.9,
+        "SnR_Sht_Resistance": 1693.2,
+        "SnR_Sht_Pct_From_Support": -24.27,
+        "SnR_Sht_Pct_From_Resistance": -31.75,
+        "SnR_Sht_Channel_Gain_Pct": 10.96,
+        "SnR_Sht_Score": 18,
+        "SnR_Sht_CMP": 1155.6
+      },
+      "NSE:MARUTI-EQ_17370.00": {
+        "Ticker": "NSE:MARUTI-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -19.7,
+        "Pct_From_3Yr_High": -19.7,
+        "SnR_Sht_Support": 15675.0,
+        "SnR_Sht_Resistance": 17370.0,
+        "SnR_Sht_Pct_From_Support": -11.02,
+        "SnR_Sht_Pct_From_Resistance": -19.7,
+        "SnR_Sht_Channel_Gain_Pct": 10.81,
+        "SnR_Sht_Score": 24,
+        "SnR_Sht_CMP": 13948.0
+      },
+      "NSE:WIPRO-EQ_259.89": {
+        "Ticker": "NSE:WIPRO-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -32.77,
+        "Pct_From_3Yr_High": -43.43,
+        "SnR_Sht_Support": 231.75,
+        "SnR_Sht_Resistance": 259.89,
+        "SnR_Sht_Pct_From_Support": -20.77,
+        "SnR_Sht_Pct_From_Resistance": -29.35,
+        "SnR_Sht_Channel_Gain_Pct": 12.14,
+        "SnR_Sht_Score": 15,
+        "SnR_Sht_CMP": 183.61
+      },
+      "NSE:HINDZINC-EQ_670.95": {
+        "Ticker": "NSE:HINDZINC-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -26.78,
+        "Pct_From_3Yr_High": -33.55,
+        "SnR_Sht_Support": 634.05,
+        "SnR_Sht_Resistance": 670.95,
+        "SnR_Sht_Pct_From_Support": -15.35,
+        "SnR_Sht_Pct_From_Resistance": -20.01,
+        "SnR_Sht_Channel_Gain_Pct": 5.82,
+        "SnR_Sht_Score": 35,
+        "SnR_Sht_CMP": 536.7
+      },
+      "NSE:HINDZINC-EQ_701.00": {
+        "Ticker": "NSE:HINDZINC-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -26.78,
+        "Pct_From_3Yr_High": -33.55,
+        "SnR_Sht_Support": 652.65,
+        "SnR_Sht_Resistance": 701.0,
+        "SnR_Sht_Pct_From_Support": -17.77,
+        "SnR_Sht_Pct_From_Resistance": -23.44,
+        "SnR_Sht_Channel_Gain_Pct": 7.41,
+        "SnR_Sht_Score": 35,
+        "SnR_Sht_CMP": 536.7
+      },
+      "NSE:HDFCLIFE-EQ_745.75": {
+        "Ticker": "NSE:HDFCLIFE-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -31.69,
+        "Pct_From_3Yr_High": -32.17,
+        "SnR_Sht_Support": 688.9,
+        "SnR_Sht_Resistance": 745.75,
+        "SnR_Sht_Pct_From_Support": -19.19,
+        "SnR_Sht_Pct_From_Resistance": -25.35,
+        "SnR_Sht_Channel_Gain_Pct": 8.25,
+        "SnR_Sht_Score": 14,
+        "SnR_Sht_CMP": 556.7
+      },
+      "NSE:MUTHOOTFIN-EQ_3798.90": {
+        "Ticker": "NSE:MUTHOOTFIN-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -27.27,
+        "Pct_From_3Yr_High": -27.27,
+        "SnR_Sht_Support": 3594.4,
+        "SnR_Sht_Resistance": 3798.9,
+        "SnR_Sht_Pct_From_Support": -16.04,
+        "SnR_Sht_Pct_From_Resistance": -20.56,
+        "SnR_Sht_Channel_Gain_Pct": 5.69,
+        "SnR_Sht_Score": 36,
+        "SnR_Sht_CMP": 3017.9
+      },
+      "NSE:MUTHOOTFIN-EQ_3995.00": {
+        "Ticker": "NSE:MUTHOOTFIN-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -27.27,
+        "Pct_From_3Yr_High": -27.27,
+        "SnR_Sht_Support": 3795.1,
+        "SnR_Sht_Resistance": 3995.0,
+        "SnR_Sht_Pct_From_Support": -20.48,
+        "SnR_Sht_Pct_From_Resistance": -24.46,
+        "SnR_Sht_Channel_Gain_Pct": 5.27,
+        "SnR_Sht_Score": 35,
+        "SnR_Sht_CMP": 3017.9
+      },
+      "NSE:CANBK-EQ_154.21": {
+        "Ticker": "NSE:CANBK-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -23.43,
+        "Pct_From_3Yr_High": -23.43,
+        "SnR_Sht_Support": 141.11,
+        "SnR_Sht_Resistance": 154.21,
+        "SnR_Sht_Pct_From_Support": -11.62,
+        "SnR_Sht_Pct_From_Resistance": -19.12,
+        "SnR_Sht_Channel_Gain_Pct": 9.28,
+        "SnR_Sht_Score": 60,
+        "SnR_Sht_CMP": 124.72
+      },
+      "NSE:CANBK-EQ_157.50": {
+        "Ticker": "NSE:CANBK-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -23.43,
+        "Pct_From_3Yr_High": -23.43,
+        "SnR_Sht_Support": 149.81,
+        "SnR_Sht_Resistance": 157.5,
+        "SnR_Sht_Pct_From_Support": -16.75,
+        "SnR_Sht_Pct_From_Resistance": -20.81,
+        "SnR_Sht_Channel_Gain_Pct": 5.13,
+        "SnR_Sht_Score": 35,
+        "SnR_Sht_CMP": 124.72
+      },
+      "NSE:HEROMOTOCO-EQ_6388.50": {
+        "Ticker": "NSE:HEROMOTOCO-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -19.4,
+        "Pct_From_3Yr_High": -19.4,
+        "SnR_Sht_Support": 5969.5,
+        "SnR_Sht_Resistance": 6388.5,
+        "SnR_Sht_Pct_From_Support": -13.74,
+        "SnR_Sht_Pct_From_Resistance": -19.4,
+        "SnR_Sht_Channel_Gain_Pct": 7.02,
+        "SnR_Sht_Score": 26,
+        "SnR_Sht_CMP": 5149.1
+      },
+      "NSE:HDFCBANK-EQ_994.00": {
+        "Ticker": "NSE:HDFCBANK-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -26.68,
+        "Pct_From_3Yr_High": -26.68,
+        "SnR_Sht_Support": 905.0,
+        "SnR_Sht_Resistance": 994.0,
+        "SnR_Sht_Pct_From_Support": -17.33,
+        "SnR_Sht_Pct_From_Resistance": -24.73,
+        "SnR_Sht_Channel_Gain_Pct": 9.83,
+        "SnR_Sht_Score": 14,
+        "SnR_Sht_CMP": 748.2
+      },
+      "NSE:LTM-EQ_6275.50": {
+        "Ticker": "NSE:LTM-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -31.21,
+        "Pct_From_3Yr_High": -34.65,
+        "SnR_Sht_Support": 5751.5,
+        "SnR_Sht_Resistance": 6275.5,
+        "SnR_Sht_Pct_From_Support": -23.1,
+        "SnR_Sht_Pct_From_Resistance": -29.52,
+        "SnR_Sht_Channel_Gain_Pct": 9.11,
+        "SnR_Sht_Score": 19,
+        "SnR_Sht_CMP": 4422.7
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_short_strategy_LC_FALSE": {
+    "signals": {
+      "NSE:TCS-EQ_3328.60": {
+        "Ticker": "NSE:TCS-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -26.97,
+        "Pct_From_3Yr_High": -46.72,
+        "SnR_Sht_Support": 3082.0,
+        "SnR_Sht_Resistance": 3328.6,
+        "SnR_Sht_Pct_From_Support": -20.62,
+        "SnR_Sht_Pct_From_Resistance": -26.5,
+        "SnR_Sht_Channel_Gain_Pct": 8.0,
+        "SnR_Sht_Score": 21,
+        "SnR_Sht_CMP": 2446.6
+      },
+      "NSE:HCLTECH-EQ_1695.40": {
+        "Ticker": "NSE:HCLTECH-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -24.48,
+        "Pct_From_3Yr_High": -33.19,
+        "SnR_Sht_Support": 1613.1,
+        "SnR_Sht_Resistance": 1695.4,
+        "SnR_Sht_Pct_From_Support": -16.66,
+        "SnR_Sht_Pct_From_Resistance": -20.71,
+        "SnR_Sht_Channel_Gain_Pct": 5.1,
+        "SnR_Sht_Score": 26,
+        "SnR_Sht_CMP": 1344.3
+      },
+      "NSE:AMBUJACEM-EQ_558.45": {
+        "Ticker": "NSE:AMBUJACEM-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -30.35,
+        "Pct_From_3Yr_High": -38.43,
+        "SnR_Sht_Support": 528.6,
+        "SnR_Sht_Resistance": 558.45,
+        "SnR_Sht_Pct_From_Support": -17.65,
+        "SnR_Sht_Pct_From_Resistance": -22.05,
+        "SnR_Sht_Channel_Gain_Pct": 5.65,
+        "SnR_Sht_Score": 49,
+        "SnR_Sht_CMP": 435.3
+      },
+      "NSE:AMBUJACEM-EQ_539.10": {
+        "Ticker": "NSE:AMBUJACEM-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -30.35,
+        "Pct_From_3Yr_High": -38.43,
+        "SnR_Sht_Support": 493.35,
+        "SnR_Sht_Resistance": 539.1,
+        "SnR_Sht_Pct_From_Support": -11.77,
+        "SnR_Sht_Pct_From_Resistance": -19.25,
+        "SnR_Sht_Channel_Gain_Pct": 9.27,
+        "SnR_Sht_Score": 26,
+        "SnR_Sht_CMP": 435.3
+      },
+      "NSE:BANKBARODA-EQ_311.80": {
+        "Ticker": "NSE:BANKBARODA-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -25.24,
+        "Pct_From_3Yr_High": -25.24,
+        "SnR_Sht_Support": 295.7,
+        "SnR_Sht_Resistance": 311.8,
+        "SnR_Sht_Pct_From_Support": -17.7,
+        "SnR_Sht_Pct_From_Resistance": -21.95,
+        "SnR_Sht_Channel_Gain_Pct": 5.44,
+        "SnR_Sht_Score": 22,
+        "SnR_Sht_CMP": 243.35
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_short_strategy_MC_TRUE": {
+    "signals": {
+      "NSE:IRCTC-EQ_712.55": {
+        "Ticker": "NSE:IRCTC-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -35.86,
+        "Pct_From_3Yr_High": -56.45,
+        "SnR_Sht_Support": 658.3,
+        "SnR_Sht_Resistance": 712.55,
+        "SnR_Sht_Pct_From_Support": -24.65,
+        "SnR_Sht_Pct_From_Resistance": -30.39,
+        "SnR_Sht_Channel_Gain_Pct": 8.24,
+        "SnR_Sht_Score": 22,
+        "SnR_Sht_CMP": 496.0
+      },
+      "NSE:PGHH-EQ_12250.00": {
+        "Ticker": "NSE:PGHH-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -40.86,
+        "Pct_From_3Yr_High": -55.33,
+        "SnR_Sht_Support": 11612.0,
+        "SnR_Sht_Resistance": 12250.0,
+        "SnR_Sht_Pct_From_Support": -25.95,
+        "SnR_Sht_Pct_From_Resistance": -29.81,
+        "SnR_Sht_Channel_Gain_Pct": 5.49,
+        "SnR_Sht_Score": 13,
+        "SnR_Sht_CMP": 8598.5
+      },
+      "NSE:PGHH-EQ_13156.00": {
+        "Ticker": "NSE:PGHH-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -40.86,
+        "Pct_From_3Yr_High": -55.33,
+        "SnR_Sht_Support": 12471.0,
+        "SnR_Sht_Resistance": 13156.0,
+        "SnR_Sht_Pct_From_Support": -31.05,
+        "SnR_Sht_Pct_From_Resistance": -34.64,
+        "SnR_Sht_Channel_Gain_Pct": 5.49,
+        "SnR_Sht_Score": 13,
+        "SnR_Sht_CMP": 8598.5
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_short_strategy_MC_FALSE": {
+    "signals": {
+      "NSE:PATANJALI-EQ_556.90": {
+        "Ticker": "NSE:PATANJALI-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -45.38,
+        "Pct_From_3Yr_High": -46.72,
+        "SnR_Sht_Support": 529.45,
+        "SnR_Sht_Resistance": 556.9,
+        "SnR_Sht_Pct_From_Support": -32.54,
+        "SnR_Sht_Pct_From_Resistance": -35.87,
+        "SnR_Sht_Channel_Gain_Pct": 5.18,
+        "SnR_Sht_Score": 55,
+        "SnR_Sht_CMP": 357.15
+      },
+      "NSE:PATANJALI-EQ_540.30": {
+        "Ticker": "NSE:PATANJALI-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -45.38,
+        "Pct_From_3Yr_High": -46.72,
+        "SnR_Sht_Support": 480.0,
+        "SnR_Sht_Resistance": 540.3,
+        "SnR_Sht_Pct_From_Support": -25.59,
+        "SnR_Sht_Pct_From_Resistance": -33.9,
+        "SnR_Sht_Channel_Gain_Pct": 12.56,
+        "SnR_Sht_Score": 19,
+        "SnR_Sht_CMP": 357.15
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_short_strategy_SC_TRUE": {
+    "signals": {
+      "NSE:INTELLECT-EQ_1146.50": {
+        "Ticker": "NSE:INTELLECT-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -42.15,
+        "Pct_From_3Yr_High": -42.63,
+        "SnR_Sht_Support": 1070.2,
+        "SnR_Sht_Resistance": 1146.5,
+        "SnR_Sht_Pct_From_Support": -32.72,
+        "SnR_Sht_Pct_From_Resistance": -37.2,
+        "SnR_Sht_Channel_Gain_Pct": 7.13,
+        "SnR_Sht_Score": 52,
+        "SnR_Sht_CMP": 720.0
+      },
+      "NSE:CSBBANK-EQ_525.00": {
+        "Ticker": "NSE:CSBBANK-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -41.94,
+        "Pct_From_3Yr_High": -41.94,
+        "SnR_Sht_Support": 455.0,
+        "SnR_Sht_Resistance": 525.0,
+        "SnR_Sht_Pct_From_Support": -26.7,
+        "SnR_Sht_Pct_From_Resistance": -36.48,
+        "SnR_Sht_Channel_Gain_Pct": 15.38,
+        "SnR_Sht_Score": 42,
+        "SnR_Sht_CMP": 333.5
+      },
+      "NSE:JAINREC-EQ_587.85": {
+        "Ticker": "NSE:JAINREC-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -43.54,
+        "Pct_From_3Yr_High": -43.54,
+        "SnR_Sht_Support": 537.8,
+        "SnR_Sht_Resistance": 587.85,
+        "SnR_Sht_Pct_From_Support": -37.64,
+        "SnR_Sht_Pct_From_Resistance": -42.95,
+        "SnR_Sht_Channel_Gain_Pct": 9.31,
+        "SnR_Sht_Score": 47,
+        "SnR_Sht_CMP": 335.35
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  },
+  "snr_short_strategy_SC_FALSE": {
+    "signals": {
+      "NSE:KPITTECH-EQ_1223.40": {
+        "Ticker": "NSE:KPITTECH-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -51.9,
+        "Pct_From_3Yr_High": -66.88,
+        "SnR_Sht_Support": 1150.0,
+        "SnR_Sht_Resistance": 1223.4,
+        "SnR_Sht_Pct_From_Support": -44.46,
+        "SnR_Sht_Pct_From_Resistance": -47.79,
+        "SnR_Sht_Channel_Gain_Pct": 6.38,
+        "SnR_Sht_Score": 73,
+        "SnR_Sht_CMP": 638.75
+      },
+      "NSE:KPITTECH-EQ_1063.00": {
+        "Ticker": "NSE:KPITTECH-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -51.9,
+        "Pct_From_3Yr_High": -66.88,
+        "SnR_Sht_Support": 963.6,
+        "SnR_Sht_Resistance": 1063.0,
+        "SnR_Sht_Pct_From_Support": -33.71,
+        "SnR_Sht_Pct_From_Resistance": -39.91,
+        "SnR_Sht_Channel_Gain_Pct": 10.32,
+        "SnR_Sht_Score": 38,
+        "SnR_Sht_CMP": 638.75
+      },
+      "NSE:SYNGENE-EQ_678.95": {
+        "Ticker": "NSE:SYNGENE-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -43.14,
+        "Pct_From_3Yr_High": -56.88,
+        "SnR_Sht_Support": 623.65,
+        "SnR_Sht_Resistance": 678.95,
+        "SnR_Sht_Pct_From_Support": -33.58,
+        "SnR_Sht_Pct_From_Resistance": -38.99,
+        "SnR_Sht_Channel_Gain_Pct": 8.87,
+        "SnR_Sht_Score": 69,
+        "SnR_Sht_CMP": 414.25
+      },
+      "NSE:CELLO-EQ_575.10": {
+        "Ticker": "NSE:CELLO-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -48.78,
+        "Pct_From_3Yr_High": -66.33,
+        "SnR_Sht_Support": 534.0,
+        "SnR_Sht_Resistance": 575.1,
+        "SnR_Sht_Pct_From_Support": -35.37,
+        "SnR_Sht_Pct_From_Resistance": -39.99,
+        "SnR_Sht_Channel_Gain_Pct": 7.7,
+        "SnR_Sht_Score": 27,
+        "SnR_Sht_CMP": 345.1
+      },
+      "NSE:NEWGEN-EQ_918.00": {
+        "Ticker": "NSE:NEWGEN-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -46.21,
+        "Pct_From_3Yr_High": -68.84,
+        "SnR_Sht_Support": 865.0,
+        "SnR_Sht_Resistance": 918.0,
+        "SnR_Sht_Pct_From_Support": -35.2,
+        "SnR_Sht_Pct_From_Resistance": -38.94,
+        "SnR_Sht_Channel_Gain_Pct": 6.13,
+        "SnR_Sht_Score": 48,
+        "SnR_Sht_CMP": 560.5
+      },
+      "NSE:TRIVENI-EQ_400.40": {
+        "Ticker": "NSE:TRIVENI-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -52.29,
+        "Pct_From_3Yr_High": -56.37,
+        "SnR_Sht_Support": 380.0,
+        "SnR_Sht_Resistance": 400.4,
+        "SnR_Sht_Pct_From_Support": -38.46,
+        "SnR_Sht_Pct_From_Resistance": -41.6,
+        "SnR_Sht_Channel_Gain_Pct": 5.37,
+        "SnR_Sht_Score": 30,
+        "SnR_Sht_CMP": 233.85
+      },
+      "NSE:TRIVENI-EQ_388.70": {
+        "Ticker": "NSE:TRIVENI-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -52.29,
+        "Pct_From_3Yr_High": -56.37,
+        "SnR_Sht_Support": 362.85,
+        "SnR_Sht_Resistance": 388.7,
+        "SnR_Sht_Pct_From_Support": -35.55,
+        "SnR_Sht_Pct_From_Resistance": -39.84,
+        "SnR_Sht_Channel_Gain_Pct": 7.12,
+        "SnR_Sht_Score": 55,
+        "SnR_Sht_CMP": 233.85
+      },
+      "NSE:TRIVENI-EQ_424.65": {
+        "Ticker": "NSE:TRIVENI-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -52.29,
+        "Pct_From_3Yr_High": -56.37,
+        "SnR_Sht_Support": 403.2,
+        "SnR_Sht_Resistance": 424.65,
+        "SnR_Sht_Pct_From_Support": -42.0,
+        "SnR_Sht_Pct_From_Resistance": -44.93,
+        "SnR_Sht_Channel_Gain_Pct": 5.32,
+        "SnR_Sht_Score": 29,
+        "SnR_Sht_CMP": 233.85
+      },
+      "NSE:NIITMTS-EQ_387.85": {
+        "Ticker": "NSE:NIITMTS-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -45.38,
+        "Pct_From_3Yr_High": -57.97,
+        "SnR_Sht_Support": 355.35,
+        "SnR_Sht_Resistance": 387.85,
+        "SnR_Sht_Pct_From_Support": -31.77,
+        "SnR_Sht_Pct_From_Resistance": -37.49,
+        "SnR_Sht_Channel_Gain_Pct": 9.15,
+        "SnR_Sht_Score": 128,
+        "SnR_Sht_CMP": 242.45
+      },
+      "NSE:NIITMTS-EQ_400.00": {
+        "Ticker": "NSE:NIITMTS-EQ",
+        "SnR_Sht_Signal": "BUY",
+        "Pct_From_52W_High": -45.38,
+        "Pct_From_3Yr_High": -57.97,
+        "SnR_Sht_Support": 372.65,
+        "SnR_Sht_Resistance": 400.0,
+        "SnR_Sht_Pct_From_Support": -34.94,
+        "SnR_Sht_Pct_From_Resistance": -39.39,
+        "SnR_Sht_Channel_Gain_Pct": 7.34,
+        "SnR_Sht_Score": 44,
+        "SnR_Sht_CMP": 242.45
+      }
+    },
+    "last_sent_date": "2026-07-29"
+  }
+}

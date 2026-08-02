@@ -161,6 +161,12 @@ if not all_signal_types:
 
 selected_signals = st.sidebar.multiselect("Filter by Signal Type", all_signal_types, help="Filters all tables to show only stocks that have at least one of these signals across any strategy.")
 
+# strict_mode is rendered inside the Fundamental Filters expander (below), but initialised
+# here via session_state so it is available to sidebar buttons that execute earlier in the script.
+if 'strict_mode' not in st.session_state:
+    st.session_state['strict_mode'] = False
+strict_mode = st.session_state.get('strict_mode', False)
+
 
 def filter_by_buy_date(df, date_col, range_tuple):
     if df.empty or len(range_tuple) != 2:
@@ -216,7 +222,39 @@ def render_strategy_summary(selected_ticker, rec_df):
         if sigs:
             st.markdown(" | ".join(sigs))
 
-def get_telegram_recommendation_tickers(target_cap, rec_data, master_df):
+def apply_strict_3yr_filter(df, cap_col='Capitalization', pct_col='Pct_From_3Yr_High'):
+    """Filter rows where Pct_From_3Yr_High meets per-cap strict thresholds.
+    LC  <= -20 | MC <= -35 | SC / unknown <= -45
+    Missing/empty values are treated as -60 (always pass).
+    """
+    STRICT_THRESH = {"LC": -20.0, "MC": -35.0, "SC": -45.0}
+    DEFAULT_THRESH = -45.0   # for empty/unknown cap
+    MISSING_VALUE  = -60.0   # assumed value when pct column is blank
+
+    def _pct(val):
+        try:
+            v = float(str(val).replace("%", "").replace(",", "").strip())
+            return v
+        except:
+            return MISSING_VALUE  # treat missing as -60 (always passes)
+
+    def _thresh(cap):
+        c = str(cap).strip().upper() if cap else ""
+        return STRICT_THRESH.get(c, DEFAULT_THRESH)
+
+    if pct_col not in df.columns:
+        return df  # column absent → can't filter, pass all through
+
+    df = df.copy()
+    df['_strict_pct']    = pd.to_numeric(df[pct_col].apply(_pct), errors='coerce').fillna(MISSING_VALUE).astype(float)
+    df['_strict_thresh'] = (df[cap_col].apply(_thresh) if cap_col in df.columns else DEFAULT_THRESH)
+    df['_strict_thresh'] = pd.to_numeric(df['_strict_thresh'], errors='coerce').fillna(DEFAULT_THRESH).astype(float)
+    df = df[df['_strict_pct'] <= df['_strict_thresh']]
+    df = df.drop(columns=['_strict_pct', '_strict_thresh'])
+    return df
+
+
+def get_telegram_recommendation_tickers(target_cap, rec_data, master_df, strict=False):
     start_date = pd.to_datetime("2024-01-01").date()
     end_date = pd.Timestamp.now().date()
     date_range = (start_date, end_date)
@@ -228,6 +266,7 @@ def get_telegram_recommendation_tickers(target_cap, rec_data, master_df):
         {"name": "Super Strategy", "key": "super_strategy", "signal_col": "Super_Signal", "pct_52w": "Super_Pct_from_52W_High", "pct_cmp": "pct_buy_from_CMP", "date_col": "Super_Buy_Date"},
         {"name": "Bollinger Band", "key": "bb_strategy", "signal_col": "BB_Signal", "pct_52w": "BB_Pct_from_52W_High", "pct_cmp": "BB_Pct_Buy_From_CMP", "date_col": "BB_Buy_Date"},
         {"name": "SMA Strategy", "key": "sma_strategy", "signal_col": "SMA_Signal", "pct_52w": "SMA_Pct_from_52W_High", "pct_cmp": "SMA_Pct_Buy_From_CMP", "date_col": "SMA_Buy_Date"},
+        {"name": "Knoxville Strategy", "key": "knoxville_strategy", "signal_col": "KV_Signal", "pct_52w": "KV_Pct_from_52W_High", "pct_cmp": "KV_Pct_Buy_From_CMP", "date_col": "KV_Buy_Date"},
         {"name": "67 Ka Funda", "key": "sattar_67_strategy", "signal_col": "S67_Signal", "pct_52w": "S67_Curr_Pct_From_3Yr_High", "pct_cmp": "S67_Pct_From_Entry_CMP", "date_col": "S67_Entry_Date"},
         {"name": "SnR Major",  "key": "snr_major_strategy", "signal_col": "SnR_Maj_Signal", "pct_52w": "SnR_Maj_Pct_From_Resistance", "pct_cmp": "SnR_Maj_Pct_From_Support", "date_col": "SnR_Maj_Run_Date"},
         {"name": "SnR Swing",  "key": "snr_swing_strategy", "signal_col": "SnR_Swg_Signal", "pct_52w": "SnR_Swg_Pct_From_Resistance", "pct_cmp": "SnR_Swg_Pct_From_Support", "date_col": "SnR_Swg_Run_Date"},
@@ -287,6 +326,10 @@ def get_telegram_recommendation_tickers(target_cap, rec_data, master_df):
         if pcmp_col in df_strat.columns:
             df_strat = df_strat[df_strat[pcmp_col].apply(notifier.clean_for_filt) <= 5]
 
+        # Strict 3Yr High filter (applied per-row using the row's own Capitalization)
+        if strict and 'Pct_From_3Yr_High' in df_strat.columns:
+            df_strat = apply_strict_3yr_filter(df_strat, cap_col='Capitalization', pct_col='Pct_From_3Yr_High')
+
         if not df_strat.empty:
             # Add passing tickers
             passed_tickers.update(df_strat['_clean_t'].tolist())
@@ -338,7 +381,7 @@ def expand_snr_all_signals(df, prefix):
 
     return pd.DataFrame(rows).reset_index(drop=True) if rows else df
 
-def run_telegram_reports(token, chat_id, rec_data, master_df):
+def run_telegram_reports(token, chat_id, rec_data, master_df, strict=False):
     if not token or not chat_id:
         st.error("Please provide both Telegram Token and Chat ID.")
         return
@@ -356,10 +399,11 @@ def run_telegram_reports(token, chat_id, rec_data, master_df):
         {"name": "Super Strategy", "key": "super_strategy", "signal_col": "Super_Signal", "pct_52w": "Super_Pct_from_52W_High", "pct_cmp": "pct_buy_from_CMP", "date_col": "Super_Buy_Date", "cols": ['Ticker', 'CS', 'Super_Signal', 'pct_buy_from_CMP', 'Super_Buy_Date', 'Super_Pct_from_52W_High']},
         {"name": "Bollinger Band", "key": "bb_strategy", "signal_col": "BB_Signal", "pct_52w": "BB_Pct_from_52W_High", "pct_cmp": "BB_Pct_Buy_From_CMP", "date_col": "BB_Buy_Date", "cols": ['Ticker', 'CS', 'BB_Pct_from_52W_High', 'BB_Signal', 'BB_Buy_Date', 'BB_Pct_Buy_From_CMP']},
         {"name": "SMA Strategy", "key": "sma_strategy", "signal_col": "SMA_Signal", "pct_52w": "SMA_Pct_from_52W_High", "pct_cmp": "SMA_Pct_Buy_From_CMP", "date_col": "SMA_Buy_Date", "cols": ['Ticker', 'CS', 'SMA_Signal', 'SMA_Pct_Buy_From_CMP', 'SMA_Pct_from_52W_High', 'SMA_Buy_Date']},
+        {"name": "Knoxville Strategy", "key": "knoxville_strategy", "signal_col": "KV_Signal", "pct_52w": "KV_Pct_from_52W_High", "pct_cmp": "KV_Pct_Buy_From_CMP", "date_col": "KV_Buy_Date", "cols": ['Ticker', 'CS', 'KV_Signal', 'KV_RSI', 'KV_Mom', 'KV_Pct_Buy_From_CMP', 'KV_Pct_from_52W_High', 'KV_Buy_Date', 'KV_Sell_Date']},
         {"name": "67 Ka Funda", "key": "sattar_67_strategy", "signal_col": "S67_Signal", "pct_52w": "S67_Curr_Pct_From_3Yr_High", "pct_cmp": "S67_Pct_From_Entry_CMP", "date_col": "S67_Entry_Date", "cols": ['Ticker', 'S67_Signal', 'S67_Entry_Price', 'S67_Target_Price', 'S67_Pct_Down_At_Entry', 'S67_Pct_From_Entry_CMP', 'S67_Entry_Date', 'S67_Curr_Pct_From_3Yr_High']},
-        {"name": "SnR Major", "key": "snr_major_strategy", "signal_col": "SnR_Maj_Signal", "pct_52w": "SnR_Maj_Pct_From_Resistance", "pct_cmp": "SnR_Maj_Pct_From_Support", "date_col": "SnR_Maj_Run_Date", "cols": ['Ticker', 'SnR_Maj_Signal', 'Pct_From_52W_High', 'Pct_From_2Y_High', 'SnR_Maj_Support', 'SnR_Maj_Resistance', 'SnR_Maj_Pct_From_Support', 'SnR_Maj_Pct_From_Resistance', 'SnR_Maj_Channel_Gain_Pct', 'SnR_Maj_Score', 'SnR_Maj_CMP']},
-        {"name": "SnR Swing",  "key": "snr_swing_strategy", "signal_col": "SnR_Swg_Signal", "pct_52w": "SnR_Swg_Pct_From_Resistance", "pct_cmp": "SnR_Swg_Pct_From_Support", "date_col": "SnR_Swg_Run_Date", "cols": ['Ticker', 'SnR_Swg_Signal', 'Pct_From_52W_High', 'Pct_From_2Y_High', 'SnR_Swg_Support', 'SnR_Swg_Resistance', 'SnR_Swg_Pct_From_Support', 'SnR_Swg_Pct_From_Resistance', 'SnR_Swg_Channel_Gain_Pct', 'SnR_Swg_Score', 'SnR_Swg_CMP']},
-        {"name": "SnR Short",  "key": "snr_short_strategy", "signal_col": "SnR_Sht_Signal", "pct_52w": "SnR_Sht_Pct_From_Resistance", "pct_cmp": "SnR_Sht_Pct_From_Support", "date_col": "SnR_Sht_Run_Date", "cols": ['Ticker', 'SnR_Sht_Signal', 'Pct_From_52W_High', 'Pct_From_2Y_High', 'SnR_Sht_Support', 'SnR_Sht_Resistance', 'SnR_Sht_Pct_From_Support', 'SnR_Sht_Pct_From_Resistance', 'SnR_Sht_Channel_Gain_Pct', 'SnR_Sht_Score', 'SnR_Sht_CMP']},
+        {"name": "SnR Major", "key": "snr_major_strategy", "signal_col": "SnR_Maj_Signal", "pct_52w": "SnR_Maj_Pct_From_Resistance", "pct_cmp": "SnR_Maj_Pct_From_Support", "date_col": "SnR_Maj_Run_Date", "diff_extra_key": "SnR_Maj_Resistance", "cols": ['Ticker', 'SnR_Maj_Signal', 'Pct_From_52W_High', 'Pct_From_3Yr_High', 'SnR_Maj_Support', 'SnR_Maj_Resistance', 'SnR_Maj_Pct_From_Support', 'SnR_Maj_Pct_From_Resistance', 'SnR_Maj_Channel_Gain_Pct', 'SnR_Maj_Score', 'SnR_Maj_CMP']},
+        {"name": "SnR Swing",  "key": "snr_swing_strategy", "signal_col": "SnR_Swg_Signal", "pct_52w": "SnR_Swg_Pct_From_Resistance", "pct_cmp": "SnR_Swg_Pct_From_Support", "date_col": "SnR_Swg_Run_Date", "diff_extra_key": "SnR_Swg_Resistance", "cols": ['Ticker', 'SnR_Swg_Signal', 'Pct_From_52W_High', 'Pct_From_3Yr_High', 'SnR_Swg_Support', 'SnR_Swg_Resistance', 'SnR_Swg_Pct_From_Support', 'SnR_Swg_Pct_From_Resistance', 'SnR_Swg_Channel_Gain_Pct', 'SnR_Swg_Score', 'SnR_Swg_CMP']},
+        {"name": "SnR Short",  "key": "snr_short_strategy", "signal_col": "SnR_Sht_Signal", "pct_52w": "SnR_Sht_Pct_From_Resistance", "pct_cmp": "SnR_Sht_Pct_From_Support", "date_col": "SnR_Sht_Run_Date", "diff_extra_key": "SnR_Sht_Resistance", "cols": ['Ticker', 'SnR_Sht_Signal', 'Pct_From_52W_High', 'Pct_From_3Yr_High', 'SnR_Sht_Support', 'SnR_Sht_Resistance', 'SnR_Sht_Pct_From_Support', 'SnR_Sht_Pct_From_Resistance', 'SnR_Sht_Channel_Gain_Pct', 'SnR_Sht_Score', 'SnR_Sht_CMP']},
     ]
 
     # Pre-process rec_data (join with master_df to get filters)
@@ -388,6 +432,7 @@ def run_telegram_reports(token, chat_id, rec_data, master_df):
         'super_strategy':     (SUPER_HIST_FILE,      'Sell_Date'),
         'bb_strategy':        (BB_HIST_FILE,         'Sell_Date'),
         'sma_strategy':       (SMA_HIST_FILE,        'Sell Date'),
+        'knoxville_strategy': (KV_HIST_FILE,         'Sell_Date'),
         'sattar_67_strategy': (SATTAR_67_HIST_FILE,  'Exit_Date'),
         'snr_major_strategy': (SNR_MAJOR_HIST_FILE,  None),  # CS = S/R zone count
         'snr_swing_strategy': (SNR_SWING_HIST_FILE,  None),
@@ -412,6 +457,11 @@ def run_telegram_reports(token, chat_id, rec_data, master_df):
 
     caps = ["LC", "MC", "SC", "NC"]  # Added NC for Not Classified
     cap_thresholds = {"LC": -19, "MC": -29, "SC": -36, "NC": -19}  # NC uses SC threshold
+
+    # Snapshot of last-sent signals per report, so this run can be split into
+    # New / Existing / Removed sections instead of a flat table each time.
+    signal_snapshot = notifier.load_signal_snapshot()
+    today_str = pd.Timestamp.now().strftime('%Y-%m-%d')
 
     report_count = 0
     progress_bar = st.progress(0)
@@ -481,6 +531,10 @@ def run_telegram_reports(token, chat_id, rec_data, master_df):
                 if pcmp_col in df_strat.columns:
                     df_strat = df_strat[df_strat[pcmp_col].apply(notifier.clean_for_filt) <= 5]
 
+                # Strict 3Yr High filter
+                if strict and 'Pct_From_3Yr_High' in df_strat.columns:
+                    df_strat = apply_strict_3yr_filter(df_strat, cap_col='Capitalization', pct_col='Pct_From_3Yr_High')
+
                 # --- Fix CS: use history-based confidence score, not master_df column ---
                 if strat['key'] not in ('snr_major_strategy', 'snr_swing_strategy'):
                     cs_ticker_map = hist_cs_map.get(strat['key'], {})
@@ -505,10 +559,26 @@ def run_telegram_reports(token, chat_id, rec_data, master_df):
 
                 report_title = f"{strat['name']} for {cap} TRUE {prof_label} | Date: {latest_date}"
                 cols_to_show = [c for c in strat['cols'] if c in df_strat.columns]
-                
-                if notifier.send_telegram_report(token, chat_id, report_title, df_strat, cols_to_show):
+
+                # --- Diff against the last-sent snapshot for this exact report ---
+                report_key = f"{strat['key']}_{cap}_{prof_label}"
+                extra_key_col = strat.get('diff_extra_key')
+                current_records = notifier.build_signal_records(df_strat, cols_to_show, extra_key_col=extra_key_col)
+                previous_records = signal_snapshot.get(report_key, {}).get('signals', {})
+
+                new_rows, existing_rows, deleted_rows = notifier.diff_signal_records(current_records, previous_records)
+                new_df = pd.DataFrame(new_rows, columns=cols_to_show) if new_rows else pd.DataFrame(columns=cols_to_show)
+                existing_df = pd.DataFrame(existing_rows, columns=cols_to_show) if existing_rows else pd.DataFrame(columns=cols_to_show)
+                deleted_df = pd.DataFrame(deleted_rows, columns=cols_to_show) if deleted_rows else pd.DataFrame(columns=cols_to_show)
+
+                if notifier.send_telegram_diff_report(token, chat_id, report_title, new_df, existing_df, deleted_df, cols_to_show):
                     report_count += 1
                     time.sleep(0.5) # Rate limit safety
+
+                # Stage this report's snapshot for the next run (written once, after the loop)
+                signal_snapshot[report_key] = {'signals': current_records, 'last_sent_date': today_str}
+
+    notifier.save_signal_snapshot(signal_snapshot)
 
     progress_bar.empty()
     if report_count > 0:
@@ -576,6 +646,29 @@ if st.sidebar.button("📊 Sync Indices Data", use_container_width=True, help="S
                 st.rerun()
         except Exception as e:
             st.sidebar.error(f"❌ Indices Sync Error: {e}")
+
+if st.sidebar.button("🧹 Clear Today's Candles", use_container_width=True, help="Removes today's row (if present) from every cached CSV, in case it was fetched intraday/incomplete."):
+    with st.spinner("Clearing today's candles..."):
+        cache_dir = "cache"
+        if not os.path.exists(cache_dir):
+            st.sidebar.error("❌ Cache directory not found.")
+        else:
+            today_str = pd.Timestamp.now().strftime("%Y-%m-%d")
+            files = [f for f in os.listdir(cache_dir) if f.endswith(".csv")]
+            cleared_count = 0
+            for fname in files:
+                fpath = os.path.join(cache_dir, fname)
+                try:
+                    df = pd.read_csv(fpath)
+                    if "timestamp" in df.columns and (df["timestamp"] == today_str).any():
+                        df = df[df["timestamp"] != today_str]
+                        df.to_csv(fpath, index=False)
+                        cleared_count += 1
+                except Exception as e:
+                    print(f"⚠️ Failed to clear today's candle from {fname}: {e}")
+            st.sidebar.success(f"✅ Cleared today's ({today_str}) candle from {cleared_count} file(s).")
+            time.sleep(1.5)
+            st.rerun()
 
 if st.sidebar.button("Update Prices (FULL Mode)", use_container_width=True, help="Updates the latest day's prices using Angel One FULL mode API."):
     with st.spinner("Updating FULL Mode Prices..."):
@@ -780,19 +873,20 @@ if st.sidebar.button("Refresh All Strategies"):
          failed_tickers = []
          strategy_failures = {
              'Fantastic': [], 'HighLow': [], 'Envelope': [],
-             'Super': [], 'BB': [], 'SMA': []
+             'Super': [], 'BB': [], 'SMA': [], 'Knoxville': [],
+             '67KaFunda': [], 'SnRMajor': [], 'SnRSwing': [], 'SnRShort': []
          }
          
          from datetime import datetime as _dt
          
          print(f"\n{'='*60}")
-         print(f"🚀 STARTING STRATEGY REFRESH FOR {total} TICKERS (excl. Knoxville & RSI)")
+         print(f"🚀 STARTING STRATEGY REFRESH FOR {total} TICKERS (excl. RSI-20)")
          print(f"⏰ Started at: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          print(f"{'='*60}\n")
          
          # --- Step 1: Fantastic Strategy ---
-         st.sidebar.info("1/6 🔄 Fantastic Strategy...")
-         print(f"▶️  [1/6] Fantastic Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("1/11 🔄 Fantastic Strategy...")
+         print(f"▶️  [1/11] Fantastic Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -806,11 +900,11 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [1/6] Fantastic Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [1/11] Fantastic Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          
          # --- Step 2: 52Wk High/Low Strategy ---
-         st.sidebar.info("2/6 🔄 52Wk High/Low Strategy...")
-         print(f"▶️  [2/6] HighLow Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("2/11 🔄 52Wk High/Low Strategy...")
+         print(f"▶️  [2/11] HighLow Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -825,11 +919,11 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [2/6] HighLow Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [2/11] HighLow Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          
          # --- Step 3: Envelope Strategy ---
-         st.sidebar.info("3/6 🔄 Envelope Strategy...")
-         print(f"▶️  [3/6] Envelope Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("3/11 🔄 Envelope Strategy...")
+         print(f"▶️  [3/11] Envelope Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -844,11 +938,11 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [3/6] Envelope Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [3/11] Envelope Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          
          # --- Step 4: Super Strategy (Parallel - same as individual button) ---
-         st.sidebar.info("4/6 🔄 Super Strategy (Parallel)...")
-         print(f"▶️  [4/6] Super Strategy (Parallel) - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("4/11 🔄 Super Strategy (Parallel)...")
+         print(f"▶️  [4/11] Super Strategy (Parallel) - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          tr.clear_super_strategy_cache()
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
@@ -859,16 +953,16 @@ if st.sidebar.button("Refresh All Strategies"):
          
          try:
              tr.run_parallel_super(formatted_tickers, workers=8, force_refresh=force_scan, progress_callback=update_progress_super)
-             print(f"✅  [4/6] Super Strategy (Parallel) - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+             print(f"✅  [4/11] Super Strategy (Parallel) - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          except Exception as e:
              strategy_failures['Super'].append("PARALLEL_FAILED")
-             print(f"❌  [4/6] Super Strategy parallel failed: {e}")
+             print(f"❌  [4/11] Super Strategy parallel failed: {e}")
          prog_bar.empty()
          status_txt.empty()
          
          # --- Step 5: Bollinger Band Strategy ---
-         st.sidebar.info("5/6 🔄 Bollinger Band Strategy...")
-         print(f"▶️  [5/6] Bollinger Band Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("5/11 🔄 Bollinger Band Strategy...")
+         print(f"▶️  [5/11] Bollinger Band Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -883,11 +977,11 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [5/6] Bollinger Band Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [5/11] Bollinger Band Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          
          # --- Step 6: SMA Strategy ---
-         st.sidebar.info("6/6 🔄 SMA Strategy...")
-         print(f"▶️  [6/6] SMA Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("6/11 🔄 SMA Strategy...")
+         print(f"▶️  [6/11] SMA Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -902,8 +996,103 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [6/6] SMA Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
-         
+         print(f"✅  [6/11] SMA Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
+         # --- Step 7: Knoxville Strategy ---
+         st.sidebar.info("7/11 🔄 Knoxville Strategy...")
+         print(f"▶️  [7/11] Knoxville Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         prog_bar = st.sidebar.progress(0)
+         status_txt = st.sidebar.empty()
+         for i, ticker in enumerate(formatted_tickers):
+             status_txt.text(f"Knoxville: {ticker} ({i+1}/{total})")
+             try:
+                 tr.Knoxville_Strategy(ticker, verbose=False, force_refresh=force_scan)
+             except Exception as e:
+                 strategy_failures['Knoxville'].append(ticker)
+                 if ticker not in failed_tickers:
+                     failed_tickers.append(ticker)
+                 print(f"❌ Knoxville failed for {ticker}: {e}")
+             prog_bar.progress((i+1)/total)
+         prog_bar.empty()
+         status_txt.empty()
+         print(f"✅  [7/11] Knoxville Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
+         # --- Step 8: 67 Ka Funda Strategy ---
+         st.sidebar.info("8/11 🔄 67 Ka Funda Strategy...")
+         print(f"▶️  [8/11] 67 Ka Funda Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         prog_bar = st.sidebar.progress(0)
+         status_txt = st.sidebar.empty()
+         for i, ticker in enumerate(formatted_tickers):
+             status_txt.text(f"67 Ka Funda: {ticker} ({i+1}/{total})")
+             try:
+                 tr.Sattar_67_Strategy(ticker, verbose=False, force_refresh=force_scan)
+             except Exception as e:
+                 strategy_failures['67KaFunda'].append(ticker)
+                 if ticker not in failed_tickers:
+                     failed_tickers.append(ticker)
+                 print(f"❌ 67 Ka Funda failed for {ticker}: {e}")
+             prog_bar.progress((i+1)/total)
+         prog_bar.empty()
+         status_txt.empty()
+         print(f"✅  [8/11] 67 Ka Funda Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
+         # --- Step 9: SnR Major Strategy (always force-refreshed) ---
+         st.sidebar.info("9/11 🔄 SnR Major Strategy...")
+         print(f"▶️  [9/11] SnR Major Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         prog_bar = st.sidebar.progress(0)
+         status_txt = st.sidebar.empty()
+         for i, ticker in enumerate(formatted_tickers):
+             status_txt.text(f"SnR Major: {ticker} ({i+1}/{total})")
+             try:
+                 tr.SnR_Major_Strategy(ticker, verbose=False, force_refresh=True)
+             except Exception as e:
+                 strategy_failures['SnRMajor'].append(ticker)
+                 if ticker not in failed_tickers:
+                     failed_tickers.append(ticker)
+                 print(f"❌ SnR Major failed for {ticker}: {e}")
+             prog_bar.progress((i+1)/total)
+         prog_bar.empty()
+         status_txt.empty()
+         print(f"✅  [9/11] SnR Major Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
+         # --- Step 10: SnR Swing Strategy (always force-refreshed) ---
+         st.sidebar.info("10/11 🔄 SnR Swing Strategy...")
+         print(f"▶️  [10/11] SnR Swing Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         prog_bar = st.sidebar.progress(0)
+         status_txt = st.sidebar.empty()
+         for i, ticker in enumerate(formatted_tickers):
+             status_txt.text(f"SnR Swing: {ticker} ({i+1}/{total})")
+             try:
+                 tr.SnR_Swing_Strategy(ticker, verbose=False, force_refresh=True)
+             except Exception as e:
+                 strategy_failures['SnRSwing'].append(ticker)
+                 if ticker not in failed_tickers:
+                     failed_tickers.append(ticker)
+                 print(f"❌ SnR Swing failed for {ticker}: {e}")
+             prog_bar.progress((i+1)/total)
+         prog_bar.empty()
+         status_txt.empty()
+         print(f"✅  [10/11] SnR Swing Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
+         # --- Step 11: SnR Short Strategy (always force-refreshed) ---
+         st.sidebar.info("11/11 🔄 SnR Short Strategy...")
+         print(f"▶️  [11/11] SnR Short Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         prog_bar = st.sidebar.progress(0)
+         status_txt = st.sidebar.empty()
+         for i, ticker in enumerate(formatted_tickers):
+             status_txt.text(f"SnR Short: {ticker} ({i+1}/{total})")
+             try:
+                 tr.SnR_Short_Strategy(ticker, verbose=False, force_refresh=True)
+             except Exception as e:
+                 strategy_failures['SnRShort'].append(ticker)
+                 if ticker not in failed_tickers:
+                     failed_tickers.append(ticker)
+                 print(f"❌ SnR Short failed for {ticker}: {e}")
+             prog_bar.progress((i+1)/total)
+         prog_bar.empty()
+         status_txt.empty()
+         print(f"✅  [11/11] SnR Short Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
          # --- Summary ---
          print(f"\n{'='*60}")
          print(f"📊 STRATEGY REFRESH SUMMARY")
@@ -931,15 +1120,15 @@ if st.sidebar.button("Refresh All Strategies"):
          if failed_tickers:
              st.sidebar.warning(f"⚠️ {len(failed_tickers)} tickers had failures. Check terminal logs.")
          else:
-             st.sidebar.success("✅ All 6 Strategies Updated Successfully!")
-         
-         # --- Step 7: Send Telegram Reports ---
-         print(f"▶️  [7/7] Telegram Reports - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+             st.sidebar.success("✅ All 11 Strategies Updated Successfully!")
+
+         # --- Step 12: Send Telegram Reports ---
+         print(f"▶️  [12/12] Telegram Reports - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          st.sidebar.info("📨 Sending Telegram Reports...")
          updated_rec_data = pd.read_csv(REC_FILE) if os.path.exists(REC_FILE) else rec_data
-         run_telegram_reports(tg_token, tg_chat_id, updated_rec_data, master_df)
+         run_telegram_reports(tg_token, tg_chat_id, updated_rec_data, master_df, strict=strict_mode)
          st.sidebar.success("✅ Telegram Reports Sent!")
-         print(f"✅  [7/7] Telegram Reports - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [12/12] Telegram Reports - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          
          print(f"\n{'='*60}")
          print(f"🏁 ALL DONE at: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
@@ -1078,7 +1267,7 @@ if st.sidebar.button("Refresh Super Strategy"):
             print(f"▶️  Super Strategy: Telegram Reports - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
             st.sidebar.info("📨 Sending Telegram Reports...")
             updated_rec_data = pd.read_csv(REC_FILE) if os.path.exists(REC_FILE) else rec_data
-            run_telegram_reports(tg_token, tg_chat_id, updated_rec_data, master_df)
+            run_telegram_reports(tg_token, tg_chat_id, updated_rec_data, master_df, strict=strict_mode)
             st.sidebar.success("✅ Telegram Reports Sent!")
             print(f"✅  Super Strategy: Telegram Reports - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
         except Exception as e:
@@ -1562,6 +1751,15 @@ def show_open_positions():
                 # Build set of clean open-position ticker symbols
                 open_syms = set(df['Stock Symbol'].astype(str).str.strip())
 
+                # Build sym → latest CMP map from the open positions sheet
+                _cmp_map = {}
+                if 'CMP' in df.columns:
+                    for _, _r in df.iterrows():
+                        _s = str(_r.get('Stock Symbol', '')).strip()
+                        _c = clean_num(_r.get('CMP', 0))
+                        if _s and _c > 0:
+                            _cmp_map[_s] = _c
+
                 # Normalise rec Ticker to bare symbol (e.g. NSE:TCS-EQ → TCS)
                 rec_clean = _rec_local.copy()
                 rec_clean['_sym'] = (
@@ -1577,6 +1775,16 @@ def show_open_positions():
                     if not row_mask.any():
                         continue
                     rec_row = rec_clean[row_mask].iloc[0]
+                    _cmp = _cmp_map.get(sym, 0.0)
+
+                    def _pct_from_cmp(price_str, cmp=_cmp):
+                        try:
+                            p = float(str(price_str).replace(',', '').strip())
+                            if p > 0 and cmp > 0:
+                                return round((p - cmp) / p * 100, 2)
+                        except Exception:
+                            pass
+                        return '-'
 
                     for strat_label, sig_col, price_col, date_col, env_trigger in _SELL_STRATEGIES:
                         signal_val = str(rec_row.get(sig_col, '')).strip()
@@ -1587,16 +1795,62 @@ def show_open_positions():
                         is_sell = (signal_val == 'SELL') or (env_trigger and sell_date not in ('', 'nan', 'None', 'NaT'))
 
                         if is_sell:
+                            _sp = sell_price if sell_price not in ('', 'nan', 'None') else '-'
                             sell_rows.append({
-                                'Stock':      sym,
-                                'Strategy':   strat_label,
-                                'Sell Price': sell_price if sell_price not in ('', 'nan', 'None') else '-',
-                                'Sell Date':  sell_date  if sell_date  not in ('', 'nan', 'None', 'NaT') else '-',
-                                'Signal':     signal_val if signal_val else 'SELL (date)',
+                                'Stock':        sym,
+                                'Strategy':     strat_label,
+                                'CMP':          _cmp if _cmp > 0 else '-',
+                                'Sell Price':   _sp,
+                                '% from CMP':   _pct_from_cmp(_sp),
+                                'Sell Date':    sell_date if sell_date not in ('', 'nan', 'None', 'NaT') else '-',
+                                'Signal':       signal_val if signal_val else 'SELL (date)',
                             })
 
+                    # --- SnR SELL signals: scan all channels in *_All_Signals ---
+                    _SNR_CONFIGS = [
+                        ('SnR Major',  'SnR_Maj_All_Signals', 'SnR_Maj_Run_Date'),
+                        ('SnR Swing',  'SnR_Swg_All_Signals', 'SnR_Swg_Run_Date'),
+                        ('SnR Short',  'SnR_Sht_All_Signals', 'SnR_Sht_Run_Date'),
+                    ]
+                    # Deduplicate: per stock, keep best (highest score) entry per unique resistance price
+                    _snr_best = {}  # key: (sym, resistance_str) → best row dict
+                    for snr_label, all_sig_col, run_date_col in _SNR_CONFIGS:
+                        all_sig_str = str(rec_row.get(all_sig_col, '')).strip()
+                        run_date    = str(rec_row.get(run_date_col, '')).strip()
+                        if all_sig_str in ('', 'nan', 'None'):
+                            continue
+                        for token in all_sig_str.split('|'):
+                            token = token.strip()
+                            if not token or not token.startswith('SELL:'):
+                                continue
+                            try:
+                                rest       = token[len('SELL:'):]
+                                sup_res    = rest.split('(')[0]
+                                resistance = float(sup_res.split('→')[1])
+                                support    = float(sup_res.split('→')[0])
+                                score      = int(rest.split('sc:')[1].rstrip(')'))
+                                key        = (sym, f'{resistance:.2f}')
+                                existing   = _snr_best.get(key)
+                                if existing is None or score > existing['_score']:
+                                    _pct_snr = round((resistance - _cmp) / resistance * 100, 2) if _cmp > 0 else '-'
+                                    _snr_best[key] = {
+                                        'Stock':        sym,
+                                        'Strategy':     f'{snr_label} (sc:{score})',
+                                        'CMP':          _cmp if _cmp > 0 else '-',
+                                        'Sell Price':   f'{resistance:.2f}',
+                                        '% from CMP':   _pct_snr,
+                                        'Sell Date':    run_date if run_date not in ('', 'nan', 'None') else '-',
+                                        'Signal':       f'SELL @ resistance {resistance:.2f} (sup {support:.2f})',
+                                        '_score':       score,
+                                    }
+                            except Exception:
+                                continue
+                    for row in _snr_best.values():
+                        row.pop('_score', None)
+                        sell_rows.append(row)
+
             df_sell_signals = pd.DataFrame(sell_rows) if sell_rows else pd.DataFrame(
-                columns=['Stock', 'Strategy', 'Sell Price', 'Sell Date', 'Signal']
+                columns=['Stock', 'Strategy', 'CMP', 'Sell Price', '% from CMP', 'Sell Date', 'Signal']
             )
 
             # Filter out stale signals: drop rows where Sell Date is > 1 month old
@@ -1650,11 +1904,33 @@ def show_open_positions():
                 if df_sell_signals.empty:
                     st.info("✅ No SELL signals found for any open position stocks.")
                 else:
+                    # --- Strategy filter ---
+                    _all_strategies = sorted(df_sell_signals['Strategy'].unique().tolist())
+                    # Group into base names for the multiselect (strip score suffix like "(sc:21)")
+                    _base_names = sorted({s.split(' (sc:')[0] for s in _all_strategies})
+                    _selected_bases = st.multiselect(
+                        "Filter by Strategy",
+                        options=_base_names,
+                        default=_base_names,
+                        key="sell_sig_strat_filter",
+                        help="Select which strategies' sell signals to show."
+                    )
+                    # Apply: keep rows whose base strategy name is selected
+                    _filtered_sells = df_sell_signals[
+                        df_sell_signals['Strategy'].apply(
+                            lambda s: s.split(' (sc:')[0] in _selected_bases
+                        )
+                    ]
+                    st.caption(f"Showing {len(_filtered_sells)} of {len(df_sell_signals)} signals")
                     st.dataframe(
-                        df_sell_signals.sort_values(['Stock', 'Strategy']),
+                        _filtered_sells.sort_values(['Stock', '% from CMP'], key=lambda c: pd.to_numeric(c, errors='coerce') if c.name == '% from CMP' else c),
                         hide_index=True,
                         use_container_width=True,
-                        height=min(400, 35 + 35 * len(df_sell_signals)),
+                        height=min(500, 35 + 35 * len(_filtered_sells)),
+                        column_config={
+                            'CMP':         st.column_config.NumberColumn("CMP", format="%.2f"),
+                            '% from CMP':  st.column_config.NumberColumn("% from CMP", format="%.2f%%", help="(Sell Price − CMP) / Sell Price × 100"),
+                        }
                     )
 
 
@@ -1812,6 +2088,13 @@ with st.expander("Fundamental Filters", expanded=True):
     group_col1, group_col2 = st.columns([1, 2])
     with group_col1:
          stock_group = st.radio("Select Stock Group", ["All Stocks", "Super 45", "Good 45", "Recommendations LC", "Recommendations MC", "Recommendations SC"], horizontal=True)
+    with group_col2:
+         strict_mode = st.checkbox(
+             "🔒 Strict (3Yr High filter)",
+             value=st.session_state.get('strict_mode', False),
+             key='strict_mode',
+             help="LC ≤ −20% | MC ≤ −35% | SC/Unknown ≤ −45% from 3-Year High. Missing values treated as −60% (pass)."
+         )
     
     st.divider()
     # Strict single-value boolean columns
@@ -1896,7 +2179,7 @@ with st.expander("Fundamental Filters", expanded=True):
         filtered_master = filtered_master[filtered_master['scrip_clean'].isin(GOOD_45)]
     elif stock_group.startswith("Recommendations"):
         cap = stock_group.split()[-1] # "LC", "MC", "SC"
-        valid_recs = get_telegram_recommendation_tickers(cap, rec_data, master_df)
+        valid_recs = get_telegram_recommendation_tickers(cap, rec_data, master_df, strict=strict_mode)
         filtered_master = filtered_master[filtered_master['scrip_clean'].isin(valid_recs)]
 
     if not filtered_master.empty:
@@ -1925,6 +2208,27 @@ with st.expander("Fundamental Filters", expanded=True):
                     filtered_master = filtered_master[filtered_master[col] == val]
                 
         st.write(f"Stocks matching criteria: {len(filtered_master)}")
+
+    # Apply Strict 3Yr High filter if enabled
+    if strict_mode and not filtered_master.empty:
+        cap_col_master = 'Capitalization' if 'Capitalization' in filtered_master.columns else None
+        pct_col_master = 'Pct_From_3Yr_High' if 'Pct_From_3Yr_High' in filtered_master.columns else None
+        if pct_col_master:
+            # Master sheet may store pct in a column named differently; merge from rec_data if needed
+            pass  # handled below via rec_data join
+        # Join Pct_From_3Yr_High from rec_data into filtered_master for filtering
+        if not rec_data.empty and 'Pct_From_3Yr_High' in rec_data.columns:
+            _rec_pct = rec_data[['Ticker', 'Pct_From_3Yr_High']].copy()
+            _rec_pct['_clean_r'] = _rec_pct['Ticker'].astype(str).str.replace("NSE:", "").str.replace("-EQ", "").str.strip()
+            _rec_pct = _rec_pct.drop_duplicates('_clean_r').set_index('_clean_r')['Pct_From_3Yr_High']
+            filtered_master['_pct3yr_tmp'] = filtered_master['scrip_clean'].map(_rec_pct)
+            filtered_master = apply_strict_3yr_filter(
+                filtered_master,
+                cap_col=cap_col_master if cap_col_master else '_missing_cap',
+                pct_col='_pct3yr_tmp'
+            )
+            filtered_master = filtered_master.drop(columns=['_pct3yr_tmp'], errors='ignore')
+        st.caption(f"🔒 Strict filter applied → {len(filtered_master)} stocks remaining")
 
     # Update valid tickers based on filters
     # Start with filtered stocks from master_df
@@ -2417,10 +2721,10 @@ with st.expander("Strategy Guide: How it works", expanded=False):
     - **Goal**: Swing trade between the volatility extremes of the long-term trend.
 
     ### 🟢 Knoxville Strategy
-    - **Logic**: Port of Rob Booker's Knoxville Divergence. Uses RSI(21), Momentum(20), and 30-period Highs/Lows.
-    - **Signals BUY (Bullish KD) when**: Price is at a 30-period Low, RSI < 30, and Momentum was positive somewhere in the lookback window.
-    - **Signals SELL (Bearish KD) when**: Price is at a 30-period High, RSI > 70, and Momentum was negative somewhere in the lookback window.
-    - **Goal**: Identify trend exhaustion and reversal points.
+    - **Logic**: Port of Rob Booker's Knoxville Divergence (RB_KnoxDiv). Bars Back=150, RSI Period=21, Momentum Period=20 (ROC%). Both the signal bar and the anchor bar must be new 20-bar highs/lows.
+    - **Signals BUY (Bullish KD) when**: Price makes a new 20-bar Low, an anchor bar is found (first match within 5-150 bars back) that is ALSO a new 20-bar Low with a higher ROC% than the current bar's, RSI(21) was < 30 somewhere between the anchor and now, and the current Low is below the anchor's Low.
+    - **Signals SELL (Bearish KD) when**: Price makes a new 20-bar High, an anchor bar is found (first match within 5-150 bars back) that is ALSO a new 20-bar High with a lower ROC% than the current bar's, RSI(21) was > 70 somewhere between the anchor and now, and the current High is above the anchor's High.
+    - **Goal**: Identify true price/momentum divergence (price making a new extreme while momentum doesn't confirm it) at trend exhaustion and reversal points.
 
     ### 📈 SMA Strategy
     - **Logic**: Uses 20, 50, and 200-day Simple Moving Averages.
@@ -2446,7 +2750,7 @@ st.sidebar.divider()
 st.sidebar.header("📢 Telegram Notifications")
 
 if st.sidebar.button("🚀 Send Signal Report to Telegram", use_container_width=True):
-    run_telegram_reports(tg_token, tg_chat_id, rec_data, master_df)
+    run_telegram_reports(tg_token, tg_chat_id, rec_data, master_df, strict=strict_mode)
 
 # --- Main Layout ---
 focus_strategy = st.session_state.get('focus_strategy')
@@ -2455,12 +2759,12 @@ if not focus_strategy:
     row1 = st.columns(3)
     row2 = st.columns(3)
     row3 = st.columns(3)
-    row4 = st.columns(4)
+    row4 = st.columns(3)
 else:
     row1 = [st.container() for _ in range(3)]
     row2 = [st.container() for _ in range(3)]
     row3 = [st.container() for _ in range(3)]
-    row4 = [st.container() for _ in range(4)]
+    row4 = [st.container() for _ in range(3)]
 
 with row1[0]:
     # Fantastic Indicator Card
@@ -2706,6 +3010,7 @@ with row3[0]:
         # Apply Global Date Filter
         if not kv_buy_df.empty:
             kv_buy_df['Buy Date'] = kv_buy_df['KV_Buy_Date'] if 'KV_Buy_Date' in kv_buy_df.columns else ""
+            kv_buy_df['Sell Date'] = kv_buy_df['KV_Sell_Date'] if 'KV_Sell_Date' in kv_buy_df.columns else ""
 
     draw_strategy_card(
         "🟢 Knoxville Strategy",
@@ -2713,8 +3018,8 @@ with row3[0]:
         kv_hist_data,
         "knoxville_strategy",
         columns=[
-            'Ticker', 'KV_Signal', 'KV_RSI', 'KV_Mom',
-            'Buy Date'
+            'Ticker', 'KV_Pct_Buy_From_CMP', 'KV_Pct_from_52W_High', 'KV_Pct_from_3Yr_High',
+            'KV_Signal', 'KV_RSI', 'KV_Mom', 'Buy Date', 'Sell Date'
         ],
         help_text="Rob Booker's Knoxville Divergence: Bullish KD for BUY, Bearish KD for SELL.",
         date_col='KV_Last_Processed_Date',
@@ -2750,7 +3055,7 @@ with row2[1]:
         sig_col_name='SMA_Signal'
     )
 
-with row4[0]:
+with row3[2]:
     # 67 Ka Funda Card
     s67_buy_df = pd.DataFrame()
     if not rec_data.empty and 'S67_Signal' in rec_data.columns:
@@ -2779,7 +3084,7 @@ with row4[0]:
         sig_col_name='S67_Signal'
     )
 
-with row4[1]:
+with row4[0]:
     # SnR Major Card (5yr / 30%)
     snr_maj_df = pd.DataFrame()
     if not rec_data.empty and 'SnR_Maj_Signal' in rec_data.columns:
@@ -2798,7 +3103,7 @@ with row4[1]:
         snr_major_hist_data,
         "snr_major_strategy",
         columns=[
-            'Ticker', 'SnR_Maj_Signal', 'Pct_From_52W_High', 'Pct_From_2Y_High',
+            'Ticker', 'SnR_Maj_Signal', 'Pct_From_52W_High', 'Pct_From_3Yr_High',
             'SnR_Maj_Support', 'SnR_Maj_Resistance',
             'SnR_Maj_Pct_From_Support', 'SnR_Maj_Pct_From_Resistance',
             'SnR_Maj_Channel_Gain_Pct', 'SnR_Maj_Score', 'SnR_Maj_CMP'
@@ -2808,7 +3113,7 @@ with row4[1]:
         sig_col_name='SnR_Maj_Signal'
     )
 
-with row4[2]:
+with row4[1]:
     # SnR Swing Card (1.5yr / 10%)
     snr_swg_df = pd.DataFrame()
     if not rec_data.empty and 'SnR_Swg_Signal' in rec_data.columns:
@@ -2827,7 +3132,7 @@ with row4[2]:
         snr_swing_hist_data,
         "snr_swing_strategy",
         columns=[
-            'Ticker', 'SnR_Swg_Signal', 'Pct_From_52W_High', 'Pct_From_2Y_High',
+            'Ticker', 'SnR_Swg_Signal', 'Pct_From_52W_High', 'Pct_From_3Yr_High',
             'SnR_Swg_Support', 'SnR_Swg_Resistance',
             'SnR_Swg_Pct_From_Support', 'SnR_Swg_Pct_From_Resistance',
             'SnR_Swg_Channel_Gain_Pct', 'SnR_Swg_Score', 'SnR_Swg_CMP'
@@ -2837,7 +3142,7 @@ with row4[2]:
         sig_col_name='SnR_Swg_Signal'
     )
 
-with row4[3]:
+with row4[2]:
     # SnR Short Card (1yr / 5%)
     snr_sht_df = pd.DataFrame()
     if not rec_data.empty and 'SnR_Sht_Signal' in rec_data.columns:
@@ -2856,7 +3161,7 @@ with row4[3]:
         snr_short_hist_data,
         "snr_short_strategy",
         columns=[
-            'Ticker', 'SnR_Sht_Signal', 'Pct_From_52W_High', 'Pct_From_2Y_High',
+            'Ticker', 'SnR_Sht_Signal', 'Pct_From_52W_High', 'Pct_From_3Yr_High',
             'SnR_Sht_Support', 'SnR_Sht_Resistance',
             'SnR_Sht_Pct_From_Support', 'SnR_Sht_Pct_From_Resistance',
             'SnR_Sht_Channel_Gain_Pct', 'SnR_Sht_Score', 'SnR_Sht_CMP'

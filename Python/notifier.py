@@ -1,6 +1,56 @@
 import requests
 import pandas as pd
 import numpy as np
+import json
+import os
+
+SNAPSHOT_FILE = os.path.join("cached_results", "telegram_signal_snapshot.json")
+
+
+def load_signal_snapshot():
+    """Loads the last-sent-signals snapshot, keyed by report_key -> {row_key: {col: val}}."""
+    if os.path.exists(SNAPSHOT_FILE):
+        try:
+            with open(SNAPSHOT_FILE, "r") as f:
+                return json.load(f)
+        except Exception:
+            return {}
+    return {}
+
+
+def save_signal_snapshot(snapshot):
+    """Persists the full snapshot in one write (call once after all reports are built)."""
+    os.makedirs(os.path.dirname(SNAPSHOT_FILE), exist_ok=True)
+    with open(SNAPSHOT_FILE, "w") as f:
+        json.dump(snapshot, f, indent=2, default=str)
+
+
+def build_signal_records(df, columns, key_col='Ticker', extra_key_col=None):
+    """
+    Builds {row_key: {col: val}} from df for diffing/snapshotting.
+    extra_key_col lets strategies where one ticker can carry multiple
+    simultaneous signals (e.g. SnR channels) key on Ticker+that column too.
+    """
+    records = {}
+    for _, row in df.iterrows():
+        key = str(row.get(key_col, ''))
+        if extra_key_col and extra_key_col in df.columns:
+            try:
+                key = f"{key}_{float(row[extra_key_col]):.2f}"
+            except Exception:
+                pass
+        records[key] = {c: row.get(c) for c in columns}
+    return records
+
+
+def diff_signal_records(current_records, previous_records):
+    """Splits current vs previous {row_key: {col: val}} dicts into new/existing/deleted row-dict lists."""
+    current_keys = set(current_records)
+    previous_keys = set(previous_records)
+    new_rows = [current_records[k] for k in current_keys - previous_keys]
+    existing_rows = [current_records[k] for k in current_keys & previous_keys]
+    deleted_rows = [previous_records[k] for k in previous_keys - current_keys]
+    return new_rows, existing_rows, deleted_rows
 
 def clean_for_filt(x):
     try: 
@@ -161,4 +211,50 @@ def send_telegram_report(token, chat_id, title, df, columns):
         return response.status_code == 200
     except Exception as e:
         print(f"Error sending Telegram report: {e}")
+        return False
+
+
+def generate_diff_report_text(title, new_df, existing_df, deleted_df, columns):
+    """Builds a 3-section (New/Existing/Removed) message body for a signal diff report."""
+    parts = [f"📊 *{title}*"]
+
+    parts.append(f"\n🆕 *New Signals* ({len(new_df)})")
+    parts.append(f"```\n{generate_markdown_table(new_df, columns)}\n```" if not new_df.empty else "_None_")
+
+    parts.append(f"\n📌 *Existing Signals* ({len(existing_df)})")
+    parts.append(f"```\n{generate_markdown_table(existing_df, columns)}\n```" if not existing_df.empty else "_None_")
+
+    parts.append(f"\n❌ *Removed Signals* ({len(deleted_df)})")
+    parts.append(f"```\n{generate_markdown_table(deleted_df, columns)}\n```" if not deleted_df.empty else "_None_")
+
+    return "\n".join(parts)
+
+
+def send_telegram_diff_report(token, chat_id, title, new_df, existing_df, deleted_df, columns):
+    """
+    Sends a New/Existing/Removed signal-diff report to Telegram.
+    Returns False (without sending) only if all three sections are empty.
+    """
+    if new_df.empty and existing_df.empty and deleted_df.empty:
+        return False
+
+    full_message = generate_diff_report_text(title, new_df, existing_df, deleted_df, columns)
+
+    # Telegram character limit is 4096. Truncate if too long (simple approach,
+    # same as send_telegram_report — may cut a fenced code block mid-table).
+    if len(full_message) > 4000:
+        full_message = full_message[:3990] + "\n(Truncated...)\n```"
+
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = {
+        "chat_id": chat_id,
+        "text": full_message,
+        "parse_mode": "Markdown"
+    }
+
+    try:
+        response = requests.post(url, json=payload, timeout=10)
+        return response.status_code == 200
+    except Exception as e:
+        print(f"Error sending Telegram diff report: {e}")
         return False

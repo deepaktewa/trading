@@ -1,0 +1,538 @@
+"""
+app.py – MyScreener Streamlit UI
+
+Run with:
+  conda run -n myscreener streamlit run app.py
+
+Pages
+─────
+  📊 Dashboard       – DB summary, all stocks table
+  🔍 Stock Viewer    – browse every section for a saved stock
+  ➕ Scrape Stock    – fetch + save a new stock (or refresh existing)
+  🗑️  Delete Stock   – remove one or all stocks from DB
+  ⚙️  Settings       – view/edit cookies
+"""
+
+from __future__ import annotations
+
+import sys
+import json
+import time
+import threading
+import logging
+from pathlib import Path
+from io import StringIO
+
+import streamlit as st
+import pandas as pd
+import plotly.graph_objects as go
+
+# ── add project dir to path so imports work ───────────────────────────────────
+sys.path.insert(0, str(Path(__file__).parent))
+
+import config
+import storage
+import scraper
+import parser as p
+from bs4 import BeautifulSoup
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Page config
+# ─────────────────────────────────────────────────────────────────────────────
+st.set_page_config(
+    page_title="MyScreener",
+    page_icon="📈",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+SECTIONS = [
+    ("quarters",      "Quarterly Results"),
+    ("profit-loss",   "Profit & Loss"),
+    ("balance-sheet", "Balance Sheet"),
+    ("cash-flow",     "Cash Flows"),
+    ("ratios",        "Ratios"),
+]
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Helpers
+# ─────────────────────────────────────────────────────────────────────────────
+
+def table_to_df(table_data: dict) -> pd.DataFrame:
+    """Convert our internal {headers, rows} dict to a pandas DataFrame."""
+    headers = table_data.get("headers", [])
+    rows    = table_data.get("rows", [])
+    if not rows:
+        return pd.DataFrame()
+
+    records = []
+    for row in rows:
+        label    = row.get("label", "")
+        exp_mark = " ▸" if row.get("expandable") else ""
+        rec = {"Particulars": label + exp_mark}
+        for i, h in enumerate(headers):
+            vals = row.get("values", [])
+            rec[h] = vals[i] if i < len(vals) else ""
+        records.append(rec)
+
+        # Expanded children (indented)
+        for child in row.get("children", []):
+            c_rec = {"Particulars": "    └ " + child.get("label", "")}
+            for i, h in enumerate(headers):
+                vals = child.get("values", [])
+                c_rec[h] = vals[i] if i < len(vals) else ""
+            records.append(c_rec)
+
+    df = pd.DataFrame(records)
+    df = df.set_index("Particulars")
+    return df
+
+
+def shp_to_df(shp_data: dict, period: str) -> pd.DataFrame:
+    return table_to_df(shp_data.get(period, {}))
+
+
+def ratios_to_df(ratios: dict) -> pd.DataFrame:
+    rows = [{"Ratio": k, "Value": v} for k, v in ratios.items()]
+    return pd.DataFrame(rows).set_index("Ratio") if rows else pd.DataFrame()
+
+
+def delete_stock_data(symbol: str) -> str:
+    """Delete all DB rows for *symbol*. Returns a status message."""
+    conn = storage.get_connection()
+    symbol = symbol.upper()
+    stock = conn.execute("SELECT * FROM stocks WHERE symbol=?", (symbol,)).fetchone()
+    if not stock:
+        conn.execute("DELETE FROM scrape_log WHERE symbol=?", (symbol,))
+        conn.commit()
+        return f"⚠️ {symbol} found only in scrape_log – removed."
+    cid = stock["company_id"]
+    conn.execute("DELETE FROM ratios           WHERE company_id=?", (cid,))
+    conn.execute("DELETE FROM financial_tables WHERE company_id=?", (cid,))
+    conn.execute("DELETE FROM shareholding     WHERE company_id=?", (cid,))
+    conn.execute("DELETE FROM stocks           WHERE company_id=?", (cid,))
+    conn.execute("DELETE FROM scrape_log       WHERE symbol=?",     (symbol,))
+    conn.commit()
+    return f"✅ {symbol} deleted successfully."
+
+
+def scrape_and_save(symbol: str, log_area) -> bool:
+    """
+    Full scrape pipeline for one symbol.
+    Logs progress into *log_area* (a st.empty placeholder).
+    Returns True on success.
+    """
+    logs: list[str] = []
+
+    def emit(msg: str):
+        logs.append(msg)
+        log_area.code("\n".join(logs))
+
+    emit(f"🔄 Starting scrape for {symbol} …")
+    session = scraper.build_session()
+
+    emit("📡 Fetching company page …")
+    resp, is_consolidated = scraper.fetch_company_page(symbol, session)
+    if resp is None:
+        emit(f"❌ Could not fetch page. Check cookies in config.py.")
+        return False
+
+    emit(f"✔ Got page ({len(resp.content):,} bytes, consolidated={is_consolidated})")
+    soup = BeautifulSoup(resp.content, "lxml")
+
+    meta = p.parse_meta(soup)
+    meta["is_consolidated"] = is_consolidated
+    company_id   = meta.get("company_id")
+    warehouse_id = meta.get("warehouse_id")
+
+    if not company_id:
+        emit("❌ company_id not found – aborting.")
+        return False
+
+    emit(f"🏢 {meta.get('name')}  |  ID={company_id}  |  Sector={meta.get('sector')}")
+
+    # Delete existing data first (replace mode)
+    delete_stock_data(symbol)
+    emit("🗑️  Existing data cleared (replace mode)")
+
+    storage.upsert_stock(meta)
+    storage.log_start(symbol)
+    emit("💾 Meta saved")
+
+    # Ratios
+    ratios = p.parse_ratios(soup)
+    if warehouse_id:
+        emit("📡 Fetching quick ratios …")
+        qr = scraper.fetch_quick_ratios(warehouse_id, session)
+        if qr and qr.status_code == 200:
+            ratios.update(p.parse_quick_ratios(qr.text))
+    storage.save_ratios(company_id, ratios)
+    emit(f"💾 Ratios saved ({len(ratios)} items)")
+
+    # Financial tables
+    for section_id, title in SECTIONS:
+        emit(f"📡 Fetching '{title}' …")
+        table_data = p.parse_financial_section(soup, section_id)
+        exp_rows   = [r for r in table_data["rows"] if r["expandable"]]
+        for row in exp_rows:
+            parent  = row["meta"].get("parent", "")
+            payload = scraper.fetch_schedule(company_id, parent, section_id, session)
+            if payload:
+                p.merge_schedule_rows(table_data, parent, payload)
+        storage.save_financial_table(company_id, section_id, table_data)
+        exp_children = sum(len(r.get("children", [])) for r in table_data["rows"])
+        emit(f"   💾 '{section_id}' – {len(table_data['rows'])} rows, {exp_children} sub-rows")
+
+    # Shareholding
+    emit("📡 Fetching shareholding …")
+    shp_data = p.parse_shareholding(soup)
+    for period in ("quarterly", "yearly"):
+        for row in shp_data.get(period, {}).get("rows", []):
+            if not row["expandable"]:
+                continue
+            cls     = row["meta"].get("classification", "")
+            payload = scraper.fetch_shareholders(company_id, cls, period, session)
+            if payload:
+                p.merge_shareholder_rows(shp_data, cls, period, payload)
+    storage.save_shareholding(company_id, shp_data)
+    emit("   💾 Shareholding saved")
+
+    storage.log_done(symbol)
+    emit(f"\n✅ {symbol} scrape complete!")
+    return True
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Sidebar navigation
+# ─────────────────────────────────────────────────────────────────────────────
+
+with st.sidebar:
+    st.image("https://cdn-static.screener.in/img/logo-black.f44abb4998d1.svg", width=160)
+    st.markdown("---")
+    page = st.radio(
+        "Navigate",
+        ["📊 Dashboard", "🔍 Stock Viewer", "➕ Scrape Stock", "🗑️ Delete Stock", "⚙️ Settings"],
+        label_visibility="collapsed",
+    )
+    st.markdown("---")
+    all_stocks = storage.get_all_stocks()
+    st.caption(f"**{len(all_stocks)}** stocks in DB · `{config.DB_PATH}`")
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# PAGE: Dashboard
+# ═════════════════════════════════════════════════════════════════════════════
+if page == "📊 Dashboard":
+    st.title("📊 Dashboard")
+
+    # ── KPI cards ────────────────────────────────────────────────────────────
+    stats  = storage.get_scrape_stats()
+    done   = stats.get("done", 0)
+    error  = stats.get("error", 0)
+    inp    = stats.get("in_progress", 0)
+    total  = len(all_stocks)
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Total Stocks",  total)
+    c2.metric("✅ Done",        done)
+    c3.metric("❌ Errors",      error)
+    c4.metric("🔄 In Progress", inp)
+
+    st.markdown("---")
+
+    # ── Stocks table ──────────────────────────────────────────────────────────
+    st.subheader("All Stocks")
+    if all_stocks:
+        df = pd.DataFrame(all_stocks)
+        # pick useful display columns
+        show_cols = [c for c in ["symbol", "name", "sector", "industry",
+                                  "is_consolidated", "last_scraped"] if c in df.columns]
+        df_show = df[show_cols].copy()
+        df_show["is_consolidated"] = df_show["is_consolidated"].map({1: "✔", 0: "✗"})
+        df_show = df_show.rename(columns={
+            "symbol": "Symbol", "name": "Name", "sector": "Sector",
+            "industry": "Industry", "is_consolidated": "Consol.", "last_scraped": "Last Scraped",
+        })
+        st.dataframe(df_show, use_container_width=True, height=400)
+
+        # ── Sector distribution pie ───────────────────────────────────────────
+        if "sector" in df.columns and df["sector"].notna().any():
+            st.subheader("Sector Distribution")
+            sector_counts = df["sector"].value_counts().reset_index()
+            sector_counts.columns = ["Sector", "Count"]
+            fig = go.Figure(go.Pie(
+                labels=sector_counts["Sector"],
+                values=sector_counts["Count"],
+                hole=0.4,
+                textinfo="label+percent",
+            ))
+            fig.update_layout(height=400, margin=dict(t=20, b=20))
+            st.plotly_chart(fig, use_container_width=True)
+    else:
+        st.info("No stocks in database yet. Use **➕ Scrape Stock** to add one.")
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# PAGE: Stock Viewer
+# ═════════════════════════════════════════════════════════════════════════════
+elif page == "🔍 Stock Viewer":
+    st.title("🔍 Stock Viewer")
+
+    if not all_stocks:
+        st.warning("No stocks in DB yet.")
+        st.stop()
+
+    symbols = sorted([s["symbol"] for s in all_stocks])
+    col1, col2 = st.columns([2, 5])
+    with col1:
+        selected = st.selectbox("Choose a stock", symbols)
+
+    stock_row = next((s for s in all_stocks if s["symbol"] == selected), None)
+    if not stock_row:
+        st.stop()
+
+    company_id = stock_row["company_id"]
+
+    with col2:
+        st.markdown(f"### {stock_row.get('name', selected)}")
+        st.caption(
+            f"**Sector:** {stock_row.get('sector','–')} &nbsp;|&nbsp; "
+            f"**Industry:** {stock_row.get('industry','–')} &nbsp;|&nbsp; "
+            f"**Consolidated:** {'✔' if stock_row.get('is_consolidated') else '✗'} &nbsp;|&nbsp; "
+            f"**Last scraped:** {stock_row.get('last_scraped','–')[:19] if stock_row.get('last_scraped') else '–'}"
+        )
+
+    st.markdown("---")
+    tab_names = ["📌 Ratios"] + [t for _, t in SECTIONS] + ["👥 Shareholding"]
+    tabs = st.tabs(tab_names)
+
+    # ── Ratios tab ────────────────────────────────────────────────────────────
+    with tabs[0]:
+        ratios = storage.get_latest_ratios(company_id)
+        if not ratios:
+            st.info("No ratio data.")
+        else:
+            # Split into 3 columns for compact display
+            items = list(ratios.items())
+            n = len(items)
+            chunk = max(1, (n + 2) // 3)
+            rc1, rc2, rc3 = st.columns(3)
+            for col, chunk_items in zip(
+                [rc1, rc2, rc3],
+                [items[:chunk], items[chunk:2*chunk], items[2*chunk:]]
+            ):
+                with col:
+                    for k, v in chunk_items:
+                        col.metric(label=k, value=str(v) if v is not None else "–")
+
+    # ── Financial tables ──────────────────────────────────────────────────────
+    for i, (section_id, title) in enumerate(SECTIONS):
+        with tabs[i + 1]:
+            table_data = storage.get_latest_financial_table(company_id, section_id)
+            if not table_data or not table_data.get("rows"):
+                st.info(f"No {title} data.")
+                continue
+
+            df = table_to_df(table_data)
+            st.dataframe(df, use_container_width=True, height=450)
+
+            # Chart for key numeric rows
+            st.markdown("#### Trend Chart")
+            numeric_rows = [
+                r["label"] for r in table_data["rows"]
+                if not r.get("expandable") and any(
+                    isinstance(v, (int, float)) for v in r.get("values", [])
+                )
+            ]
+            if numeric_rows:
+                chart_row = st.selectbox(
+                    "Row to chart", numeric_rows, key=f"chart_{section_id}"
+                )
+                row_obj = next(
+                    (r for r in table_data["rows"] if r["label"] == chart_row), None
+                )
+                if row_obj:
+                    headers = table_data.get("headers", [])
+                    vals = [
+                        v if isinstance(v, (int, float)) else None
+                        for v in row_obj.get("values", [])
+                    ]
+                    fig = go.Figure(go.Bar(x=headers, y=vals, marker_color="steelblue"))
+                    fig.update_layout(
+                        title=chart_row,
+                        height=320,
+                        margin=dict(t=40, b=20),
+                        xaxis_tickangle=-45,
+                    )
+                    st.plotly_chart(fig, use_container_width=True)
+
+    # ── Shareholding tab ──────────────────────────────────────────────────────
+    with tabs[-1]:
+        conn = storage.get_connection()
+        shp_row = conn.execute(
+            "SELECT data FROM shareholding WHERE company_id=? ORDER BY scraped_at DESC LIMIT 1",
+            (company_id,)
+        ).fetchone()
+
+        if not shp_row:
+            st.info("No shareholding data.")
+        else:
+            shp_data = json.loads(shp_row["data"])
+            for period in ("quarterly", "yearly"):
+                st.markdown(f"**{period.capitalize()}**")
+                df_shp = shp_to_df(shp_data, period)
+                if not df_shp.empty:
+                    st.dataframe(df_shp, use_container_width=True)
+                else:
+                    st.caption("No data.")
+                st.markdown("")
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# PAGE: Scrape Stock
+# ═════════════════════════════════════════════════════════════════════════════
+elif page == "➕ Scrape Stock":
+    st.title("➕ Scrape Stock")
+    st.markdown(
+        "Enter an NSE/BSE symbol to fetch all data from screener.in and save it to the DB. "
+        "If the stock already exists it will be **replaced** with fresh data."
+    )
+
+    col1, col2 = st.columns([3, 1])
+    with col1:
+        symbol_input = st.text_input(
+            "Stock Symbol", placeholder="e.g. INFY, TCS, DIVISLAB",
+            help="Use the exact NSE/BSE ticker shown on screener.in"
+        ).strip().upper()
+    with col2:
+        st.markdown("<br>", unsafe_allow_html=True)
+        scrape_btn = st.button("🚀 Fetch & Save", use_container_width=True, type="primary")
+
+    # Show existing status if symbol already in DB
+    if symbol_input:
+        existing = next((s for s in all_stocks if s["symbol"] == symbol_input), None)
+        if existing:
+            st.info(
+                f"**{symbol_input}** is already in DB "
+                f"(last scraped: {str(existing.get('last_scraped','?'))[:19]}). "
+                f"Clicking **Fetch & Save** will replace all existing data."
+            )
+
+    if scrape_btn and symbol_input:
+        log_area = st.empty()
+        with st.spinner(f"Scraping {symbol_input} …"):
+            ok = scrape_and_save(symbol_input, log_area)
+        if ok:
+            st.success(f"✅ {symbol_input} saved successfully! Go to **🔍 Stock Viewer** to explore.")
+            st.balloons()
+        else:
+            st.error("❌ Scrape failed. Check the log above and verify your cookies in ⚙️ Settings.")
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# PAGE: Delete Stock
+# ═════════════════════════════════════════════════════════════════════════════
+elif page == "🗑️ Delete Stock":
+    st.title("🗑️ Delete Stock")
+
+    if not all_stocks:
+        st.info("Database is empty.")
+        st.stop()
+
+    st.markdown("### Delete a single stock")
+    symbols_in_db = sorted([s["symbol"] for s in all_stocks])
+    col1, col2 = st.columns([3, 1])
+    with col1:
+        del_symbol = st.selectbox("Select stock to delete", symbols_in_db)
+    with col2:
+        st.markdown("<br>", unsafe_allow_html=True)
+        del_btn = st.button("🗑️ Delete", use_container_width=True, type="primary")
+
+    if del_symbol:
+        s = next((x for x in all_stocks if x["symbol"] == del_symbol), {})
+        conn = storage.get_connection()
+        cid  = s.get("company_id")
+        counts = {
+            "ratios":    conn.execute("SELECT COUNT(*) FROM ratios           WHERE company_id=?", (cid,)).fetchone()[0],
+            "financial": conn.execute("SELECT COUNT(*) FROM financial_tables WHERE company_id=?", (cid,)).fetchone()[0],
+            "sharing":   conn.execute("SELECT COUNT(*) FROM shareholding     WHERE company_id=?", (cid,)).fetchone()[0],
+        }
+        st.caption(
+            f"**{s.get('name','?')}** · ratios rows: {counts['ratios']} · "
+            f"financial rows: {counts['financial']} · shareholding rows: {counts['sharing']}"
+        )
+
+    if del_btn and del_symbol:
+        msg = delete_stock_data(del_symbol)
+        st.success(msg)
+        st.rerun()
+
+    st.markdown("---")
+    st.markdown("### ⚠️ Wipe entire database")
+    with st.expander("Danger zone – delete ALL stocks"):
+        st.warning("This will **permanently delete** all stocks, ratios, financials, and logs.")
+        confirm_text = st.text_input("Type **DELETE ALL** to confirm", key="wipe_confirm")
+        wipe_btn = st.button("💣 Wipe Database", type="primary")
+        if wipe_btn:
+            if confirm_text == "DELETE ALL":
+                conn = storage.get_connection()
+                for tbl in ["ratios", "financial_tables", "shareholding", "scrape_log", "stocks"]:
+                    conn.execute(f"DELETE FROM {tbl}")
+                conn.commit()
+                st.success("✅ Database wiped.")
+                st.rerun()
+            else:
+                st.error("Confirmation text didn't match. Nothing deleted.")
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# PAGE: Settings
+# ═════════════════════════════════════════════════════════════════════════════
+elif page == "⚙️ Settings":
+    st.title("⚙️ Settings")
+
+    st.markdown("### screener.in Cookies")
+    st.markdown(
+        "Open [screener.in](https://www.screener.in) in Chrome → **F12** → "
+        "**Application** → **Cookies** → copy the values below."
+    )
+
+    col1, col2 = st.columns(2)
+    with col1:
+        new_session = st.text_input("sessionid", value=config.COOKIES.get("sessionid", ""),
+                                     type="password")
+    with col2:
+        new_csrf    = st.text_input("csrftoken",  value=config.COOKIES.get("csrftoken", ""),
+                                     type="password")
+
+    if st.button("💾 Save Cookies to config.py"):
+        cfg_path = Path(__file__).parent / "config.py"
+        text     = cfg_path.read_text()
+        import re
+        text = re.sub(r'"sessionid":\s*"[^"]*"', f'"sessionid": "{new_session}"', text)
+        text = re.sub(r'"csrftoken":\s*"[^"]*"', f'"csrftoken":  "{new_csrf}"',   text)
+        cfg_path.write_text(text)
+        config.COOKIES["sessionid"] = new_session
+        config.COOKIES["csrftoken"] = new_csrf
+        st.success("✅ Cookies saved to config.py. Restart the app if scraping fails.")
+
+    st.markdown("---")
+    st.markdown("### Database")
+    st.code(f"Path: {Path(config.DB_PATH).resolve()}")
+    stats = storage.get_scrape_stats()
+    st.table(pd.DataFrame(
+        [{"Status": k, "Count": v} for k, v in stats.items()]
+    ).set_index("Status") if stats else pd.DataFrame())
+
+    st.markdown("---")
+    st.markdown("### Scrape Log")
+    conn = storage.get_connection()
+    log_rows = conn.execute(
+        "SELECT symbol, status, message, started_at, finished_at "
+        "FROM scrape_log ORDER BY finished_at DESC LIMIT 100"
+    ).fetchall()
+    if log_rows:
+        df_log = pd.DataFrame([dict(r) for r in log_rows])
+        st.dataframe(df_log, use_container_width=True, height=350)
+    else:
+        st.info("No scrape log entries yet.")

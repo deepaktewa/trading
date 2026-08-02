@@ -2169,7 +2169,7 @@ def clean_today_candles(verbose=True):
     print(f"Cleanup Complete. Scanned {count} files. Removed today's candle from {cleaned} files.")
 
 
-def Super_Strategy(ticker, verbose=False, force_refresh=False):
+def Super_Strategy(ticker, verbose=False, force_refresh=False, rec_lookup=None, batch_mode=False):
     global SUPER_STRATEGY_HISTORY_CACHE
     """
     Super Strategy (20% Rally):
@@ -2181,6 +2181,11 @@ def Super_Strategy(ticker, verbose=False, force_refresh=False):
     - Sell when high >= Target
     - Different rallies' trades CAN coexist simultaneously
     - Resume from Super_Last_Processed_Date - 8 days
+
+    rec_lookup: optional {ticker: Super_Last_Processed_Date} dict to avoid
+    re-reading recommendations.csv per ticker (used by run_parallel_super).
+    batch_mode: if True, returns the rec_entry dict instead of writing it to
+    recommendations.csv immediately, so the caller can batch the write.
     """
     import pandas as pd
     import os
@@ -2218,7 +2223,11 @@ def Super_Strategy(ticker, verbose=False, force_refresh=False):
     # --- 2. Determine Resume Date ---
     last_processed = None
     try:
-        if os.path.exists(REC_FILE):
+        if rec_lookup is not None:
+            val = rec_lookup.get(ticker)
+            if val and str(val).strip() not in ('', 'nan', 'None'):
+                last_processed = pd.to_datetime(val)
+        elif os.path.exists(REC_FILE):
             rec_df_chk = pd.read_csv(REC_FILE, dtype=str)
             ticker_rec = rec_df_chk[rec_df_chk['Ticker'] == ticker]
             if not ticker_rec.empty and 'Super_Last_Processed_Date' in ticker_rec.columns:
@@ -2541,6 +2550,11 @@ def Super_Strategy(ticker, verbose=False, force_refresh=False):
         'Super_Run_Date': today_str,
     }
 
+    if batch_mode:
+        if verbose:
+            print(f"Super Strategy {ticker}: Signal={super_signal}, RS={super_rs_price}, Target={super_target}")
+        return rec_entry
+
     with csv_lock:
         rec_df = pd.DataFrame()
         if os.path.exists(REC_FILE):
@@ -2562,29 +2576,63 @@ def Super_Strategy(ticker, verbose=False, force_refresh=False):
     if verbose:
         print(f"Super Strategy {ticker}: Signal={super_signal}, RS={super_rs_price}, Target={super_target}")
 
-def process_ticker_batch(ticker, force_refresh=False):
+def process_ticker_batch(ticker, force_refresh=False, rec_lookup=None):
     """
-    Runs Super, RSI20 and BB strategies for a single ticker sequentially.
+    Runs the Super strategy for a single ticker in batch mode (returns the
+    rec_entry dict instead of writing recommendations.csv itself).
     """
     try:
-        Super_Strategy(ticker, verbose=False, force_refresh=force_refresh)
-        RSI20_Strategy(ticker, verbose=False, force_refresh=force_refresh)
-        BB_Strategy(ticker, verbose=False, force_refresh=force_refresh)
-        return ticker, True
+        rec_entry = Super_Strategy(ticker, verbose=False, force_refresh=force_refresh,
+                                    rec_lookup=rec_lookup, batch_mode=True)
+        return ticker, True, rec_entry
     except Exception as e:
         print(f"Error processing batch for {ticker}: {e}")
-        return ticker, False
+        return ticker, False, None
 
 def run_parallel_super(tickers, workers=8, force_refresh=False, progress_callback=None):
     """
-    Runs Super/RSI20/BB strategies for each ticker one at a time (serial).
+    Runs the Super strategy for each ticker one at a time (serial).
     The workers parameter is kept for API compatibility but is ignored.
+
+    recommendations.csv is read once before the loop and written once after,
+    instead of being read/written per ticker, to avoid O(n^2) disk I/O.
     """
+    CACHE_DIR = "cached_results"
+    REC_FILE = os.path.join(CACHE_DIR, "recommendations.csv")
+    if not os.path.exists(CACHE_DIR):
+        os.makedirs(CACHE_DIR)
+
+    with csv_lock:
+        rec_df = safe_read_csv(REC_FILE) if os.path.exists(REC_FILE) else pd.DataFrame(columns=['Ticker'])
+        if rec_df.empty:
+            rec_df = pd.DataFrame(columns=['Ticker'])
+        if 'Ticker' not in rec_df.columns:
+            rec_df['Ticker'] = ''
+
+    rec_lookup = {}
+    if 'Super_Last_Processed_Date' in rec_df.columns:
+        rec_lookup = dict(zip(rec_df['Ticker'], rec_df['Super_Last_Processed_Date']))
+
     total = len(tickers)
+    collected_entries = []
     for i, ticker in enumerate(tickers, 1):
         if progress_callback:
             progress_callback(i, total)
-        process_ticker_batch(ticker, force_refresh=force_refresh)
+        _, ok, rec_entry = process_ticker_batch(ticker, force_refresh=force_refresh, rec_lookup=rec_lookup)
+        if ok and rec_entry:
+            collected_entries.append(rec_entry)
+
+    if collected_entries:
+        with csv_lock:
+            for entry in collected_entries:
+                idx = rec_df[rec_df['Ticker'] == entry['Ticker']].index
+                if not idx.empty:
+                    for key, val in entry.items():
+                        rec_df.at[idx[0], key] = str(val) if val is not None else ''
+                else:
+                    rec_df = pd.concat([rec_df, pd.DataFrame([entry]).astype(str)], ignore_index=True)
+            safe_write_csv(rec_df, REC_FILE, index=False)
+
     print(f"Serial Batch: Completed {total}/{total} tickers.")
 
 
@@ -3071,26 +3119,42 @@ def BB_Strategy(ticker, verbose=True, force_refresh=False):
 
 def Knoxville_Strategy(ticker, verbose=True, force_refresh=False):
     """
-    Rob Booker - Knoxville Divergence Strategy:
-    - look_back = 30
-    - mom_period = 20
-    - rsi_period = 14
-    - ob = 70, os = 30
-    - BULLISH KD (BUY): Price at 30-period Low, RSI < 30, and Momentum was > 0 
-      somewhere in the lookback window (specifically between 5 and 30 bars ago).
-    - BEARISH KD (SELL): Price at 30-period High, RSI > 70, and Momentum was < 0 
-      somewhere in lookback window.
+    Rob Booker - Knoxville Divergence Strategy (RB_KnoxDiv port, final version).
+    Settings: Bars Back=150, RSI Period=21, Momentum Period=20.
+
+    Key insight: BOTH the signal bar AND the anchor bar must be new highs/lows
+    (within a Momentum-Period-bar window), not just the signal bar.
+
+    BEARISH / SELL:
+      1. high[cur] == highest(high, mom_period)                  -> new high in 20-bar window
+      2. bar_up = FIRST i in [5..bars_back] where:
+             is_highest[cur-i] == True                           -> anchor is also a new high
+         AND ROC%[cur] < ROC%[cur-i]                              -> momentum diverging down
+      3. RSI(21) > 70 anywhere between cur and anchor
+      4. high[cur] > high[anchor]
+      -> LINE from anchor (lower price) to current bar (higher price) = SELL
+
+    BULLISH / BUY:
+      Mirror: new low in 20-bar window, anchor is also a new low,
+      ROC%[cur] > ROC%[anchor], RSI < 30, low[cur] < low[anchor]
+      -> LINE from anchor (higher price) to current bar (lower price) = BUY
     """
     import pandas as pd
     import os
     import numpy as np
     from datetime import datetime
-    
+
     CACHE_DIR = "cached_results"
     REC_FILE = os.path.join(CACHE_DIR, "recommendations.csv")
     KV_HIST_FILE = os.path.join(CACHE_DIR, "knoxville_history.csv")
     STRATEGY_START = None
-    
+
+    BARS_BACK = 150
+    RSI_PERIOD = 21
+    MOM_PERIOD = 20  # ROC period
+    OB = 70.0
+    OS_ = 30.0
+
     if not os.path.exists(CACHE_DIR):
         os.makedirs(CACHE_DIR)
 
@@ -3118,35 +3182,105 @@ def Knoxville_Strategy(ticker, verbose=True, force_refresh=False):
         if verbose: print(f"{ticker}: Missing OHLC columns.")
         return
 
-    # --- 2. Calculate Indicators ---
-    # Momentum: close - close[20]
-    df['mom'] = df['close'] - df['close'].shift(20)
-    
-    # RSI (14)
-    rsi_ind = RSIIndicator(close=df['close'], window=14)
-    df['rsi'] = rsi_ind.rsi()
-    
-    # Highest High / Lowest Low (30) with min_periods=1
-    df['hh'] = df['high'].rolling(window=30, min_periods=1).max()
-    df['ll'] = df['low'].rolling(window=30, min_periods=1).min()
-    
+    # --- 2. Calculate Indicators (Rob Booker Knoxville Divergence engine) ---
+    # Wilder-smoothed RSI(21)
+    delta = df['close'].diff()
+    gain = delta.clip(lower=0)
+    loss = (-delta).clip(lower=0)
+    avg_gain = gain.ewm(com=RSI_PERIOD - 1, min_periods=RSI_PERIOD).mean()
+    avg_loss = loss.ewm(com=RSI_PERIOD - 1, min_periods=RSI_PERIOD).mean()
+    df['rsi'] = 100 - (100 / (1 + avg_gain / avg_loss.replace(0, np.nan)))
+
+    # ROC% (momentum proxy), kept in the 'mom' column for downstream/UI compatibility
+    close_arr = df['close'].values
+    roc_arr = np.full(len(close_arr), np.nan)
+    for i in range(MOM_PERIOD, len(close_arr)):
+        if close_arr[i - MOM_PERIOD] != 0:
+            roc_arr[i] = (close_arr[i] - close_arr[i - MOM_PERIOD]) / close_arr[i - MOM_PERIOD] * 100
+    df['mom'] = roc_arr
+
     # NEW: Long term highs for history
+    df['52_week_high'] = df['high'].rolling(window=252, min_periods=1).max()
+    df['pct_from_52wk_high'] = ((df['close'] - df['52_week_high']) / df['52_week_high']) * 100
     df['18m_high'] = df['high'].rolling(window=378, min_periods=1).max()
     df['3yr_high'] = df['high'].rolling(window=756, min_periods=1).max()
+    df['pct_from_3yr_high'] = ((df['close'] - df['3yr_high']) / df['3yr_high']) * 100
     df['200_dma'] = df['close'].rolling(window=200, min_periods=1).mean()
-    
-    # Bearish/Bullish conditions
-    def check_mom_neg(x):
-        return (x[:-5] < 0).any()
 
-    def check_mom_pos(x):
-        return (x[:-5] > 0).any()
+    high_arr = df['high'].values
+    low_arr = df['low'].values
+    rsi_arr = df['rsi'].values
+    n = len(df)
 
-    df['has_mom_neg'] = df['mom'].rolling(window=31, min_periods=1).apply(lambda x: (x[:-5] < 0).any(), raw=True)
-    df['has_mom_pos'] = df['mom'].rolling(window=31, min_periods=1).apply(lambda x: (x[:-5] > 0).any(), raw=True)
+    # New-high / new-low flags: is a bar a new high/low within its own
+    # mom_period-bar window. Computed for EVERY bar (not just the signal bar)
+    # because the anchor bar must also satisfy this condition.
+    is_high = (df['high'].rolling(window=MOM_PERIOD, min_periods=1).max() == df['high']).values
+    is_low = (df['low'].rolling(window=MOM_PERIOD, min_periods=1).min() == df['low']).values
 
-    df['kd_bear'] = (df['high'] == df['hh']) & (df['rsi'] > 70) & (df['has_mom_neg'] == 1.0)
-    df['kd_bull'] = (df['low'] == df['ll']) & (df['rsi'] < 30) & (df['has_mom_pos'] == 1.0)
+    kd_bear = np.zeros(n, dtype=bool)
+    kd_bull = np.zeros(n, dtype=bool)
+    ref_bear = np.full(n, -1, dtype=int)
+    ref_bull = np.full(n, -1, dtype=int)
+
+    for idx in range(BARS_BACK, n):
+        # --- BEARISH / SELL ---
+        if is_high[idx]:
+            # Find FIRST i in [5..bars_back] where the anchor is ALSO a new
+            # high AND ROC[cur] < ROC[cur-i] (momentum diverging down)
+            bar_up = 0
+            for i in range(5, BARS_BACK + 1):
+                j = idx - i
+                if j < 0:
+                    break
+                if is_high[j]:
+                    if not (np.isnan(roc_arr[idx]) or np.isnan(roc_arr[j])):
+                        if roc_arr[idx] < roc_arr[j]:
+                            bar_up = i
+                            break  # FIRST qualifying anchor (nearest)
+
+            # RSI must have been overbought somewhere between now and anchor
+            rsi_ob = False
+            if bar_up > 0:
+                for k in range(bar_up + 2):
+                    if idx - k >= 0 and rsi_arr[idx - k] > OB:
+                        rsi_ob = True
+                        break
+
+            if bar_up > 0 and rsi_ob and high_arr[idx] > high_arr[idx - bar_up]:
+                kd_bear[idx] = True
+                ref_bear[idx] = idx - bar_up
+
+        # --- BULLISH / BUY ---
+        if is_low[idx]:
+            # Find FIRST i in [5..bars_back] where the anchor is ALSO a new
+            # low AND ROC[cur] > ROC[cur-i] (momentum diverging up)
+            bar_dn = 0
+            for i in range(5, BARS_BACK + 1):
+                j = idx - i
+                if j < 0:
+                    break
+                if is_low[j]:
+                    if not (np.isnan(roc_arr[idx]) or np.isnan(roc_arr[j])):
+                        if roc_arr[idx] > roc_arr[j]:
+                            bar_dn = i
+                            break  # FIRST qualifying anchor (nearest)
+
+            rsi_os = False
+            if bar_dn > 0:
+                for k in range(bar_dn + 2):
+                    if idx - k >= 0 and rsi_arr[idx - k] < OS_:
+                        rsi_os = True
+                        break
+
+            if bar_dn > 0 and rsi_os and low_arr[idx] < low_arr[idx - bar_dn]:
+                kd_bull[idx] = True
+                ref_bull[idx] = idx - bar_dn
+
+    df['kd_bear'] = kd_bear
+    df['kd_bull'] = kd_bull
+    df['ref_bear'] = ref_bear
+    df['ref_bull'] = ref_bull
 
     STRATEGY_START = df.index[0]
     # Filter for strategy start
@@ -3157,8 +3291,15 @@ def Knoxville_Strategy(ticker, verbose=True, force_refresh=False):
 
     latest_rsi = round(df_strategy.iloc[-1]['rsi'], 2) if not pd.isna(df_strategy.iloc[-1]['rsi']) else 0
     latest_mom = round(df_strategy.iloc[-1]['mom'], 2) if not pd.isna(df_strategy.iloc[-1]['mom']) else 0
+    latest_close = df_strategy.iloc[-1]['close']
+    latest_pct_52w = round(df_strategy.iloc[-1]['pct_from_52wk_high'], 2) if not pd.isna(df_strategy.iloc[-1]['pct_from_52wk_high']) else None
+    latest_pct_3yr = round(df_strategy.iloc[-1]['pct_from_3yr_high'], 2) if not pd.isna(df_strategy.iloc[-1]['pct_from_3yr_high']) else None
 
     # --- 3. Load History & Manage Trades ---
+    # Every kd_bull bar records its own BUY trade (even if other trades are still
+    # open), and every open trade independently watches for its own kd_bear to
+    # close it — trades can coexist/overlap, mirroring Super Strategy's model.
+    # No individual signal is ever skipped because another trade is open.
     with csv_lock:
         hist_df = pd.DataFrame()
         if os.path.exists(KV_HIST_FILE):
@@ -3172,137 +3313,183 @@ def Knoxville_Strategy(ticker, verbose=True, force_refresh=False):
                 hist_df = pd.DataFrame()
 
     # Ensure columns
-    cols = ['Ticker', 'Signal Type', 'Buy_Date', 'Sell_Date', 'Buy_Price', 'Sell_Price', 'Gain_Pct', 'Days_Held', 'RSI_at_Buy', 'Mom_at_Buy']
+    cols = ['Ticker', 'Signal Type', 'Buy_Date', 'Sell_Date', 'Buy_Price', 'Sell_Price', 'Gain_Pct', 'Days_Held',
+            'RSI_at_Buy', 'Mom_at_Buy', 'Buy_Anchor_Date', 'Buy_Anchor_Price', 'Sell_Anchor_Date', 'Sell_Anchor_Price']
     for col in cols:
         if col not in hist_df.columns:
             hist_df[col] = pd.NA
 
     ticker_hist = hist_df[hist_df['Ticker'] == ticker].copy() if not hist_df.empty else pd.DataFrame()
-    open_trade = ticker_hist[ticker_hist['Sell_Date'].isna()] if not ticker_hist.empty else pd.DataFrame()
-    
+
     if force_refresh:
         ticker_hist = pd.DataFrame()
-        open_trade = pd.DataFrame()
+        # Purge this ticker's existing rows on disk too, otherwise the full
+        # rescan below re-adds every kd_bull/kd_bear as a duplicate of what's
+        # already there.
+        if os.path.exists(KV_HIST_FILE):
+            with csv_lock:
+                h_df = pd.read_csv(KV_HIST_FILE)
+                if 'Ticker' in h_df.columns and (h_df['Ticker'] == ticker).any():
+                    h_df = h_df[h_df['Ticker'] != ticker]
+                    h_df.to_csv(KV_HIST_FILE, index=False)
 
+    known_buy_dates = set(ticker_hist['Buy_Date'].dropna()) if not ticker_hist.empty else set()
+    open_trades_hist = ticker_hist[ticker_hist['Sell_Date'].isna() & ticker_hist['Buy_Date'].notna()] if not ticker_hist.empty else pd.DataFrame()
+
+    new_entries = []   # brand-new BUY trades (possibly already closed within this same scan)
+    updated_rows = []  # (buy_dt, sell_date, sell_price, gain, days, sell_anchor_date, sell_anchor_price) for previously-open trades
+
+    # --- 3a. Re-check previously-open trades for a SELL (kd_bear) ---
+    for _, row_open in open_trades_hist.iterrows():
+        buy_dt = row_open['Buy_Date']
+        future_df = df_strategy[df_strategy.index > buy_dt]
+        sell_mask = future_df['kd_bear']
+        if sell_mask.any():
+            sell_row = future_df[sell_mask].iloc[0]
+            sell_date = sell_row.name
+            sell_price = round(sell_row['close'], 4)
+            buy_price = float(row_open['Buy_Price'])
+            gain = round(((sell_price - buy_price) / buy_price) * 100, 2)
+            days = (sell_date - buy_dt).days
+            ref_pos = int(sell_row['ref_bear'])
+            sell_anchor_date = df.index[ref_pos].strftime('%Y-%m-%d') if ref_pos >= 0 else ''
+            sell_anchor_price = round(df.iloc[ref_pos]['high'], 4) if ref_pos >= 0 else None
+            updated_rows.append((buy_dt, sell_date, sell_price, gain, days, sell_anchor_date, sell_anchor_price))
+
+    # --- 3b. Every kd_bull bar not already recorded starts its own new trade ---
+    for dt, row in df_strategy.iterrows():
+        if not row['kd_bull'] or dt in known_buy_dates:
+            continue
+
+        buy_date = dt
+        buy_price = round(row['close'], 4)
+
+        ref_pos = int(row['ref_bull'])
+        buy_anchor_date = df.index[ref_pos].strftime('%Y-%m-%d') if ref_pos >= 0 else ''
+        buy_anchor_price = round(df.iloc[ref_pos]['low'], 4) if ref_pos >= 0 else None
+
+        # Resolve its own SELL (kd_bear) immediately, if one already exists ahead of it
+        future_sell_df = df_strategy[df_strategy.index > buy_date]
+        sell_mask = future_sell_df['kd_bear']
+        sell_date_val = None
+        sell_price_val = None
+        gain_pct = None
+        days_held = -1
+        sell_anchor_date_val = ''
+        sell_anchor_price_val = None
+        if sell_mask.any():
+            sell_row = future_sell_df[sell_mask].iloc[0]
+            sell_date_val = sell_row.name
+            sell_price_val = round(sell_row['close'], 4)
+            gain_pct = round(((sell_price_val - buy_price) / buy_price) * 100, 2)
+            days_held = (sell_date_val - buy_date).days
+            ref_pos_s = int(sell_row['ref_bear'])
+            sell_anchor_date_val = df.index[ref_pos_s].strftime('%Y-%m-%d') if ref_pos_s >= 0 else ''
+            sell_anchor_price_val = round(df.iloc[ref_pos_s]['high'], 4) if ref_pos_s >= 0 else None
+
+        new_entries.append({
+            'Ticker': ticker,
+            'Signal Type': 'Bullish KD',
+            'Buy_Date': buy_date.strftime('%Y-%m-%d'),
+            'Buy_Price': buy_price,
+            'RSI_at_Buy': round(row['rsi'], 2),
+            'Mom_at_Buy': round(row['mom'], 2),
+            'Buy_Anchor_Date': buy_anchor_date,
+            'Buy_Anchor_Price': buy_anchor_price,
+            'Sell_Date': sell_date_val.strftime('%Y-%m-%d') if sell_date_val is not None else None,
+            'Sell_Price': sell_price_val,
+            'Gain_Pct': gain_pct,
+            'Days_Held': days_held,
+            'Sell_Anchor_Date': sell_anchor_date_val if sell_date_val is not None else '',
+            'Sell_Anchor_Price': sell_anchor_price_val,
+            'Pct_From_18M_High': round(((buy_price - df.loc[buy_date, '18m_high']) / df.loc[buy_date, '18m_high']) * 100, 2),
+            'Pct_From_3Y_High': round(((buy_price - df.loc[buy_date, '3yr_high']) / df.loc[buy_date, '3yr_high']) * 100, 2),
+            'Pct_From_200_DMA': round(((buy_price - df.loc[buy_date, '200_dma']) / df.loc[buy_date, '200_dma']) * 100, 2) if df.loc[buy_date, '200_dma'] > 0 else 0
+        })
+
+    # --- 3c. Persist updates + new entries in one write ---
+    if updated_rows or new_entries:
+        with csv_lock:
+            h_df = pd.read_csv(KV_HIST_FILE) if os.path.exists(KV_HIST_FILE) else pd.DataFrame()
+            for col in cols:
+                if col not in h_df.columns:
+                    h_df[col] = pd.NA
+
+            for (buy_dt, sell_date, sell_price, gain, days, sell_anchor_date, sell_anchor_price) in updated_rows:
+                mask = (h_df['Ticker'] == ticker) & (pd.to_datetime(h_df['Buy_Date']) == buy_dt)
+                if mask.any():
+                    idx = h_df[mask].index[0]
+                    h_df.at[idx, 'Sell_Date'] = sell_date.strftime('%Y-%m-%d')
+                    h_df.at[idx, 'Sell_Price'] = sell_price
+                    h_df.at[idx, 'Gain_Pct'] = gain
+                    h_df.at[idx, 'Days_Held'] = days
+                    h_df.at[idx, 'Signal Type'] = 'Bearish KD'
+                    h_df.at[idx, 'Sell_Anchor_Date'] = sell_anchor_date
+                    h_df.at[idx, 'Sell_Anchor_Price'] = sell_anchor_price
+
+            if new_entries:
+                h_df = pd.concat([h_df, pd.DataFrame(new_entries)], ignore_index=True)
+
+            for col in ['Buy_Date', 'Sell_Date']:
+                if col in h_df.columns:
+                    h_df[col] = h_df[col].astype(str).replace('NaT', '').replace('None', '')
+            h_df.to_csv(KV_HIST_FILE, index=False)
+
+    # --- 3d. Determine current signal for recommendations.csv from the full (updated) history ---
     new_signal = ''
     buy_price_val = 0
     sell_price_val = 0
-    sell_found = False
 
-    if not open_trade.empty:
-        # 1. Existing Open Trade: Check for SELL condition (kd_bear)
-        buy_dt = open_trade.iloc[0]['Buy_Date']
-        future_df = df_strategy[df_strategy.index > buy_dt]
-        
-        sell_found = False
-        for dt, row in future_df.iterrows():
-            if row['kd_bear']:
-                sell_date = dt
-                sell_price = round(row['close'], 4)
-                buy_price = float(open_trade.iloc[0]['Buy_Price'])
-                gain = round(((sell_price - buy_price) / buy_price) * 100, 2)
-                days = (sell_date - buy_dt).days
-                
-                with csv_lock:
-                    h_df = pd.read_csv(KV_HIST_FILE)
-                    mask = (h_df['Ticker'] == ticker) & (pd.to_datetime(h_df['Buy_Date']) == buy_dt)
-                    if mask.any():
-                        idx = h_df[mask].index[0]
-                        h_df.at[idx, 'Sell_Date'] = sell_date.strftime('%Y-%m-%d')
-                        h_df.at[idx, 'Sell_Price'] = sell_price
-                        h_df.at[idx, 'Gain_Pct'] = gain
-                        h_df.at[idx, 'Days_Held'] = days
-                        h_df.at[idx, 'Signal Type'] = 'Bearish KD'
-                        # Convert date columns to strings
-                        if not h_df.empty:
-                            for col in ['Buy Date', 'Sell Date']:
-                                if col in h_df.columns:
-                                    h_df[col] = h_df[col].astype(str).replace('NaT', '').replace('None', '')
-                        h_df.to_csv(KV_HIST_FILE, index=False)
-                
-                new_signal = 'SELL'
-                sell_price_val = sell_price
-                sell_found = True
-                break
-        
-        if not sell_found:
-            new_signal = 'BUY' # Keep BUY signal if trade is open
-            buy_price_val = float(open_trade.iloc[0]['Buy_Price'])
-    
-    if open_trade.empty:
-        # 2. No Open Trade: Search history for the NEXT BUY signal (kd_bull)
-        if not sell_found:
-            last_sell_dt = STRATEGY_START
-            if not ticker_hist.empty:
-                closed_trades = ticker_hist[ticker_hist['Sell_Date'].notna()]
-                if not closed_trades.empty:
-                    last_sell_dt = pd.to_datetime(closed_trades['Sell_Date']).max()
+    try:
+        if os.path.exists(KV_HIST_FILE):
+            h = pd.read_csv(KV_HIST_FILE)
+            h = h[h['Ticker'] == ticker]
+            h['Buy_Date'] = pd.to_datetime(h['Buy_Date'], format='mixed', errors='coerce')
+            h['Sell_Date'] = pd.to_datetime(h['Sell_Date'], format='mixed', errors='coerce')
 
-        search_df = df_strategy[df_strategy.index > last_sell_dt]
-        
-        for dt, row in search_df.iterrows():
-            if row['kd_bull']:
-                buy_date = dt
-                buy_price = round(row['close'], 4)
-                
-                new_entry = {
-                    'Ticker': ticker,
-                    'Signal Type': 'Bullish KD',
-                    'Buy_Date': buy_date.strftime('%Y-%m-%d'),
-                    'Buy_Price': buy_price,
-                    'RSI_at_Buy': round(row['rsi'], 2),
-                    'Mom_at_Buy': round(row['mom'], 2),
-                    'Sell_Date': None,
-                    'Sell_Price': None,
-                    'Gain_Pct': None,
-                    'Days_Held': -1,
-                    'Pct_From_18M_High': round(((buy_price - df.loc[buy_date, '18m_high']) / df.loc[buy_date, '18m_high']) * 100, 2),
-                    'Pct_From_3Y_High': round(((buy_price - df.loc[buy_date, '3yr_high']) / df.loc[buy_date, '3yr_high']) * 100, 2),
-                    'Pct_From_200_DMA': round(((buy_price - df.loc[buy_date, '200_dma']) / df.loc[buy_date, '200_dma']) * 100, 2) if df.loc[buy_date, '200_dma'] > 0 else 0
-                }
-                
-                with csv_lock:
-                    h_df = pd.read_csv(KV_HIST_FILE) if os.path.exists(KV_HIST_FILE) else pd.DataFrame()
-                    h_df = pd.concat([h_df, pd.DataFrame([new_entry])], ignore_index=True)
-                    # Convert date columns to strings
-                    if not h_df.empty:
-                        for col in ['Buy Date', 'Sell Date']:
-                            if col in h_df.columns:
-                                h_df[col] = h_df[col].astype(str).replace('NaT', '').replace('None', '')
-                    h_df.to_csv(KV_HIST_FILE, index=False)
-                
+            open_mask = h['Buy_Date'].notna() & h['Sell_Date'].isna()
+            closed_mask = h['Buy_Date'].notna() & h['Sell_Date'].notna()
+
+            if open_mask.any():
                 new_signal = 'BUY'
-                buy_price_val = buy_price
-                break
-
-    # Check if sold today
-    if new_signal == '' and not ticker_hist.empty:
-        ticker_hist['Sell_Date_clean'] = pd.to_datetime(ticker_hist['Sell_Date'], errors='coerce').dt.strftime('%Y-%m-%d')
-        mask_sold_today = (ticker_hist['Sell_Date_clean'] == today_str)
-        if mask_sold_today.any():
-            new_signal = 'SELL'
-            last_sell = ticker_hist[mask_sold_today].iloc[-1]
-            sell_price_val = last_sell['Sell_Price']
+                latest_open = h[open_mask].sort_values('Buy_Date', ascending=False).iloc[0]
+                buy_price_val = float(latest_open['Buy_Price'])
+            elif closed_mask.any():
+                new_signal = 'SELL'
+                latest_closed = h[closed_mask].sort_values('Sell_Date', ascending=False).iloc[0]
+                sell_price_val = float(latest_closed['Sell_Price'])
+    except Exception as e:
+        if verbose: print(f"Signal compute error: {e}")
 
     # --- 4. Update recommendations.csv ---
     last_date_str = df_strategy.index[-1].strftime('%Y-%m-%d') if not df_strategy.empty else today_str
-    
+
     kv_buy_date = ""
+    kv_sell_date = ""
+    kv_buy_price = 0.0
     if new_signal == 'BUY':
-        # From history
         with csv_lock:
              if os.path.exists(KV_HIST_FILE):
                  h = pd.read_csv(KV_HIST_FILE)
                  h = h[(h['Ticker'] == ticker) & h['Sell_Date'].isna()]
                  if not h.empty:
-                     kv_buy_date = str(h.iloc[-1]['Buy_Date']).split(" ")[0]
+                     row = h.iloc[-1]
+                     kv_buy_date = str(row['Buy_Date']).split(" ")[0]
+                     kv_buy_price = float(row.get('Buy_Price', 0) or 0)
     elif new_signal == 'SELL':
         with csv_lock:
              if os.path.exists(KV_HIST_FILE):
                  h = pd.read_csv(KV_HIST_FILE)
                  h = h[(h['Ticker'] == ticker) & h['Sell_Date'].notna()]
                  if not h.empty:
-                     kv_buy_date = str(h.sort_values('Sell_Date').iloc[-1]['Buy_Date']).split(" ")[0]
+                     row = h.sort_values('Sell_Date').iloc[-1]
+                     kv_buy_date = str(row['Buy_Date']).split(" ")[0]
+                     kv_sell_date = str(row['Sell_Date']).split(" ")[0]
+                     kv_buy_price = float(row.get('Buy_Price', 0) or 0)
+
+    pct_buy_from_cmp = None
+    if kv_buy_price > 0 and latest_close > 0:
+        pct_buy_from_cmp = round(((latest_close - kv_buy_price) / kv_buy_price) * 100, 2)
 
     rec_entry = {
         'Ticker': ticker,
@@ -3310,6 +3497,10 @@ def Knoxville_Strategy(ticker, verbose=True, force_refresh=False):
         'KV_RSI': str(latest_rsi),
         'KV_Mom': str(latest_mom),
         'KV_Buy_Date': kv_buy_date,
+        'KV_Sell_Date': kv_sell_date,
+        'KV_Pct_Buy_From_CMP': str(pct_buy_from_cmp) if pct_buy_from_cmp is not None else '',
+        'KV_Pct_from_52W_High': str(latest_pct_52w) if latest_pct_52w is not None else '',
+        'KV_Pct_from_3Yr_High': str(latest_pct_3yr) if latest_pct_3yr is not None else '',
         'KV_Last_Processed_Date': last_date_str,
         'KV_Run_Date': today_str
     }
