@@ -35,6 +35,13 @@ def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", text.replace("\xa0", " ")).strip()
 
 
+def _clean_preserve_newlines(text: str) -> str:
+    """Like _clean() but keeps line breaks (collapses only spaces/tabs within a line)."""
+    text = text.replace("\xa0", " ")
+    lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.split("\n")]
+    return "\n".join(line for line in lines if line)
+
+
 def _to_number(text: str):
     """Try to convert a cell value to int/float; return original string if not possible."""
     t = _clean(text).replace(",", "").replace("%", "").strip()
@@ -161,6 +168,63 @@ def parse_meta(soup: BeautifulSoup) -> dict:
         "industry": industry,
         "is_consolidated": is_consolidated,
     }
+
+
+def parse_about(soup: BeautifulSoup) -> str:
+    """
+    Returns the short company "About" description shown on the main company
+    page (the teaser text before "Read More" — full text, not truncated,
+    it's just CSS-clamped on the page). For the full "About" + "Key Points"
+    wiki commentary (the "Read More" modal content), see parse_commentary().
+    """
+    div = soup.find("div", class_="about")
+    if not div:
+        return ""
+    for sup in div.find_all("sup"):
+        sup.decompose()
+    return _clean(div.get_text())
+
+
+def parse_commentary(html_fragment: str) -> dict:
+    """
+    Parse the HTML fragment returned by /wiki/company/{id}/commentary/v2/
+    (the "Read More" modal). The raw AJAX response is just the inner content —
+    a <div class="modal-content"> wrapper only appears once screener.in embeds
+    it in the full <dialog>, so we search the fragment directly rather than
+    requiring that wrapper.
+    Returns {"about": str, "key_points": str}.
+    The content has one <div class="strong upper ..."> heading per section
+    ("About", "Key Points", ...) each immediately followed by a
+    <div class="sub"> holding the section's paragraphs.
+    Footnote/citation markers (superscript "[n]" links) are stripped;
+    paragraphs are joined with blank lines, preserving <br> line breaks.
+    """
+    result = {"about": "", "key_points": ""}
+    if not html_fragment:
+        return result
+
+    soup = BeautifulSoup(html_fragment, "lxml")
+    root = soup.find("div", class_="modal-content") or soup
+
+    headings = root.find_all("div", class_="strong")
+    for heading in headings:
+        title = _clean(heading.get_text()).split("[")[0].strip().lower()
+        sub = heading.find_next_sibling("div", class_="sub")
+        if not sub:
+            continue
+        for sup in sub.find_all("sup"):
+            sup.decompose()
+        for br in sub.find_all("br"):
+            br.replace_with("\n")
+        paragraphs = [_clean_preserve_newlines(p.get_text()) for p in sub.find_all("p")]
+        text = "\n\n".join(pa for pa in paragraphs if pa) or _clean_preserve_newlines(sub.get_text())
+
+        if title == "about":
+            result["about"] = text
+        elif title == "key points":
+            result["key_points"] = text
+
+    return result
 
 
 # ── 2. Key Ratios ─────────────────────────────────────────────────────────────
@@ -409,6 +473,35 @@ def merge_shareholder_rows(shp_data: dict, classification: str, period: str, pay
             break
 
     return shp_data
+
+
+# ── 5b. Documents (Annual Reports, Credit Ratings, Concalls…) ────────────────
+
+def parse_annual_report_link(soup: BeautifulSoup) -> dict | None:
+    """
+    Return the most recent Annual Report entry from the Documents section:
+    {"label": "Financial Year 2026", "url": "https://www.bseindia.com/..."}
+    or None if not found.
+    """
+    section = soup.find("section", id="documents")
+    if not section:
+        return None
+
+    for h3 in section.find_all("h3"):
+        if _clean(h3.get_text()).lower() != "annual reports":
+            continue
+        container = h3.find_parent("div", class_="documents")
+        if not container:
+            continue
+        first_link = container.find("a")
+        if not first_link or not first_link.get("href"):
+            continue
+        # Link text is like "Financial Year 2026from bse" — strip the trailing source tag.
+        raw_text = _clean(first_link.get_text())
+        label = re.sub(r"from\s+\w+\s*$", "", raw_text).strip()
+        return {"label": label, "url": first_link["href"]}
+
+    return None
 
 
 # ── 6. Stock listing page ─────────────────────────────────────────────────────

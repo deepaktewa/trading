@@ -3056,7 +3056,7 @@ if False:
         print(result.replace("(", "").replace(")", "").replace("\"", "").replace("'", ""))
     print("-----------------------------------------------")
 
-if False:
+if True:
     print("---------------- Support And Resistance New Long ----------------------")
 
     snrStocks = []

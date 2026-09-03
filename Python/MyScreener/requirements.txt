@@ -25,3 +25,7 @@ python-dotenv==1.0.1
 # UI
 streamlit>=1.35.0
 plotly>=5.20.0
+
+# AI analyser / summariser
+openai>=3.0.0
+pypdf>=6.0.0

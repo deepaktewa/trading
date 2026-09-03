@@ -913,6 +913,79 @@ def get_nse_indices():
         traceback.print_exc()
         return []
 
+FNO_STOCKS_FILE = "fno_stocks.csv"
+
+def fetch_fno_stocks_from_nse():
+    """
+    Fetches the current list of F&O (derivatives-eligible) underlying stocks
+    directly from NSE's public API and caches them to fno_stocks.csv.
+
+    Returns a list of tickers like ['NSE:RELIANCE-EQ', 'NSE:TCS-EQ', ...]
+    (index underlyings like NIFTY/BANKNIFTY are excluded since they aren't stocks).
+    """
+    import requests
+
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+        "Accept": "*/*",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+    session = requests.Session()
+    session.headers.update(headers)
+    try:
+        # Warm up session/cookies (homepage may 403 but still sets cookies)
+        session.get("https://www.nseindia.com/", timeout=15)
+        resp = session.get("https://www.nseindia.com/api/underlying-information", timeout=15)
+        resp.raise_for_status()
+        payload = resp.json()
+        underlyings = payload.get("data", {}).get("UnderlyingList", [])
+        symbols = sorted({str(item["symbol"]).strip() for item in underlyings if item.get("symbol")})
+
+        if not symbols:
+            print("⚠️ Warning: NSE F&O underlying list came back empty.")
+            return []
+
+        df = pd.DataFrame({"Symbol": symbols})
+        df["Fetched At"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        df.to_csv(FNO_STOCKS_FILE, index=False)
+
+        print(f"✅ Fetched and cached {len(symbols)} F&O stocks to {FNO_STOCKS_FILE}")
+        return [f"NSE:{sym}-EQ" for sym in symbols]
+    except Exception as e:
+        print(f"❌ Error fetching F&O stock list from NSE: {e}")
+        traceback.print_exc()
+        return []
+
+def get_fno_stocks():
+    """
+    Reads the cached F&O stock list from fno_stocks.csv.
+    Returns a list of tickers like ['NSE:RELIANCE-EQ', 'NSE:TCS-EQ', ...].
+    If the cache doesn't exist yet, fetches it fresh from NSE.
+    """
+    try:
+        if os.path.exists(FNO_STOCKS_FILE):
+            df = pd.read_csv(FNO_STOCKS_FILE)
+            symbols = df["Symbol"].astype(str).str.strip().tolist()
+            return [f"NSE:{sym}-EQ" for sym in symbols]
+        else:
+            print(f"⚠️ {FNO_STOCKS_FILE} not found. Fetching from NSE...")
+            return fetch_fno_stocks_from_nse()
+    except Exception as e:
+        print(f"❌ Error loading F&O stock list: {e}")
+        traceback.print_exc()
+        return []
+
+def get_fno_cache_timestamp():
+    """Returns the 'Fetched At' timestamp string from the cached F&O list, or None."""
+    try:
+        if os.path.exists(FNO_STOCKS_FILE):
+            df = pd.read_csv(FNO_STOCKS_FILE)
+            if "Fetched At" in df.columns and not df.empty:
+                return str(df["Fetched At"].iloc[0])
+    except Exception:
+        pass
+    return None
+
 def read_scrips_from_sheet(sheet_name="Sheet3.1 5Apr"):
     try:
         from oauth2client.service_account import ServiceAccountCredentials
@@ -4070,7 +4143,8 @@ def _s67_update_rec(ticker, df, in_trade, open_entry, today_str, REC_FILE):
 
 
 def _snr_core(ticker, candles, gain, merge_tol, col_prefix, hist_file,
-              run_date_col, verbose, force_refresh):
+              run_date_col, verbose, force_refresh,
+              buy_margin=1.05, sell_margin=0.95):
     """
     Shared engine for all SnR variants.
 
@@ -4089,8 +4163,8 @@ def _snr_core(ticker, candles, gain, merge_tol, col_prefix, hist_file,
 
     CACHE_DIR   = "cached_results"
     REC_FILE    = os.path.join(CACHE_DIR, "recommendations.csv")
-    BUY_MARGIN  = 1.05   # BUY  if CMP ≤ Support    × 1.05
-    SELL_MARGIN = 0.95   # SELL if CMP ≥ Resistance × 0.95
+    BUY_MARGIN  = buy_margin    # BUY  if CMP ≤ Support    × buy_margin
+    SELL_MARGIN = sell_margin   # SELL if CMP ≥ Resistance × sell_margin
 
     now        = datetime.datetime.now()
     today_str  = now.strftime('%Y-%m-%d')
@@ -4342,6 +4416,888 @@ def _snr_core(ticker, candles, gain, merge_tol, col_prefix, hist_file,
                   f"Score={m['score']}  %Sup={m['pct_from_sup']}%  %Res={m['pct_from_res']}%")
 
 
+def BullishEngulfing_Strategy(ticker, verbose=True, force_refresh=False):
+    """
+    Bullish Engulfing Strategy Logic (Full History Scan):
+    Processing for day T:
+    - Check if a Bullish Engulfing pattern was formed on T-1 (i.e. candle T-1 is a
+      bullish candle whose body fully engulfs the prior bearish candle T-2's body).
+      Save the midpoint (High+Low)/2 of the T-1 candle as the Buy Price.
+    - Confirmation: check if the High of the T-1 (engulfing) candle was broken on T
+      (i.e. High of T > High of T-1). Only if broken do we arm a watch for entry.
+    - From T+1 onwards (for up to 20 trading days), watch for price reaching the
+      Buy Price (day's range contains it). The first day it does, the trade fills there.
+      If the Buy Price is not reached within 20 trading days, the signal is dropped
+      ("Buy not achieved") and no trade is recorded.
+    - Target (Sell) Price  = ( [(High+Low)/2 of engulfing candle - Low of engulfing candle] * 2 ) + Buy Price
+      (equivalent to: Buy Price + 2 * (Buy Price - Low of engulfing candle), i.e. a 2R target)
+    - Stop (Sell) Price    = Low of the T-1 engulfing candle
+    - Whichever of Target/Stop is touched first (by day's High/Low) closes the trade.
+    - Only one open trade (or one pending/armed signal) per ticker at a time.
+    """
+    import pandas as pd
+    import os
+
+    CACHE_DIR = "cached_results"
+    REC_FILE = os.path.join(CACHE_DIR, "recommendations.csv")
+    BE_HIST_FILE = os.path.join(CACHE_DIR, "bullish_engulfing_history.csv")
+
+    if not os.path.exists(CACHE_DIR):
+        os.makedirs(CACHE_DIR)
+
+    now = pd.Timestamp.now()
+    today_str = now.strftime('%Y-%m-%d')
+
+    # --- 1. Fetch Data ---
+    df = stockname(ticker, 1440, 2000, allow_fetch=False)
+    if df is None or df.empty:
+        if verbose: print(f"{ticker}: No data.")
+        return
+
+    if not isinstance(df.index, pd.DatetimeIndex):
+        if 'date' in df.columns:
+            df.set_index(pd.to_datetime(df['date']), inplace=True)
+        elif 'timestamp' in df.columns:
+            df.set_index(pd.to_datetime(df['timestamp']), inplace=True)
+
+    df.sort_index(inplace=True)
+    df.columns = [c.lower() for c in df.columns]
+
+    if not {'open', 'high', 'low', 'close'}.issubset(df.columns):
+        if verbose: print(f"{ticker}: Missing OHLC columns.")
+        return
+
+    # --- 2. Indicators / Context ---
+    df['52_week_high'] = df['high'].rolling(window=252, min_periods=1).max()
+    df['18m_high'] = df['high'].rolling(window=378, min_periods=1).max()
+    df['3yr_high'] = df['high'].rolling(window=756, min_periods=1).max()
+    df['200_dma'] = df['close'].rolling(window=200, min_periods=1).mean()
+
+    # Bullish engulfing on candle i: prior candle (i-1) bearish, candle i bullish,
+    # and candle i's body engulfs candle i-1's body.
+    prev_open = df['open'].shift(1)
+    prev_close = df['close'].shift(1)
+    df['is_bullish_engulfing'] = (
+        (prev_close < prev_open) &
+        (df['close'] > df['open']) &
+        (df['open'] <= prev_close) &
+        (df['close'] >= prev_open)
+    )
+
+    # --- 3. Load History ---
+    with csv_lock:
+        if os.path.exists(BE_HIST_FILE):
+            hist_all = pd.read_csv(BE_HIST_FILE)
+            hist_all['Buy_Date'] = pd.to_datetime(hist_all['Buy_Date'], format='mixed', errors='coerce')
+            hist_all['Sell_Date'] = pd.to_datetime(hist_all['Sell_Date'], format='mixed', errors='coerce')
+        else:
+            hist_all = pd.DataFrame(columns=[
+                'Ticker', 'Buy_Date', 'Sell_Date', 'Buy_Price', 'Target_Price', 'Stop_Price',
+                'Sell_Price', 'Exit_Type', 'Gain_Pct', 'Days_Held',
+                'Pct_From_52W_High', 'Pct_From_18M_High', 'Pct_From_3Y_High', 'Pct_From_200_DMA'
+            ])
+
+    ticker_hist = hist_all[hist_all['Ticker'] == ticker].sort_values('Buy_Date')
+
+    in_trade = False
+    pending = None       # signal detected, awaiting entry trigger
+    open_trade_data = None
+    scanner_start_dt = df.index[0]
+
+    if not force_refresh and not ticker_hist.empty:
+        last_rec = ticker_hist.iloc[-1]
+        if pd.isna(last_rec['Sell_Date']):
+            in_trade = True
+            open_trade_data = {
+                'Buy_Date': last_rec['Buy_Date'],
+                'Fill_Date': last_rec['Buy_Date'],
+                'Buy_Price': float(last_rec['Buy_Price']),
+                'Target_Price': float(last_rec['Target_Price']),
+                'Stop_Price': float(last_rec['Stop_Price']),
+            }
+            scanner_start_dt = last_rec['Buy_Date']
+        else:
+            scanner_start_dt = last_rec['Sell_Date']
+
+    new_entries = []
+
+    # Positional start index (scan needs forward look-ahead for the 20-day watch window)
+    if scanner_start_dt in df.index:
+        start_pos = df.index.get_loc(scanner_start_dt)
+    else:
+        start_pos = df.index.searchsorted(scanner_start_dt)
+    n = len(df)
+    WATCH_DAYS = 20
+
+    # --- 4. Scan Loop ---
+    for i in range(max(start_pos, 1), n):
+        dt = df.index[i]
+        row = df.iloc[i]
+        if dt <= scanner_start_dt:
+            continue
+
+        # Try to fill a pending (already-confirmed) entry — only within its 20-day watch window
+        if not in_trade and pending is not None:
+            if i > pending['watch_end_pos']:
+                pending = None  # 20 trading days elapsed without reaching Buy Price -> "Buy not achieved"
+            elif row['low'] <= pending['Buy_Price'] <= row['high']:
+                in_trade = True
+                open_trade_data = {
+                    'Buy_Date': pending['Candle_Date'],
+                    'Fill_Date': dt,
+                    'Buy_Price': pending['Buy_Price'],
+                    'Target_Price': pending['Target_Price'],
+                    'Stop_Price': pending['Stop_Price'],
+                }
+                new_entries.append({
+                    'Ticker': ticker, 'Buy_Date': pending['Candle_Date'].strftime('%Y-%m-%d'),
+                    'Buy_Price': open_trade_data['Buy_Price'], 'Target_Price': open_trade_data['Target_Price'],
+                    'Stop_Price': open_trade_data['Stop_Price'],
+                    'Sell_Date': None, 'Sell_Price': None, 'Exit_Type': None, 'Gain_Pct': None, 'Days_Held': -1,
+                    'Pct_From_52W_High': round(((open_trade_data['Buy_Price'] - pending['52w_high']) / pending['52w_high']) * 100, 2) if pending['52w_high'] > 0 else 0,
+                    'Pct_From_18M_High': round(((open_trade_data['Buy_Price'] - pending['18m_high']) / pending['18m_high']) * 100, 2) if pending['18m_high'] > 0 else 0,
+                    'Pct_From_3Y_High': round(((open_trade_data['Buy_Price'] - pending['3yr_high']) / pending['3yr_high']) * 100, 2) if pending['3yr_high'] > 0 else 0,
+                    'Pct_From_200_DMA': round(((open_trade_data['Buy_Price'] - pending['200_dma']) / pending['200_dma']) * 100, 2) if pending['200_dma'] > 0 else 0,
+                })
+                pending = None
+
+        # Check for a fresh pattern formed on T-1 that gets CONFIRMED today (T) by breaking its High.
+        # No same-day fill: if confirmed, we only start watching for the Buy Price from T+1 onwards.
+        if not in_trade and pending is None:
+            prev_pos = i - 1
+            if prev_pos >= 0 and bool(df['is_bullish_engulfing'].iloc[prev_pos]):
+                eng_row = df.iloc[prev_pos]
+                if row['high'] > eng_row['high']:
+                    mid = (eng_row['high'] + eng_row['low']) / 2
+                    buy_px = mid
+                    target_px = ((mid - eng_row['low']) * 2) + buy_px
+                    pending = {
+                        'Buy_Price': round(float(buy_px), 4),
+                        'Target_Price': round(float(target_px), 4),
+                        'Stop_Price': round(float(eng_row['low']), 4),
+                        'Candle_Date': df.index[prev_pos],
+                        'watch_end_pos': i + WATCH_DAYS,
+                        '52w_high': eng_row['52_week_high'],
+                        '18m_high': eng_row['18m_high'],
+                        '3yr_high': eng_row['3yr_high'],
+                        '200_dma': eng_row['200_dma'],
+                    }
+
+        # Check Exit (stop checked before target on the same day — conservative assumption)
+        if in_trade and dt > open_trade_data['Fill_Date']:
+            hit_stop = row['low'] <= open_trade_data['Stop_Price']
+            hit_target = row['high'] >= open_trade_data['Target_Price']
+
+            if hit_stop or hit_target:
+                exit_type = 'Stop' if hit_stop else 'Target'
+                sell_px = open_trade_data['Stop_Price'] if hit_stop else open_trade_data['Target_Price']
+                sell_dt = dt
+                gain = round(((sell_px - open_trade_data['Buy_Price']) / open_trade_data['Buy_Price']) * 100, 2)
+                days = (sell_dt - open_trade_data['Buy_Date']).days
+
+                found = False
+                for i in reversed(range(len(new_entries))):
+                    if pd.to_datetime(new_entries[i]['Buy_Date']) == open_trade_data['Buy_Date']:
+                        new_entries[i].update({
+                            'Sell_Date': sell_dt.strftime('%Y-%m-%d'), 'Sell_Price': sell_px,
+                            'Exit_Type': exit_type, 'Gain_Pct': gain, 'Days_Held': days
+                        })
+                        found = True; break
+
+                if not found:
+                    mask = (hist_all['Ticker'] == ticker) & (hist_all['Buy_Date'] == open_trade_data['Buy_Date']) & (hist_all['Sell_Date'].isna())
+                    if mask.any():
+                        idx = hist_all[mask].index[0]
+                        hist_all.at[idx, 'Sell_Date'] = sell_dt
+                        hist_all.at[idx, 'Sell_Price'] = sell_px
+                        hist_all.at[idx, 'Exit_Type'] = exit_type
+                        hist_all.at[idx, 'Gain_Pct'] = gain
+                        hist_all.at[idx, 'Days_Held'] = days
+
+                in_trade = False
+                open_trade_data = None
+
+    # --- 5. Save ---
+    with csv_lock:
+        h_to_save = pd.read_csv(BE_HIST_FILE) if os.path.exists(BE_HIST_FILE) else hist_all.copy()
+        if force_refresh:
+            # Full rescan from scratch for this ticker — drop its old rows so we don't
+            # accumulate duplicate history on every force-refresh run.
+            h_to_save = h_to_save[h_to_save['Ticker'] != ticker]
+        else:
+            for i, row in hist_all[hist_all['Ticker'] == ticker].iterrows():
+                if pd.notna(row['Sell_Date']):
+                    mask = (h_to_save['Ticker'] == ticker) & (pd.to_datetime(h_to_save['Buy_Date']) == row['Buy_Date']) & (h_to_save['Sell_Date'].isna())
+                    if mask.any():
+                        idx = h_to_save[mask].index[0]
+                        h_to_save.at[idx, 'Sell_Date'] = str(row['Sell_Date']).split(" ")[0]
+                        h_to_save.at[idx, 'Sell_Price'] = row['Sell_Price']
+                        h_to_save.at[idx, 'Exit_Type'] = row['Exit_Type']
+                        h_to_save.at[idx, 'Gain_Pct'] = row['Gain_Pct']
+                        h_to_save.at[idx, 'Days_Held'] = row['Days_Held']
+        if new_entries:
+            h_to_save = pd.concat([h_to_save, pd.DataFrame(new_entries)], ignore_index=True)
+        if not h_to_save.empty:
+            for col in ['Buy_Date', 'Sell_Date']:
+                if col in h_to_save.columns:
+                    h_to_save[col] = h_to_save[col].astype(str).replace('NaT', '').replace('None', '')
+        safe_write_csv(h_to_save, BE_HIST_FILE, index=False)
+
+    # --- 6. Final Rec ---
+    h_final = h_to_save[h_to_save['Ticker'] == ticker].sort_values('Buy_Date')
+    latest_sig = 'HOLD'; be_buy_date = ""; be_buy_price = ""; be_target = ""; be_stop = ""; be_pct52w = ""
+    be_sell_date = ""; be_sell_price = ""; be_exit_type = ""
+    if not h_final.empty:
+        last_row = h_final.iloc[-1]
+        be_buy_date = str(last_row['Buy_Date']).split(" ")[0]
+        be_buy_price = str(last_row['Buy_Price'])
+        be_target = str(last_row['Target_Price'])
+        be_stop = str(last_row['Stop_Price'])
+        be_pct52w = str(last_row['Pct_From_52W_High'])
+        if pd.isna(last_row['Sell_Date']) or last_row['Sell_Date'] in [None, '', 'None']:
+            latest_sig = 'BUY'
+        else:
+            # Persist SELL for the most recently closed trade (like other strategies),
+            # not just on the exact calendar day it closed.
+            latest_sig = 'SELL'
+            be_sell_date = str(last_row['Sell_Date']).split(" ")[0]
+            be_sell_price = str(last_row['Sell_Price'])
+            be_exit_type = str(last_row['Exit_Type'])
+
+    rec_entry = {
+        'Ticker': ticker, 'BE_Signal': latest_sig, 'BE_Buy_Price': be_buy_price,
+        'BE_Target_Price': be_target, 'BE_Stop_Price': be_stop,
+        'BE_Buy_Date': be_buy_date, 'BE_Pct_From_52W_High': be_pct52w,
+        'BE_Sell_Date': be_sell_date, 'BE_Sell_Price': be_sell_price, 'BE_Exit_Type': be_exit_type,
+        'BE_Last_Processed_Date': df.index[-1].strftime('%Y-%m-%d'), 'BE_Run_Date': today_str
+    }
+    with csv_lock:
+        rec_df = safe_read_csv(REC_FILE) if os.path.exists(REC_FILE) else pd.DataFrame(columns=['Ticker'])
+        idx = rec_df[rec_df['Ticker'] == ticker].index
+        if not idx.empty:
+            for key, val in rec_entry.items():
+                rec_df.at[idx[0], key] = str(val) if val is not None else ''
+        else:
+            rec_df = pd.concat([rec_df, pd.DataFrame([rec_entry]).astype(str)], ignore_index=True)
+        safe_write_csv(rec_df, REC_FILE, index=False)
+
+    if verbose:
+        print(f"Bullish Engulfing {ticker}: Signal={latest_sig}, Buy={be_buy_price}, Target={be_target}, Stop={be_stop}")
+
+
+def BearishEngulfing_Strategy(ticker, verbose=True, force_refresh=False):
+    """
+    Bearish Engulfing Strategy Logic (Full History Scan):
+    Processing for day T:
+    - Check if a Bearish Engulfing pattern was formed on T-1 (i.e. candle T-1 is a
+      bearish (red) candle whose body fully engulfs the prior candle T-2's body,
+      whether T-2 was green or red). This T-1 candle is the "Mother Candle".
+    - Confirmation: check if the Low of the Mother Candle was broken on T (i.e. Low of
+      T < Low of T-1). Confirmation and entry can happen on the SAME day: as soon as
+      the Mother Candle's Low is broken, we buy (short) at the Mother Candle's Low
+      itself, filled that same day if the day's range reaches it (Low <= Mother_Low <=
+      High). If the day gaps below the Mother Candle's Low (so its own range never
+      touches Mother_Low), the entry is armed and watched for up to 20 trading days,
+      filling the first day price trades back up to Mother_Low.
+    - Entry (Sell/Short) Price = Low of the T-1 Mother Candle
+    - Stop Price   = High of the T-1 Mother Candle
+    - Target Price = Entry Price - 3 * (Stop Price - Entry Price)   (3R target, downside)
+    - Whichever of Target/Stop is touched first (by day's Low/High) closes the trade.
+    - Only one open trade (or one pending/armed signal) per ticker at a time.
+    """
+    import pandas as pd
+    import os
+
+    CACHE_DIR = "cached_results"
+    REC_FILE = os.path.join(CACHE_DIR, "recommendations.csv")
+    BR_HIST_FILE = os.path.join(CACHE_DIR, "bearish_engulfing_history.csv")
+
+    if not os.path.exists(CACHE_DIR):
+        os.makedirs(CACHE_DIR)
+
+    now = pd.Timestamp.now()
+    today_str = now.strftime('%Y-%m-%d')
+
+    # --- 1. Fetch Data ---
+    df = stockname(ticker, 1440, 2000, allow_fetch=False)
+    if df is None or df.empty:
+        if verbose: print(f"{ticker}: No data.")
+        return
+
+    if not isinstance(df.index, pd.DatetimeIndex):
+        if 'date' in df.columns:
+            df.set_index(pd.to_datetime(df['date']), inplace=True)
+        elif 'timestamp' in df.columns:
+            df.set_index(pd.to_datetime(df['timestamp']), inplace=True)
+
+    df.sort_index(inplace=True)
+    df.columns = [c.lower() for c in df.columns]
+
+    if not {'open', 'high', 'low', 'close'}.issubset(df.columns):
+        if verbose: print(f"{ticker}: Missing OHLC columns.")
+        return
+
+    # --- 2. Indicators / Context ---
+    df['52_week_high'] = df['high'].rolling(window=252, min_periods=1).max()
+    df['18m_high'] = df['high'].rolling(window=378, min_periods=1).max()
+    df['3yr_high'] = df['high'].rolling(window=756, min_periods=1).max()
+    df['200_dma'] = df['close'].rolling(window=200, min_periods=1).mean()
+
+    # Bearish engulfing on candle i: candle i is bearish (red) and its body fully
+    # engulfs candle i-1's body, regardless of whether i-1 was green or red.
+    prev_open = df['open'].shift(1)
+    prev_close = df['close'].shift(1)
+    prev_body_high = prev_open.where(prev_open >= prev_close, prev_close)
+    prev_body_low = prev_open.where(prev_open <= prev_close, prev_close)
+    df['is_bearish_engulfing'] = (
+        (df['close'] < df['open']) &
+        (df['open'] >= prev_body_high) &
+        (df['close'] <= prev_body_low)
+    )
+
+    # --- 3. Load History ---
+    with csv_lock:
+        if os.path.exists(BR_HIST_FILE):
+            hist_all = pd.read_csv(BR_HIST_FILE)
+            hist_all['Buy_Date'] = pd.to_datetime(hist_all['Buy_Date'], format='mixed', errors='coerce')
+            hist_all['Sell_Date'] = pd.to_datetime(hist_all['Sell_Date'], format='mixed', errors='coerce')
+        else:
+            hist_all = pd.DataFrame(columns=[
+                'Ticker', 'Buy_Date', 'Sell_Date', 'Buy_Price', 'Target_Price', 'Stop_Price',
+                'Sell_Price', 'Exit_Type', 'Gain_Pct', 'Days_Held',
+                'Pct_From_52W_High', 'Pct_From_18M_High', 'Pct_From_3Y_High', 'Pct_From_200_DMA'
+            ])
+
+    ticker_hist = hist_all[hist_all['Ticker'] == ticker].sort_values('Buy_Date')
+
+    in_trade = False
+    pending = None       # signal detected, awaiting entry trigger
+    open_trade_data = None
+    scanner_start_dt = df.index[0]
+
+    if not force_refresh and not ticker_hist.empty:
+        last_rec = ticker_hist.iloc[-1]
+        if pd.isna(last_rec['Sell_Date']):
+            in_trade = True
+            open_trade_data = {
+                'Buy_Date': last_rec['Buy_Date'],
+                'Fill_Date': last_rec['Buy_Date'],
+                'Buy_Price': float(last_rec['Buy_Price']),
+                'Target_Price': float(last_rec['Target_Price']),
+                'Stop_Price': float(last_rec['Stop_Price']),
+            }
+            scanner_start_dt = last_rec['Buy_Date']
+        else:
+            scanner_start_dt = last_rec['Sell_Date']
+
+    new_entries = []
+
+    # Positional start index (scan needs forward look-ahead for the 20-day watch window)
+    if scanner_start_dt in df.index:
+        start_pos = df.index.get_loc(scanner_start_dt)
+    else:
+        start_pos = df.index.searchsorted(scanner_start_dt)
+    n = len(df)
+    WATCH_DAYS = 20
+
+    # --- 4. Scan Loop ---
+    for i in range(max(start_pos, 1), n):
+        dt = df.index[i]
+        row = df.iloc[i]
+        if dt <= scanner_start_dt:
+            continue
+
+        # Try to fill a pending (already-confirmed) entry — only within its 20-day watch window
+        if not in_trade and pending is not None:
+            if i > pending['watch_end_pos']:
+                pending = None  # 20 trading days elapsed without reaching Entry Price -> "Entry not achieved"
+            elif row['low'] <= pending['Buy_Price'] <= row['high']:
+                in_trade = True
+                open_trade_data = {
+                    'Buy_Date': pending['Candle_Date'],
+                    'Fill_Date': dt,
+                    'Buy_Price': pending['Buy_Price'],
+                    'Target_Price': pending['Target_Price'],
+                    'Stop_Price': pending['Stop_Price'],
+                }
+                new_entries.append({
+                    'Ticker': ticker, 'Buy_Date': pending['Candle_Date'].strftime('%Y-%m-%d'),
+                    'Buy_Price': open_trade_data['Buy_Price'], 'Target_Price': open_trade_data['Target_Price'],
+                    'Stop_Price': open_trade_data['Stop_Price'],
+                    'Sell_Date': None, 'Sell_Price': None, 'Exit_Type': None, 'Gain_Pct': None, 'Days_Held': -1,
+                    'Pct_From_52W_High': round(((open_trade_data['Buy_Price'] - pending['52w_high']) / pending['52w_high']) * 100, 2) if pending['52w_high'] > 0 else 0,
+                    'Pct_From_18M_High': round(((open_trade_data['Buy_Price'] - pending['18m_high']) / pending['18m_high']) * 100, 2) if pending['18m_high'] > 0 else 0,
+                    'Pct_From_3Y_High': round(((open_trade_data['Buy_Price'] - pending['3yr_high']) / pending['3yr_high']) * 100, 2) if pending['3yr_high'] > 0 else 0,
+                    'Pct_From_200_DMA': round(((open_trade_data['Buy_Price'] - pending['200_dma']) / pending['200_dma']) * 100, 2) if pending['200_dma'] > 0 else 0,
+                })
+                pending = None
+
+        # Check for a fresh pattern formed on T-1 that gets CONFIRMED today (T) by breaking its Low.
+        # Confirmation and entry can happen the SAME day: if today's range reaches the Mother
+        # Candle's Low, the trade fills right away; otherwise (gap down) we arm a watch.
+        if not in_trade and pending is None:
+            prev_pos = i - 1
+            if prev_pos >= 0 and bool(df['is_bearish_engulfing'].iloc[prev_pos]):
+                eng_row = df.iloc[prev_pos]
+                if row['low'] < eng_row['low']:
+                    entry_px = eng_row['low']
+                    risk = eng_row['high'] - eng_row['low']
+                    target_px = entry_px - (3 * risk)
+                    candidate = {
+                        'Buy_Price': round(float(entry_px), 4),
+                        'Target_Price': round(float(target_px), 4),
+                        'Stop_Price': round(float(eng_row['high']), 4),
+                        'Candle_Date': df.index[prev_pos],
+                        'watch_end_pos': i + WATCH_DAYS,
+                        '52w_high': eng_row['52_week_high'],
+                        '18m_high': eng_row['18m_high'],
+                        '3yr_high': eng_row['3yr_high'],
+                        '200_dma': eng_row['200_dma'],
+                    }
+                    if row['low'] <= candidate['Buy_Price'] <= row['high']:
+                        # Same-day confirmation AND entry
+                        in_trade = True
+                        open_trade_data = {
+                            'Buy_Date': candidate['Candle_Date'],
+                            'Fill_Date': dt,
+                            'Buy_Price': candidate['Buy_Price'],
+                            'Target_Price': candidate['Target_Price'],
+                            'Stop_Price': candidate['Stop_Price'],
+                        }
+                        new_entries.append({
+                            'Ticker': ticker, 'Buy_Date': candidate['Candle_Date'].strftime('%Y-%m-%d'),
+                            'Buy_Price': open_trade_data['Buy_Price'], 'Target_Price': open_trade_data['Target_Price'],
+                            'Stop_Price': open_trade_data['Stop_Price'],
+                            'Sell_Date': None, 'Sell_Price': None, 'Exit_Type': None, 'Gain_Pct': None, 'Days_Held': -1,
+                            'Pct_From_52W_High': round(((open_trade_data['Buy_Price'] - candidate['52w_high']) / candidate['52w_high']) * 100, 2) if candidate['52w_high'] > 0 else 0,
+                            'Pct_From_18M_High': round(((open_trade_data['Buy_Price'] - candidate['18m_high']) / candidate['18m_high']) * 100, 2) if candidate['18m_high'] > 0 else 0,
+                            'Pct_From_3Y_High': round(((open_trade_data['Buy_Price'] - candidate['3yr_high']) / candidate['3yr_high']) * 100, 2) if candidate['3yr_high'] > 0 else 0,
+                            'Pct_From_200_DMA': round(((open_trade_data['Buy_Price'] - candidate['200_dma']) / candidate['200_dma']) * 100, 2) if candidate['200_dma'] > 0 else 0,
+                        })
+                    else:
+                        # Gapped below Mother Low; arm and watch for a retrace up to it
+                        pending = candidate
+
+        # Check Exit (stop checked before target on the same day — conservative assumption).
+        # This is a short position: Stop is ABOVE entry (High breaks Stop), Target is BELOW
+        # entry (Low breaks Target).
+        if in_trade and dt > open_trade_data['Fill_Date']:
+            hit_stop = row['high'] >= open_trade_data['Stop_Price']
+            hit_target = row['low'] <= open_trade_data['Target_Price']
+
+            if hit_stop or hit_target:
+                exit_type = 'Stop' if hit_stop else 'Target'
+                sell_px = open_trade_data['Stop_Price'] if hit_stop else open_trade_data['Target_Price']
+                sell_dt = dt
+                gain = round(((open_trade_data['Buy_Price'] - sell_px) / open_trade_data['Buy_Price']) * 100, 2)
+                days = (sell_dt - open_trade_data['Buy_Date']).days
+
+                found = False
+                for i in reversed(range(len(new_entries))):
+                    if pd.to_datetime(new_entries[i]['Buy_Date']) == open_trade_data['Buy_Date']:
+                        new_entries[i].update({
+                            'Sell_Date': sell_dt.strftime('%Y-%m-%d'), 'Sell_Price': sell_px,
+                            'Exit_Type': exit_type, 'Gain_Pct': gain, 'Days_Held': days
+                        })
+                        found = True; break
+
+                if not found:
+                    mask = (hist_all['Ticker'] == ticker) & (hist_all['Buy_Date'] == open_trade_data['Buy_Date']) & (hist_all['Sell_Date'].isna())
+                    if mask.any():
+                        idx = hist_all[mask].index[0]
+                        hist_all.at[idx, 'Sell_Date'] = sell_dt
+                        hist_all.at[idx, 'Sell_Price'] = sell_px
+                        hist_all.at[idx, 'Exit_Type'] = exit_type
+                        hist_all.at[idx, 'Gain_Pct'] = gain
+                        hist_all.at[idx, 'Days_Held'] = days
+
+                in_trade = False
+                open_trade_data = None
+
+    # --- 5. Save ---
+    with csv_lock:
+        h_to_save = pd.read_csv(BR_HIST_FILE) if os.path.exists(BR_HIST_FILE) else hist_all.copy()
+        if force_refresh:
+            # Full rescan from scratch for this ticker — drop its old rows so we don't
+            # accumulate duplicate history on every force-refresh run.
+            h_to_save = h_to_save[h_to_save['Ticker'] != ticker]
+        else:
+            for i, row in hist_all[hist_all['Ticker'] == ticker].iterrows():
+                if pd.notna(row['Sell_Date']):
+                    mask = (h_to_save['Ticker'] == ticker) & (pd.to_datetime(h_to_save['Buy_Date']) == row['Buy_Date']) & (h_to_save['Sell_Date'].isna())
+                    if mask.any():
+                        idx = h_to_save[mask].index[0]
+                        h_to_save.at[idx, 'Sell_Date'] = str(row['Sell_Date']).split(" ")[0]
+                        h_to_save.at[idx, 'Sell_Price'] = row['Sell_Price']
+                        h_to_save.at[idx, 'Exit_Type'] = row['Exit_Type']
+                        h_to_save.at[idx, 'Gain_Pct'] = row['Gain_Pct']
+                        h_to_save.at[idx, 'Days_Held'] = row['Days_Held']
+        if new_entries:
+            h_to_save = pd.concat([h_to_save, pd.DataFrame(new_entries)], ignore_index=True)
+        if not h_to_save.empty:
+            for col in ['Buy_Date', 'Sell_Date']:
+                if col in h_to_save.columns:
+                    h_to_save[col] = h_to_save[col].astype(str).replace('NaT', '').replace('None', '')
+        safe_write_csv(h_to_save, BR_HIST_FILE, index=False)
+
+    # --- 6. Final Rec ---
+    h_final = h_to_save[h_to_save['Ticker'] == ticker].sort_values('Buy_Date')
+    latest_sig = 'HOLD'; br_buy_date = ""; br_buy_price = ""; br_target = ""; br_stop = ""; br_pct52w = ""
+    if not h_final.empty:
+        last_row = h_final.iloc[-1]
+        br_buy_date = str(last_row['Buy_Date']).split(" ")[0]
+        br_buy_price = str(last_row['Buy_Price'])
+        br_target = str(last_row['Target_Price'])
+        br_stop = str(last_row['Stop_Price'])
+        br_pct52w = str(last_row['Pct_From_52W_High'])
+        if pd.isna(last_row['Sell_Date']) or last_row['Sell_Date'] in [None, '', 'None']:
+            latest_sig = 'SELL'
+        elif pd.to_datetime(last_row['Sell_Date']).strftime('%Y-%m-%d') == today_str:
+            latest_sig = 'BUY'
+
+    rec_entry = {
+        'Ticker': ticker, 'BR_Signal': latest_sig, 'BR_Buy_Price': br_buy_price,
+        'BR_Target_Price': br_target, 'BR_Stop_Price': br_stop,
+        'BR_Buy_Date': br_buy_date, 'BR_Pct_From_52W_High': br_pct52w,
+        'BR_Last_Processed_Date': df.index[-1].strftime('%Y-%m-%d'), 'BR_Run_Date': today_str
+    }
+    with csv_lock:
+        rec_df = safe_read_csv(REC_FILE) if os.path.exists(REC_FILE) else pd.DataFrame(columns=['Ticker'])
+        idx = rec_df[rec_df['Ticker'] == ticker].index
+        if not idx.empty:
+            for key, val in rec_entry.items():
+                rec_df.at[idx[0], key] = str(val) if val is not None else ''
+        else:
+            rec_df = pd.concat([rec_df, pd.DataFrame([rec_entry]).astype(str)], ignore_index=True)
+        safe_write_csv(rec_df, REC_FILE, index=False)
+
+    if verbose:
+        print(f"Bearish Engulfing {ticker}: Signal={latest_sig}, Entry={br_buy_price}, Target={br_target}, Stop={br_stop}")
+
+
+def _doji_core(ticker, direction, verbose=True, force_refresh=False):
+    """
+    Shared engine for Doji Buy / Doji Short (long-leg Doji reversal).
+
+    direction: 'buy' (Dragonfly Doji -> long) or 'short' (Gravestone Doji -> short)
+
+    PATTERN  - Long-leg Doji only (small dojis are not tradable):
+        Dragonfly: long lower wick, little/no upper wick, lower_wick >= 3x upper_wick
+        Gravestone: long upper wick, little/no lower wick, upper_wick >= 3x lower_wick
+        Open/close need not be exactly equal — some small body width is fine.
+    CONFIRM  - Wait for the candle to CLOSE decisively beyond the fight zone
+        (Dragonfly: close > zone high = buyers win; Gravestone: close < zone low =
+        sellers win). Not limited to the next candle — we keep scanning forward
+        until confirmation happens. A fresh same-direction doji that forms while
+        still waiting widens the zone (a multi-day sideways range is treated as
+        one large fight zone, same idea, marking its high/low as the "road").
+    ENTRY    - Median point of the (possibly widened) zone, filled the first day
+        price trades back to it after confirmation.
+    STOP LOSS- The extreme wick tip of the zone (Dragonfly: zone low, Gravestone:
+        zone high) — where the big buyer/seller entered.
+    TARGETS  - 2R (buy) / 3R (short) of the Entry-Stop distance, same multiplier
+        logic as the engulfing strategies.
+    """
+    import pandas as pd
+    import os
+
+    CACHE_DIR = "cached_results"
+    REC_FILE = os.path.join(CACHE_DIR, "recommendations.csv")
+    if direction == 'buy':
+        HIST_FILE = os.path.join(CACHE_DIR, "doji_buy_history.csv")
+        P = 'DB'
+    else:
+        HIST_FILE = os.path.join(CACHE_DIR, "doji_short_history.csv")
+        P = 'DS'
+
+    if not os.path.exists(CACHE_DIR):
+        os.makedirs(CACHE_DIR)
+
+    now = pd.Timestamp.now()
+    today_str = now.strftime('%Y-%m-%d')
+
+    # --- 1. Fetch Data ---
+    df = stockname(ticker, 1440, 2000, allow_fetch=False)
+    if df is None or df.empty:
+        if verbose: print(f"{ticker}: No data.")
+        return
+
+    if not isinstance(df.index, pd.DatetimeIndex):
+        if 'date' in df.columns:
+            df.set_index(pd.to_datetime(df['date']), inplace=True)
+        elif 'timestamp' in df.columns:
+            df.set_index(pd.to_datetime(df['timestamp']), inplace=True)
+
+    df.sort_index(inplace=True)
+    df.columns = [c.lower() for c in df.columns]
+
+    if not {'open', 'high', 'low', 'close'}.issubset(df.columns):
+        if verbose: print(f"{ticker}: Missing OHLC columns.")
+        return
+
+    # --- 2. Indicators / Context ---
+    df['52_week_high'] = df['high'].rolling(window=252, min_periods=1).max()
+    df['18m_high'] = df['high'].rolling(window=378, min_periods=1).max()
+    df['3yr_high'] = df['high'].rolling(window=756, min_periods=1).max()
+    df['200_dma'] = df['close'].rolling(window=200, min_periods=1).mean()
+
+    # --- 3. Long-leg Doji detection ---
+    rng = df['high'] - df['low']
+    body = (df['close'] - df['open']).abs()
+    upper_wick = df['high'] - df[['open', 'close']].max(axis=1)
+    lower_wick = df[['open', 'close']].min(axis=1) - df['low']
+
+    valid_rng = rng > 0
+    small_body = body <= 0.2 * rng
+
+    if direction == 'buy':
+        df['is_doji'] = (
+            valid_rng & small_body &
+            (lower_wick >= 0.6 * rng) &
+            (upper_wick <= 0.15 * rng) &
+            (lower_wick >= 3 * upper_wick)
+        )
+    else:
+        df['is_doji'] = (
+            valid_rng & small_body &
+            (upper_wick >= 0.6 * rng) &
+            (lower_wick <= 0.15 * rng) &
+            (upper_wick >= 3 * lower_wick)
+        )
+
+    # --- 4. Load History ---
+    with csv_lock:
+        if os.path.exists(HIST_FILE):
+            hist_all = pd.read_csv(HIST_FILE)
+            hist_all['Buy_Date'] = pd.to_datetime(hist_all['Buy_Date'], format='mixed', errors='coerce')
+            hist_all['Sell_Date'] = pd.to_datetime(hist_all['Sell_Date'], format='mixed', errors='coerce')
+        else:
+            hist_all = pd.DataFrame(columns=[
+                'Ticker', 'Buy_Date', 'Sell_Date', 'Buy_Price', 'Target_Price', 'Stop_Price',
+                'Sell_Price', 'Exit_Type', 'Gain_Pct', 'Days_Held',
+                'Pct_From_52W_High', 'Pct_From_18M_High', 'Pct_From_3Y_High', 'Pct_From_200_DMA'
+            ])
+
+    ticker_hist = hist_all[hist_all['Ticker'] == ticker].sort_values('Buy_Date')
+
+    in_trade = False
+    zone = None            # fight zone while waiting for a decisive close (may widen)
+    pending = None          # confirmed, watching for price to trade back to the median entry
+    open_trade_data = None
+    scanner_start_dt = df.index[0]
+
+    if not force_refresh and not ticker_hist.empty:
+        last_rec = ticker_hist.iloc[-1]
+        if pd.isna(last_rec['Sell_Date']):
+            in_trade = True
+            open_trade_data = {
+                'Buy_Date': last_rec['Buy_Date'],
+                'Fill_Date': last_rec['Buy_Date'],
+                'Buy_Price': float(last_rec['Buy_Price']),
+                'Target_Price': float(last_rec['Target_Price']),
+                'Stop_Price': float(last_rec['Stop_Price']),
+            }
+            scanner_start_dt = last_rec['Buy_Date']
+        else:
+            scanner_start_dt = last_rec['Sell_Date']
+
+    new_entries = []
+
+    if scanner_start_dt in df.index:
+        start_pos = df.index.get_loc(scanner_start_dt)
+    else:
+        start_pos = df.index.searchsorted(scanner_start_dt)
+    n = len(df)
+
+    def _zone_from_row(pos):
+        row = df.iloc[pos]
+        return {
+            'high': float(row['high']), 'low': float(row['low']),
+            'Candle_Date': df.index[pos],
+            '52w_high': row['52_week_high'], '18m_high': row['18m_high'],
+            '3yr_high': row['3yr_high'], '200_dma': row['200_dma'],
+        }
+
+    # --- 5. Scan Loop ---
+    for i in range(max(start_pos, 1), n):
+        dt = df.index[i]
+        row = df.iloc[i]
+        if dt <= scanner_start_dt:
+            continue
+
+        # (a) Try to fill a confirmed pending entry — unlimited watch until price
+        # trades back to the median.
+        if not in_trade and pending is not None:
+            if row['low'] <= pending['Buy_Price'] <= row['high']:
+                in_trade = True
+                open_trade_data = {
+                    'Buy_Date': pending['Candle_Date'],
+                    'Fill_Date': dt,
+                    'Buy_Price': pending['Buy_Price'],
+                    'Target_Price': pending['Target_Price'],
+                    'Stop_Price': pending['Stop_Price'],
+                }
+                new_entries.append({
+                    'Ticker': ticker, 'Buy_Date': pending['Candle_Date'].strftime('%Y-%m-%d'),
+                    'Buy_Price': open_trade_data['Buy_Price'], 'Target_Price': open_trade_data['Target_Price'],
+                    'Stop_Price': open_trade_data['Stop_Price'],
+                    'Sell_Date': None, 'Sell_Price': None, 'Exit_Type': None, 'Gain_Pct': None, 'Days_Held': -1,
+                    'Pct_From_52W_High': round(((open_trade_data['Buy_Price'] - pending['52w_high']) / pending['52w_high']) * 100, 2) if pending['52w_high'] > 0 else 0,
+                    'Pct_From_18M_High': round(((open_trade_data['Buy_Price'] - pending['18m_high']) / pending['18m_high']) * 100, 2) if pending['18m_high'] > 0 else 0,
+                    'Pct_From_3Y_High': round(((open_trade_data['Buy_Price'] - pending['3yr_high']) / pending['3yr_high']) * 100, 2) if pending['3yr_high'] > 0 else 0,
+                    'Pct_From_200_DMA': round(((open_trade_data['Buy_Price'] - pending['200_dma']) / pending['200_dma']) * 100, 2) if pending['200_dma'] > 0 else 0,
+                })
+                pending = None
+
+        # (b) Build/watch the fight zone and check for a decisive CLOSE confirmation
+        if not in_trade and pending is None:
+            prev_pos = i - 1
+            if zone is None:
+                if prev_pos >= 0 and bool(df['is_doji'].iloc[prev_pos]):
+                    zone = _zone_from_row(prev_pos)
+            elif bool(df['is_doji'].iloc[prev_pos]):
+                # A fresh same-direction doji while still waiting widens the fight zone
+                prow = df.iloc[prev_pos]
+                zone['high'] = max(zone['high'], float(prow['high']))
+                zone['low'] = min(zone['low'], float(prow['low']))
+
+            if zone is not None:
+                confirmed = (row['close'] > zone['high']) if direction == 'buy' else (row['close'] < zone['low'])
+                if confirmed:
+                    median = (zone['high'] + zone['low']) / 2
+                    stop_px = zone['low'] if direction == 'buy' else zone['high']
+                    risk = abs(median - stop_px)
+                    target_px = (median + 2 * risk) if direction == 'buy' else (median - 3 * risk)
+                    pending = {
+                        'Buy_Price': round(float(median), 4),
+                        'Target_Price': round(float(target_px), 4),
+                        'Stop_Price': round(float(stop_px), 4),
+                        'Candle_Date': zone['Candle_Date'],
+                        '52w_high': zone['52w_high'], '18m_high': zone['18m_high'],
+                        '3yr_high': zone['3yr_high'], '200_dma': zone['200_dma'],
+                    }
+                    zone = None
+
+        # (c) Check Exit (stop checked before target on the same day — conservative assumption)
+        if in_trade and dt > open_trade_data['Fill_Date']:
+            if direction == 'buy':
+                hit_stop = row['low'] <= open_trade_data['Stop_Price']
+                hit_target = row['high'] >= open_trade_data['Target_Price']
+            else:
+                hit_stop = row['high'] >= open_trade_data['Stop_Price']
+                hit_target = row['low'] <= open_trade_data['Target_Price']
+
+            if hit_stop or hit_target:
+                exit_type = 'Stop' if hit_stop else 'Target'
+                sell_px = open_trade_data['Stop_Price'] if hit_stop else open_trade_data['Target_Price']
+                sell_dt = dt
+                if direction == 'buy':
+                    gain = round(((sell_px - open_trade_data['Buy_Price']) / open_trade_data['Buy_Price']) * 100, 2)
+                else:
+                    gain = round(((open_trade_data['Buy_Price'] - sell_px) / open_trade_data['Buy_Price']) * 100, 2)
+                days = (sell_dt - open_trade_data['Buy_Date']).days
+
+                found = False
+                for j in reversed(range(len(new_entries))):
+                    if pd.to_datetime(new_entries[j]['Buy_Date']) == open_trade_data['Buy_Date']:
+                        new_entries[j].update({
+                            'Sell_Date': sell_dt.strftime('%Y-%m-%d'), 'Sell_Price': sell_px,
+                            'Exit_Type': exit_type, 'Gain_Pct': gain, 'Days_Held': days
+                        })
+                        found = True; break
+
+                if not found:
+                    mask = (hist_all['Ticker'] == ticker) & (hist_all['Buy_Date'] == open_trade_data['Buy_Date']) & (hist_all['Sell_Date'].isna())
+                    if mask.any():
+                        idx = hist_all[mask].index[0]
+                        hist_all.at[idx, 'Sell_Date'] = sell_dt
+                        hist_all.at[idx, 'Sell_Price'] = sell_px
+                        hist_all.at[idx, 'Exit_Type'] = exit_type
+                        hist_all.at[idx, 'Gain_Pct'] = gain
+                        hist_all.at[idx, 'Days_Held'] = days
+
+                in_trade = False
+                open_trade_data = None
+
+    # --- 6. Save ---
+    with csv_lock:
+        h_to_save = pd.read_csv(HIST_FILE) if os.path.exists(HIST_FILE) else hist_all.copy()
+        if force_refresh:
+            h_to_save = h_to_save[h_to_save['Ticker'] != ticker]
+        else:
+            for _, row in hist_all[hist_all['Ticker'] == ticker].iterrows():
+                if pd.notna(row['Sell_Date']):
+                    mask = (h_to_save['Ticker'] == ticker) & (pd.to_datetime(h_to_save['Buy_Date']) == row['Buy_Date']) & (h_to_save['Sell_Date'].isna())
+                    if mask.any():
+                        idx = h_to_save[mask].index[0]
+                        h_to_save.at[idx, 'Sell_Date'] = str(row['Sell_Date']).split(" ")[0]
+                        h_to_save.at[idx, 'Sell_Price'] = row['Sell_Price']
+                        h_to_save.at[idx, 'Exit_Type'] = row['Exit_Type']
+                        h_to_save.at[idx, 'Gain_Pct'] = row['Gain_Pct']
+                        h_to_save.at[idx, 'Days_Held'] = row['Days_Held']
+        if new_entries:
+            h_to_save = pd.concat([h_to_save, pd.DataFrame(new_entries)], ignore_index=True)
+        if not h_to_save.empty:
+            for col in ['Buy_Date', 'Sell_Date']:
+                if col in h_to_save.columns:
+                    h_to_save[col] = h_to_save[col].astype(str).replace('NaT', '').replace('None', '')
+        safe_write_csv(h_to_save, HIST_FILE, index=False)
+
+    # --- 7. Final Rec ---
+    h_final = h_to_save[h_to_save['Ticker'] == ticker].sort_values('Buy_Date')
+    latest_sig = 'HOLD'; d_date = ""; d_price = ""; d_target = ""; d_stop = ""; d_pct52w = ""
+    d_sell_date = ""; d_sell_price = ""; d_exit_type = ""
+    open_side = 'BUY' if direction == 'buy' else 'SELL'
+    close_side = 'SELL' if direction == 'buy' else 'BUY'
+    if not h_final.empty:
+        last_row = h_final.iloc[-1]
+        d_date = str(last_row['Buy_Date']).split(" ")[0]
+        d_price = str(last_row['Buy_Price'])
+        d_target = str(last_row['Target_Price'])
+        d_stop = str(last_row['Stop_Price'])
+        d_pct52w = str(last_row['Pct_From_52W_High'])
+        if pd.isna(last_row['Sell_Date']) or last_row['Sell_Date'] in [None, '', 'None']:
+            latest_sig = open_side
+        else:
+            sell_date_obj = pd.to_datetime(last_row['Sell_Date']).date()
+            if sell_date_obj == now.date():
+                latest_sig = close_side
+                d_sell_date = str(last_row['Sell_Date']).split(" ")[0]
+                d_sell_price = str(last_row['Sell_Price'])
+                d_exit_type = str(last_row['Exit_Type'])
+
+    rec_entry = {
+        'Ticker': ticker, f'{P}_Signal': latest_sig, f'{P}_Buy_Price': d_price,
+        f'{P}_Target_Price': d_target, f'{P}_Stop_Price': d_stop,
+        f'{P}_Buy_Date': d_date, f'{P}_Pct_From_52W_High': d_pct52w,
+        f'{P}_Sell_Date': d_sell_date, f'{P}_Sell_Price': d_sell_price, f'{P}_Exit_Type': d_exit_type,
+        f'{P}_Last_Processed_Date': df.index[-1].strftime('%Y-%m-%d'), f'{P}_Run_Date': today_str
+    }
+    with csv_lock:
+        rec_df = safe_read_csv(REC_FILE) if os.path.exists(REC_FILE) else pd.DataFrame(columns=['Ticker'])
+        idx = rec_df[rec_df['Ticker'] == ticker].index
+        if not idx.empty:
+            for key, val in rec_entry.items():
+                rec_df.at[idx[0], key] = str(val) if val is not None else ''
+        else:
+            rec_df = pd.concat([rec_df, pd.DataFrame([rec_entry]).astype(str)], ignore_index=True)
+        safe_write_csv(rec_df, REC_FILE, index=False)
+
+    if verbose:
+        label = 'Doji Buy' if direction == 'buy' else 'Doji Short'
+        print(f"{label} {ticker}: Signal={latest_sig}, Entry={d_price}, Target={d_target}, Stop={d_stop}")
+
+
+def DojiBuy_Strategy(ticker, verbose=True, force_refresh=False):
+    """Dragonfly Doji reversal-to-the-upside strategy. See _doji_core for full logic."""
+    _doji_core(ticker, 'buy', verbose=verbose, force_refresh=force_refresh)
+
+
+def DojiShort_Strategy(ticker, verbose=True, force_refresh=False):
+    """Gravestone Doji reversal-to-the-downside strategy. See _doji_core for full logic."""
+    _doji_core(ticker, 'short', verbose=verbose, force_refresh=force_refresh)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Public wrappers
 # ─────────────────────────────────────────────────────────────────────────────
@@ -4389,6 +5345,8 @@ def SnR_Swing_Strategy(ticker, verbose=True, force_refresh=False):
         run_date_col= 'SnR_Swg_Run_Date',
         verbose     = verbose,
         force_refresh = force_refresh,
+        buy_margin  = 1.02,   # BUY  if CMP ≤ Support    × 1.02
+        sell_margin = 1.02,   # SELL if CMP ≥ Resistance × 1.02
     )
 
 
@@ -4412,6 +5370,8 @@ def SnR_Short_Strategy(ticker, verbose=True, force_refresh=False):
         run_date_col= 'SnR_Sht_Run_Date',
         verbose     = verbose,
         force_refresh = force_refresh,
+        buy_margin  = 1.00,   # BUY  only if CMP ≤ Support
+        sell_margin = 1.00,   # SELL only if CMP ≥ Resistance
     )
 
 

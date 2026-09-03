@@ -190,6 +190,29 @@ def fetch_schedule(
         return None
 
 
+def fetch_commentary(
+    company_id: int | str,
+    session: requests.Session,
+    page_url: Optional[str] = None,
+) -> Optional[str]:
+    """
+    Fetch the "Read More" modal HTML (About + Key Points wiki commentary).
+    Requires a currently logged-in session — screener.in redirects
+    anonymous/expired sessions to /register/?next=..., which we detect and
+    treat as a failure (returns None) rather than the redirected HTML.
+    """
+    url = config.COMMENTARY_API.format(base=config.BASE_URL, company_id=company_id)
+    headers = {"Referer": page_url} if page_url else None
+    time.sleep(config.SCHEDULE_DELAY)
+    resp = get_with_retries(url, session, headers=headers)
+    if resp is None:
+        return None
+    if "/register/" in resp.url:
+        log.warning("Commentary fetch for company %s redirected to /register/ — session not logged in.", company_id)
+        return None
+    return resp.text
+
+
 def fetch_shareholders(
     company_id: int | str,
     classification: str,

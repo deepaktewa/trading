@@ -25,6 +25,10 @@ SATTAR_67_HIST_FILE  = os.path.join(CACHE_DIR, "sattar_67_history.csv")
 SNR_MAJOR_HIST_FILE  = os.path.join(CACHE_DIR, "snr_major_history.csv")
 SNR_SWING_HIST_FILE  = os.path.join(CACHE_DIR, "snr_swing_history.csv")
 SNR_SHORT_HIST_FILE  = os.path.join(CACHE_DIR, "snr_short_history.csv")
+BE_HIST_FILE = os.path.join(CACHE_DIR, "bullish_engulfing_history.csv")
+BR_HIST_FILE = os.path.join(CACHE_DIR, "bearish_engulfing_history.csv")
+DB_HIST_FILE = os.path.join(CACHE_DIR, "doji_buy_history.csv")
+DS_HIST_FILE = os.path.join(CACHE_DIR, "doji_short_history.csv")
 
 # --- Stock Groups ---
 SUPER_45 = [
@@ -62,7 +66,11 @@ def load_local_data():
     snr_major_hist_df = pd.DataFrame()
     snr_swing_hist_df = pd.DataFrame()
     snr_short_hist_df = pd.DataFrame()
-    
+    be_hist_df = pd.DataFrame()
+    br_hist_df = pd.DataFrame()
+    db_hist_df = pd.DataFrame()
+    ds_hist_df = pd.DataFrame()
+
     if os.path.exists(REC_FILE):
         try: rec_df = pd.read_csv(REC_FILE)
         except: pass
@@ -102,11 +110,44 @@ def load_local_data():
     if os.path.exists(SNR_SHORT_HIST_FILE):
         try: snr_short_hist_df = pd.read_csv(SNR_SHORT_HIST_FILE)
         except: pass
-    return rec_df, hist_df, hl_hist_df, env_hist_df, super_hist_df, rsi20_hist_df, bb_hist_df, kv_hist_df, sma_hist_df, sattar_67_hist_df, snr_major_hist_df, snr_swing_hist_df, snr_short_hist_df
+    if os.path.exists(BE_HIST_FILE):
+        try: be_hist_df = pd.read_csv(BE_HIST_FILE)
+        except: pass
+    if os.path.exists(BR_HIST_FILE):
+        try: br_hist_df = pd.read_csv(BR_HIST_FILE)
+        except: pass
+    if os.path.exists(DB_HIST_FILE):
+        try: db_hist_df = pd.read_csv(DB_HIST_FILE)
+        except: pass
+    if os.path.exists(DS_HIST_FILE):
+        try: ds_hist_df = pd.read_csv(DS_HIST_FILE)
+        except: pass
+    return rec_df, hist_df, hl_hist_df, env_hist_df, super_hist_df, rsi20_hist_df, bb_hist_df, kv_hist_df, sma_hist_df, sattar_67_hist_df, snr_major_hist_df, snr_swing_hist_df, snr_short_hist_df, be_hist_df, br_hist_df, db_hist_df, ds_hist_df
 
 # Load data at startup
 master_df = load_master_data()
-rec_data, hist_data, hl_hist_data, env_hist_data, super_hist_data, rsi20_hist_data, bb_hist_data, kv_hist_data, sma_hist_data, sattar_67_hist_data, snr_major_hist_data, snr_swing_hist_data, snr_short_hist_data = load_local_data()
+rec_data, hist_data, hl_hist_data, env_hist_data, super_hist_data, rsi20_hist_data, bb_hist_data, kv_hist_data, sma_hist_data, sattar_67_hist_data, snr_major_hist_data, snr_swing_hist_data, snr_short_hist_data, be_hist_data, br_hist_data, db_hist_data, ds_hist_data = load_local_data()
+
+# Calculate Capitalization and CS Score right after load so they're available
+# to every downstream code path (including Refresh All's telegram report call)
+# in this script run, not just handlers positioned later in the file.
+if not master_df.empty:
+    # Assuming Column B is at index 1.
+    col_b_name = master_df.columns[1]
+
+    def get_cap_category(val):
+        try:
+            v = float(val)
+            if v < 110: return "LC"
+            elif 110 <= v <= 261: return "MC"
+            else: return "SC"
+        except:
+            return "Unknown"
+
+    # Store the raw numeric score in CS column
+    master_df['CS'] = pd.to_numeric(master_df[col_b_name], errors='coerce')
+    # Store the category in Capitalization column
+    master_df['Capitalization'] = master_df[col_b_name].apply(get_cap_category)
 
 # --- Prepare valid_tickers list (MUST be done early so strategy cards can use it) ---
 valid_tickers = []
@@ -437,6 +478,8 @@ def run_telegram_reports(token, chat_id, rec_data, master_df, strict=False):
         'snr_major_strategy': (SNR_MAJOR_HIST_FILE,  None),  # CS = S/R zone count
         'snr_swing_strategy': (SNR_SWING_HIST_FILE,  None),
         'snr_short_strategy': (SNR_SHORT_HIST_FILE,  None),
+        'be_strategy':        (BE_HIST_FILE,         'Sell_Date'),
+        'br_strategy':        (BR_HIST_FILE,         'Sell_Date'),
     }
     hist_cs_map = {}
     for _k, (_hf, _sc) in _hist_cs_config.items():
@@ -874,7 +917,7 @@ if st.sidebar.button("Refresh All Strategies"):
          strategy_failures = {
              'Fantastic': [], 'HighLow': [], 'Envelope': [],
              'Super': [], 'BB': [], 'SMA': [], 'Knoxville': [],
-             '67KaFunda': [], 'SnRMajor': [], 'SnRSwing': [], 'SnRShort': []
+             '67KaFunda': [], 'SnRMajor': [], 'SnRSwing': [], 'SnRShort': [], 'BullishEngulfing': [], 'BearishEngulfing': []
          }
          
          from datetime import datetime as _dt
@@ -885,8 +928,8 @@ if st.sidebar.button("Refresh All Strategies"):
          print(f"{'='*60}\n")
          
          # --- Step 1: Fantastic Strategy ---
-         st.sidebar.info("1/11 🔄 Fantastic Strategy...")
-         print(f"▶️  [1/11] Fantastic Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("1/12 🔄 Fantastic Strategy...")
+         print(f"▶️  [1/12] Fantastic Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -900,11 +943,11 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [1/11] Fantastic Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [1/12] Fantastic Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          
          # --- Step 2: 52Wk High/Low Strategy ---
-         st.sidebar.info("2/11 🔄 52Wk High/Low Strategy...")
-         print(f"▶️  [2/11] HighLow Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("2/12 🔄 52Wk High/Low Strategy...")
+         print(f"▶️  [2/12] HighLow Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -919,11 +962,11 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [2/11] HighLow Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [2/12] HighLow Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          
          # --- Step 3: Envelope Strategy ---
-         st.sidebar.info("3/11 🔄 Envelope Strategy...")
-         print(f"▶️  [3/11] Envelope Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("3/12 🔄 Envelope Strategy...")
+         print(f"▶️  [3/12] Envelope Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -938,11 +981,11 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [3/11] Envelope Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [3/12] Envelope Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          
          # --- Step 4: Super Strategy (Parallel - same as individual button) ---
-         st.sidebar.info("4/11 🔄 Super Strategy (Parallel)...")
-         print(f"▶️  [4/11] Super Strategy (Parallel) - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("4/12 🔄 Super Strategy (Parallel)...")
+         print(f"▶️  [4/12] Super Strategy (Parallel) - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          tr.clear_super_strategy_cache()
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
@@ -953,16 +996,16 @@ if st.sidebar.button("Refresh All Strategies"):
          
          try:
              tr.run_parallel_super(formatted_tickers, workers=8, force_refresh=force_scan, progress_callback=update_progress_super)
-             print(f"✅  [4/11] Super Strategy (Parallel) - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+             print(f"✅  [4/12] Super Strategy (Parallel) - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          except Exception as e:
              strategy_failures['Super'].append("PARALLEL_FAILED")
-             print(f"❌  [4/11] Super Strategy parallel failed: {e}")
+             print(f"❌  [4/12] Super Strategy parallel failed: {e}")
          prog_bar.empty()
          status_txt.empty()
          
          # --- Step 5: Bollinger Band Strategy ---
-         st.sidebar.info("5/11 🔄 Bollinger Band Strategy...")
-         print(f"▶️  [5/11] Bollinger Band Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("5/12 🔄 Bollinger Band Strategy...")
+         print(f"▶️  [5/12] Bollinger Band Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -977,11 +1020,11 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [5/11] Bollinger Band Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [5/12] Bollinger Band Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          
          # --- Step 6: SMA Strategy ---
-         st.sidebar.info("6/11 🔄 SMA Strategy...")
-         print(f"▶️  [6/11] SMA Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("6/12 🔄 SMA Strategy...")
+         print(f"▶️  [6/12] SMA Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -996,11 +1039,11 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [6/11] SMA Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [6/12] SMA Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
 
          # --- Step 7: Knoxville Strategy ---
-         st.sidebar.info("7/11 🔄 Knoxville Strategy...")
-         print(f"▶️  [7/11] Knoxville Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("7/12 🔄 Knoxville Strategy...")
+         print(f"▶️  [7/12] Knoxville Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -1015,11 +1058,11 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [7/11] Knoxville Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [7/12] Knoxville Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
 
          # --- Step 8: 67 Ka Funda Strategy ---
-         st.sidebar.info("8/11 🔄 67 Ka Funda Strategy...")
-         print(f"▶️  [8/11] 67 Ka Funda Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("8/12 🔄 67 Ka Funda Strategy...")
+         print(f"▶️  [8/12] 67 Ka Funda Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -1034,11 +1077,11 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [8/11] 67 Ka Funda Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [8/12] 67 Ka Funda Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
 
          # --- Step 9: SnR Major Strategy (always force-refreshed) ---
-         st.sidebar.info("9/11 🔄 SnR Major Strategy...")
-         print(f"▶️  [9/11] SnR Major Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("9/12 🔄 SnR Major Strategy...")
+         print(f"▶️  [9/12] SnR Major Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -1053,11 +1096,11 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [9/11] SnR Major Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [9/12] SnR Major Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
 
          # --- Step 10: SnR Swing Strategy (always force-refreshed) ---
-         st.sidebar.info("10/11 🔄 SnR Swing Strategy...")
-         print(f"▶️  [10/11] SnR Swing Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("10/12 🔄 SnR Swing Strategy...")
+         print(f"▶️  [10/12] SnR Swing Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -1072,11 +1115,11 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [10/11] SnR Swing Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [10/12] SnR Swing Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
 
          # --- Step 11: SnR Short Strategy (always force-refreshed) ---
-         st.sidebar.info("11/11 🔄 SnR Short Strategy...")
-         print(f"▶️  [11/11] SnR Short Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         st.sidebar.info("11/12 🔄 SnR Short Strategy...")
+         print(f"▶️  [11/12] SnR Short Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
          prog_bar = st.sidebar.progress(0)
          status_txt = st.sidebar.empty()
          for i, ticker in enumerate(formatted_tickers):
@@ -1091,7 +1134,45 @@ if st.sidebar.button("Refresh All Strategies"):
              prog_bar.progress((i+1)/total)
          prog_bar.empty()
          status_txt.empty()
-         print(f"✅  [11/11] SnR Short Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         print(f"✅  [11/12] SnR Short Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
+         # --- Step 12: Bullish Engulfing Strategy ---
+         st.sidebar.info("12/13 🔄 Bullish Engulfing Strategy...")
+         print(f"▶️  [12/13] Bullish Engulfing Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         prog_bar = st.sidebar.progress(0)
+         status_txt = st.sidebar.empty()
+         for i, ticker in enumerate(formatted_tickers):
+             status_txt.text(f"Bullish Engulfing: {ticker} ({i+1}/{total})")
+             try:
+                 tr.BullishEngulfing_Strategy(ticker, verbose=False, force_refresh=force_scan)
+             except Exception as e:
+                 strategy_failures['BullishEngulfing'].append(ticker)
+                 if ticker not in failed_tickers:
+                     failed_tickers.append(ticker)
+                 print(f"❌ Bullish Engulfing failed for {ticker}: {e}")
+             prog_bar.progress((i+1)/total)
+         prog_bar.empty()
+         status_txt.empty()
+         print(f"✅  [12/13] Bullish Engulfing Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
+         # --- Step 13: Bearish Engulfing Strategy ---
+         st.sidebar.info("13/13 🔄 Bearish Engulfing Strategy...")
+         print(f"▶️  [13/13] Bearish Engulfing Strategy - START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
+         prog_bar = st.sidebar.progress(0)
+         status_txt = st.sidebar.empty()
+         for i, ticker in enumerate(formatted_tickers):
+             status_txt.text(f"Bearish Engulfing: {ticker} ({i+1}/{total})")
+             try:
+                 tr.BearishEngulfing_Strategy(ticker, verbose=False, force_refresh=force_scan)
+             except Exception as e:
+                 strategy_failures['BearishEngulfing'].append(ticker)
+                 if ticker not in failed_tickers:
+                     failed_tickers.append(ticker)
+                 print(f"❌ Bearish Engulfing failed for {ticker}: {e}")
+             prog_bar.progress((i+1)/total)
+         prog_bar.empty()
+         status_txt.empty()
+         print(f"✅  [13/13] Bearish Engulfing Strategy - COMPLETE: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}")
 
          # --- Summary ---
          print(f"\n{'='*60}")
@@ -1306,6 +1387,134 @@ if st.sidebar.button("Refresh RSI-20 Strategy"):
         print(f"{'='*60}\n")
         if failed: st.warning(f"⚠️ RSI-20: {ok_count}/{total} ok, {len(failed)} failed. Check terminal.")
         else:       st.success(f"✅ RSI-20 Scan Complete — {ok_count}/{total} stocks processed.")
+        time.sleep(1); st.rerun()
+
+if st.sidebar.button("Refresh Bullish Engulfing Strategy"):
+    scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
+    if scrips is None:
+        st.sidebar.error("❌ Google Sheet credentials not found.")
+    elif not scrips:
+        st.sidebar.warning("⚠️ No tickers found.")
+    else:
+        from datetime import datetime as _dt
+        formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+        total    = len(formatted_tickers)
+        ok_count = 0
+        failed   = []
+        prog_bar   = st.sidebar.progress(0)
+        status_txt = st.sidebar.empty()
+        print(f"\n{'='*60}\n🟡 Bullish Engulfing — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
+        for i, ticker in enumerate(formatted_tickers):
+            status_txt.text(f"Bullish Engulfing: {ticker} ({i+1}/{total})")
+            try:
+                tr.BullishEngulfing_Strategy(ticker, verbose=False, force_refresh=force_scan)
+                ok_count += 1
+            except Exception as e:
+                failed.append(ticker)
+                print(f"  ❌ {ticker}: {e}")
+            prog_bar.progress((i+1)/total)
+        prog_bar.empty(); status_txt.empty()
+        print(f"{'='*60}\n✅ Bullish Engulfing COMPLETE: {ok_count}/{total} ok  |  {len(failed)} failed")
+        if failed: [print(f"      • {t}") for t in failed]
+        print(f"{'='*60}\n")
+        if failed: st.warning(f"⚠️ Bullish Engulfing: {ok_count}/{total} ok, {len(failed)} failed. Check terminal.")
+        else:       st.success(f"✅ Bullish Engulfing Scan Complete — {ok_count}/{total} stocks processed.")
+        time.sleep(1); st.rerun()
+
+if st.sidebar.button("Refresh Bearish Engulfing Strategy"):
+    scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
+    if scrips is None:
+        st.sidebar.error("❌ Google Sheet credentials not found.")
+    elif not scrips:
+        st.sidebar.warning("⚠️ No tickers found.")
+    else:
+        from datetime import datetime as _dt
+        formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+        total    = len(formatted_tickers)
+        ok_count = 0
+        failed   = []
+        prog_bar   = st.sidebar.progress(0)
+        status_txt = st.sidebar.empty()
+        print(f"\n{'='*60}\n🔴 Bearish Engulfing — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
+        for i, ticker in enumerate(formatted_tickers):
+            status_txt.text(f"Bearish Engulfing: {ticker} ({i+1}/{total})")
+            try:
+                tr.BearishEngulfing_Strategy(ticker, verbose=False, force_refresh=force_scan)
+                ok_count += 1
+            except Exception as e:
+                failed.append(ticker)
+                print(f"  ❌ {ticker}: {e}")
+            prog_bar.progress((i+1)/total)
+        prog_bar.empty(); status_txt.empty()
+        print(f"{'='*60}\n✅ Bearish Engulfing COMPLETE: {ok_count}/{total} ok  |  {len(failed)} failed")
+        if failed: [print(f"      • {t}") for t in failed]
+        print(f"{'='*60}\n")
+        if failed: st.warning(f"⚠️ Bearish Engulfing: {ok_count}/{total} ok, {len(failed)} failed. Check terminal.")
+        else:       st.success(f"✅ Bearish Engulfing Scan Complete — {ok_count}/{total} stocks processed.")
+        time.sleep(1); st.rerun()
+
+if st.sidebar.button("Refresh Doji Buy Strategy"):
+    scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
+    if scrips is None:
+        st.sidebar.error("❌ Google Sheet credentials not found.")
+    elif not scrips:
+        st.sidebar.warning("⚠️ No tickers found.")
+    else:
+        from datetime import datetime as _dt
+        formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+        total    = len(formatted_tickers)
+        ok_count = 0
+        failed   = []
+        prog_bar   = st.sidebar.progress(0)
+        status_txt = st.sidebar.empty()
+        print(f"\n{'='*60}\n🟢 Doji Buy — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
+        for i, ticker in enumerate(formatted_tickers):
+            status_txt.text(f"Doji Buy: {ticker} ({i+1}/{total})")
+            try:
+                tr.DojiBuy_Strategy(ticker, verbose=False, force_refresh=force_scan)
+                ok_count += 1
+            except Exception as e:
+                failed.append(ticker)
+                print(f"  ❌ {ticker}: {e}")
+            prog_bar.progress((i+1)/total)
+        prog_bar.empty(); status_txt.empty()
+        print(f"{'='*60}\n✅ Doji Buy COMPLETE: {ok_count}/{total} ok  |  {len(failed)} failed")
+        if failed: [print(f"      • {t}") for t in failed]
+        print(f"{'='*60}\n")
+        if failed: st.warning(f"⚠️ Doji Buy: {ok_count}/{total} ok, {len(failed)} failed. Check terminal.")
+        else:       st.success(f"✅ Doji Buy Scan Complete — {ok_count}/{total} stocks processed.")
+        time.sleep(1); st.rerun()
+
+if st.sidebar.button("Refresh Doji Short Strategy"):
+    scrips = tr.read_scrips_from_sheet("Sheet3.1 5Apr")
+    if scrips is None:
+        st.sidebar.error("❌ Google Sheet credentials not found.")
+    elif not scrips:
+        st.sidebar.warning("⚠️ No tickers found.")
+    else:
+        from datetime import datetime as _dt
+        formatted_tickers = [t if ':' in t else f"NSE:{t}-EQ" for t in scrips]
+        total    = len(formatted_tickers)
+        ok_count = 0
+        failed   = []
+        prog_bar   = st.sidebar.progress(0)
+        status_txt = st.sidebar.empty()
+        print(f"\n{'='*60}\n🟠 Doji Short — START: {_dt.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Total: {total}\n{'='*60}")
+        for i, ticker in enumerate(formatted_tickers):
+            status_txt.text(f"Doji Short: {ticker} ({i+1}/{total})")
+            try:
+                tr.DojiShort_Strategy(ticker, verbose=False, force_refresh=force_scan)
+                ok_count += 1
+            except Exception as e:
+                failed.append(ticker)
+                print(f"  ❌ {ticker}: {e}")
+            prog_bar.progress((i+1)/total)
+        prog_bar.empty(); status_txt.empty()
+        print(f"{'='*60}\n✅ Doji Short COMPLETE: {ok_count}/{total} ok  |  {len(failed)} failed")
+        if failed: [print(f"      • {t}") for t in failed]
+        print(f"{'='*60}\n")
+        if failed: st.warning(f"⚠️ Doji Short: {ok_count}/{total} ok, {len(failed)} failed. Check terminal.")
+        else:       st.success(f"✅ Doji Short Scan Complete — {ok_count}/{total} stocks processed.")
         time.sleep(1); st.rerun()
 
 if st.sidebar.button("Refresh Bollinger Band Strategy"):
@@ -1945,26 +2154,8 @@ if st.sidebar.button("Check current status of stocks"):
 
 
 # --- Helper: Apply Filters & Calculate Cols ---
-# Calculate Capitalization and CS Score
-if not master_df.empty:
-    # Assuming Column B is at index 1.
-    # We should verify column name or just verify index.
-    # Previous check showed 'S.No.' at index 1.
-    col_b_name = master_df.columns[1]
-    
-    def get_cap_category(val):
-        try:
-            v = float(val)
-            if v < 110: return "LC"
-            elif 110 <= v <= 261: return "MC" # Covering the gap 110-111 safely as MC or user intended? "Between 111 and 261". I'll stick to logic: <110 LC, <=261 MC.
-            else: return "SC"
-        except:
-            return "Unknown"
-
-    # Store the raw numeric score in CS column
-    master_df['CS'] = pd.to_numeric(master_df[col_b_name], errors='coerce')
-    # Store the category in Capitalization column
-    master_df['Capitalization'] = master_df[col_b_name].apply(get_cap_category)
+# Note: Capitalization and CS Score are now computed at startup (line ~108) so they're
+# available before any button handler (e.g. Refresh All) calls run_telegram_reports.
 
 
 # --- Past Research View Logic ---
@@ -2021,7 +2212,7 @@ if st.session_state.get('show_research', False):
     st.subheader(f"Strategy Results for {selected_index}")
 
     research_tabs = st.tabs([
-        "Fantastic", "52Wk HL", "Envelope", "Super", "RSI-20", "Bollinger", "Knoxville", "SMA", "67 Ka Funda", "SnR Major", "SnR Swing", "SnR Short"
+        "Fantastic", "52Wk HL", "Envelope", "Super", "RSI-20", "Bollinger", "Knoxville", "SMA", "67 Ka Funda", "SnR Major", "SnR Swing", "SnR Short", "Bullish Engulfing", "Bearish Engulfing", "Doji Buy", "Doji Short"
     ])
 
     with research_tabs[0]:
@@ -2078,6 +2269,30 @@ if st.session_state.get('show_research', False):
             st.caption(f"📐 {len(snr_sht_filtered)} short S/R pairs across {snr_sht_filtered['Ticker'].nunique()} stocks (1yr / 5%)")
         st.dataframe(snr_sht_filtered, use_container_width=True, hide_index=True)
 
+    with research_tabs[12]:
+        be_hist_filtered = filter_history_data(be_hist_data, index_stocks, hist_start_date, hist_end_date)
+        if not be_hist_filtered.empty and 'Sell_Date' in be_hist_filtered.columns:
+            be_hist_filtered = be_hist_filtered[be_hist_filtered['Sell_Date'].notna() & (be_hist_filtered['Sell_Date'].astype(str).str.strip() != "")]
+        st.dataframe(be_hist_filtered, use_container_width=True, hide_index=True)
+
+    with research_tabs[13]:
+        br_hist_filtered = filter_history_data(br_hist_data, index_stocks, hist_start_date, hist_end_date)
+        if not br_hist_filtered.empty and 'Sell_Date' in br_hist_filtered.columns:
+            br_hist_filtered = br_hist_filtered[br_hist_filtered['Sell_Date'].notna() & (br_hist_filtered['Sell_Date'].astype(str).str.strip() != "")]
+        st.dataframe(br_hist_filtered, use_container_width=True, hide_index=True)
+
+    with research_tabs[14]:
+        db_hist_filtered = filter_history_data(db_hist_data, index_stocks, hist_start_date, hist_end_date)
+        if not db_hist_filtered.empty and 'Sell_Date' in db_hist_filtered.columns:
+            db_hist_filtered = db_hist_filtered[db_hist_filtered['Sell_Date'].notna() & (db_hist_filtered['Sell_Date'].astype(str).str.strip() != "")]
+        st.dataframe(db_hist_filtered, use_container_width=True, hide_index=True)
+
+    with research_tabs[15]:
+        ds_hist_filtered = filter_history_data(ds_hist_data, index_stocks, hist_start_date, hist_end_date)
+        if not ds_hist_filtered.empty and 'Sell_Date' in ds_hist_filtered.columns:
+            ds_hist_filtered = ds_hist_filtered[ds_hist_filtered['Sell_Date'].notna() & (ds_hist_filtered['Sell_Date'].astype(str).str.strip() != "")]
+        st.dataframe(ds_hist_filtered, use_container_width=True, hide_index=True)
+
     st.stop() # Stop rendering the rest of the dashboard
 
 # --- Section: Filters ---
@@ -2132,12 +2347,27 @@ with st.expander("Fundamental Filters", expanded=True):
                 active_filters['Industry'] = ("IN", selected_industries)
                 
     st.markdown("#### Numeric & Boolean Filters")
-    
-    # Add Indices filter at the top - radio button with 3 options
-    indices_filter = st.radio("Display Filter:", ["All", "Stocks Only", "Indices Only"], 
-                              index=0, horizontal=True, key="indices_display_filter",
-                              help="Choose what to display: All tickers, only stocks, or only indices")
-    
+
+    # Add Indices/FnO filter at the top - radio button
+    df_col, refresh_col = st.columns([4, 1])
+    with df_col:
+        indices_filter = st.radio("Display Filter:", ["All", "Stocks Only", "Indices Only", "FnO Only"],
+                                  index=0, horizontal=True, key="indices_display_filter",
+                                  help="Choose what to display: All tickers, only stocks, only indices, or only F&O-eligible stocks")
+    with refresh_col:
+        st.markdown("&nbsp;")  # vertical spacer to align with radio
+        if st.button("🔄 Refresh FnO List", help="Fetch the latest F&O stock list from NSE (click ~once a week)"):
+            with st.spinner("Fetching F&O stock list from NSE..."):
+                fno_list = tr.fetch_fno_stocks_from_nse()
+            if fno_list:
+                st.success(f"Refreshed: {len(fno_list)} F&O stocks cached.")
+            else:
+                st.error("Failed to refresh F&O list from NSE. Check logs.")
+
+    fno_cache_ts = tr.get_fno_cache_timestamp()
+    if fno_cache_ts:
+        st.caption(f"F&O list last refreshed: {fno_cache_ts}")
+
     cols = st.columns(3)
     
     for i, col_name in enumerate([f for f in available_filters if f not in ["Sector", "Industry"]]):
@@ -2255,6 +2485,13 @@ with st.expander("Fundamental Filters", expanded=True):
             # Only indices, no stocks
             valid_tickers = indices_clean
             print(f"ℹ️ Indices Only: Showing {len(valid_tickers)} indices")
+
+        elif indices_filter == "FnO Only":
+            # Only filtered stocks that are F&O-eligible
+            fno_tickers = tr.get_fno_stocks()
+            fno_clean = {t.replace('NSE:', '').replace('-EQ', '').strip() for t in fno_tickers}
+            valid_tickers = [s for s in filtered_stocks if s in fno_clean]
+            print(f"ℹ️ FnO Only: Showing {len(valid_tickers)} F&O stocks")
     except Exception as e:
         print(f"⚠️ Error applying indices filter: {e}")
         valid_tickers = filtered_stocks  # Fallback to stocks only
@@ -2296,6 +2533,7 @@ def update_global_search():
         st.session_state.global_selected_ticker = None
     else:
         st.session_state.global_selected_ticker = val
+    st.rerun()
 
 st.selectbox(
     "🔍 Global Stock Filter (Filters all strategy tables)",
@@ -2353,12 +2591,322 @@ def show_history_dialog(ticker, ticker_hist_df):
                         'Buy Date', 'Sell Date', 'Signal Type', 'Gain %', 'Days Held',
                         'Rally_Start_Date', 'Rally_End_Date', 'Rally_Start_Price', 'Rally_High', 'Rally_Pct', 
                         'Buy_Date', 'Buy_Price', 'Target_Price', 'Sell_Date', 'Sell_Price', 'Gain_Pct', 'Days_Held',
-                        'Cap_Type', 'RSI_at_Buy', 'Dist_from_High_at_Buy', 'pct_Buy_from_52week_high']
+                        'Cap_Type', 'RSI_at_Buy', 'Dist_from_High_at_Buy', 'pct_Buy_from_52week_high',
+                        'Stop_Price', 'Exit_Type', 'Pct_From_52W_High']
         # Filter cols that exist
         cols = [c for c in display_cols if c in ticker_hist_df.columns]
         st.dataframe(ticker_hist_df[cols], use_container_width=True)
     else:
         st.info("No historical trades recorded.")
+
+# --- Helper: render a "open full-size chart in new tab" link for a matplotlib figure ---
+def _chart_new_tab_link(fig, label="🔗 Open Full-Size Chart in New Tab"):
+    import io
+    import base64
+    buf = io.BytesIO()
+    fig.savefig(buf, format='png', dpi=150, bbox_inches='tight')
+    buf.seek(0)
+    img_b64 = base64.b64encode(buf.read()).decode()
+    html_content = (
+        "<html><head><title>Chart</title></head>"
+        "<body style='margin:0;background:#111'>"
+        f"<img src='data:image/png;base64,{img_b64}' style='width:100%;display:block;'>"
+        "</body></html>"
+    )
+    html_b64 = base64.b64encode(html_content.encode()).decode()
+    st.markdown(
+        f'<a href="data:text/html;base64,{html_b64}" target="_blank">{label}</a>',
+        unsafe_allow_html=True,
+    )
+
+# --- Helper: 2y/5y range filter for chart dialogs. Returns days to display. ---
+def _chart_range_days(key_suffix):
+    choice = st.radio(
+        "Range", ["2 Years", "5 Years"], index=1, horizontal=True,
+        key=f"chart_range_{key_suffix}"
+    )
+    return 730 if choice == "2 Years" else 1825
+
+# --- Helper: SnR prefix per strategy key ---
+SNR_COL_PREFIX = {
+    'snr_major_strategy': 'SnR_Maj',
+    'snr_swing_strategy': 'SnR_Swg',
+    'snr_short_strategy': 'SnR_Sht',
+}
+
+# All strategies selectable as chart overlays, and their checkbox labels.
+CHART_STRATEGY_ORDER = [
+    'snr_major_strategy', 'snr_swing_strategy', 'snr_short_strategy',
+    'env_strategy', 'sma_strategy', 'super_strategy', 'knoxville_strategy',
+]
+CHART_STRATEGY_LABELS = {
+    'snr_major_strategy': 'SnR Major',
+    'snr_swing_strategy': 'SnR Swing',
+    'snr_short_strategy': 'SnR Short',
+    'env_strategy': 'Envelope',
+    'sma_strategy': 'SMA',
+    'super_strategy': 'Super',
+    'knoxville_strategy': 'Knoxville',
+}
+
+# --- Unified "See on Chart" Popup: overlay any combination of strategies ---
+@st.dialog("Price Chart", width="large")
+def show_unified_chart_dialog(ticker, origin_key):
+    import mplfinance as mpf
+
+    st.caption(f"Price Chart for {ticker}")
+
+    range_days = _chart_range_days(f"unified_{ticker}")
+
+    full_ticker = f"NSE:{ticker}-EQ"
+    # Fetch generous lookback so SMA200 / 200-week SMA are warmed up regardless
+    # of which overlays end up checked; the displayed window is trimmed below.
+    candles = tr.stockname(full_ticker, 1440, 3650, allow_fetch=False)
+
+    if candles is None or candles.empty:
+        st.info("No price history available for this ticker.")
+        return
+
+    candles = candles.sort_index()
+    candles.columns = [c.lower() for c in candles.columns]
+    if 'close' not in candles.columns:
+        st.info("No close price data available for this ticker.")
+        return
+
+    candles['sma20'] = candles['close'].rolling(window=20, min_periods=1).mean()
+    candles['sma50'] = candles['close'].rolling(window=50, min_periods=1).mean()
+    candles['sma200'] = candles['close'].rolling(window=200, min_periods=1).mean()
+
+    # Envelope (TradingView "Env" indicator, daily chart): Length=200, Percent=10,
+    # Source=Close, Exponential=off — a plain 200-day SMA of Close ±10%.
+    candles['env_mid'] = candles['sma200']
+    candles['env_high'] = candles['env_mid'] * 1.10
+    candles['env_low'] = candles['env_mid'] * 0.90
+
+    cutoff = candles.index.max() - pd.Timedelta(days=range_days)
+    plot_df = candles[candles.index >= cutoff].copy()
+    ohlc_cols = {'open': 'Open', 'high': 'High', 'low': 'Low', 'close': 'Close', 'volume': 'Volume'}
+    plot_df = plot_df.rename(columns=ohlc_cols)
+
+    st.caption(f"Showing {plot_df.index.min().date()} to {plot_df.index.max().date()} ({len(plot_df)} candles)")
+
+    plot_start, plot_end = plot_df.index.min(), plot_df.index.max()
+
+    def _nearest_in_range(d):
+        if pd.isna(d) or d < plot_start or d > plot_end:
+            return None
+        pos = plot_df.index.get_indexer([d], method='nearest')[0]
+        return plot_df.index[pos]
+
+    # --- Top-level: which strategies to overlay on this one chart ---
+    st.markdown("**Select strategies to overlay:**")
+    strat_cols = st.columns(len(CHART_STRATEGY_ORDER))
+    checked_strats = {}
+    for col, sk in zip(strat_cols, CHART_STRATEGY_ORDER):
+        with col:
+            # Knoxville previously auto-showed whenever an SnR chart was opened —
+            # keep that as its default here too, otherwise off.
+            default_checked = (sk == origin_key) or (sk == 'knoxville_strategy' and origin_key in SNR_COL_PREFIX)
+            checked_strats[sk] = st.checkbox(
+                CHART_STRATEGY_LABELS[sk], value=default_checked,
+                key=f"unified_chart_strat_{ticker}_{sk}"
+            )
+
+    st.divider()
+
+    addplots = []
+    hlines, hcolors, hstyles = [], [], []
+    line_segments, line_colors = [], []
+    caption_parts = []
+    show_sma200 = False
+
+    # --- SnR overlays: one sub-checkbox per S/R channel found for this ticker ---
+    for sk in ('snr_major_strategy', 'snr_swing_strategy', 'snr_short_strategy'):
+        if not checked_strats.get(sk):
+            continue
+        prefix = SNR_COL_PREFIX[sk]
+        support_col, resistance_col = f'{prefix}_Support', f'{prefix}_Resistance'
+        all_sig_col = f'{prefix}_All_Signals'
+
+        rows_df = pd.DataFrame()
+        if not rec_data.empty and 'Ticker' in rec_data.columns and all_sig_col in rec_data.columns:
+            rd = rec_data.copy()
+            rd['_clean_t'] = rd['Ticker'].astype(str).str.replace("NSE:", "").str.replace("-EQ", "").str.strip()
+            rd = rd[rd['_clean_t'] == ticker]
+            rows_df = expand_snr_all_signals(rd, prefix)
+
+        if rows_df.empty or support_col not in rows_df.columns:
+            st.caption(f"_{CHART_STRATEGY_LABELS[sk]}: no S/R channel found for {ticker}._")
+            continue
+
+        # Default channel = whatever row that strategy's own table last had
+        # selected (if it matches this ticker); else the first/top channel.
+        origin_row = st.session_state.get(f"{sk}_select_row")
+        default_key = None
+        if origin_row and origin_row.get('_clean_t') == ticker:
+            try:
+                default_key = (round(float(origin_row.get(support_col)), 4), round(float(origin_row.get(resistance_col)), 4))
+            except (TypeError, ValueError):
+                default_key = None
+
+        st.markdown(f"**{CHART_STRATEGY_LABELS[sk]} — select S/R channel(s):**")
+        seen_keys = set()
+        for i, r in rows_df.reset_index(drop=True).iterrows():
+            sup, res = r.get(support_col), r.get(resistance_col)
+            try:
+                key = (round(float(sup), 4), round(float(res), 4))
+            except (TypeError, ValueError):
+                continue
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+
+            sig = r.get(f'{prefix}_Signal', '')
+            score = r.get(f'{prefix}_Score', '')
+            label = f"Support {sup} → Resistance {res}" + (f" | {sig}" if sig and str(sig) != 'nan' else "") + (f" (score {score})" if pd.notna(score) else "")
+            checked_default = (key == default_key) if default_key is not None else (i == 0)
+            if st.checkbox(label, value=checked_default, key=f"unified_snr_channel_{sk}_{ticker}_{i}"):
+                hlines.append(float(sup)); hcolors.append('green'); hstyles.append('--')
+                hlines.append(float(res)); hcolors.append('red'); hstyles.append('--')
+        caption_parts.append(f"🟢 {CHART_STRATEGY_LABELS[sk]} Support   🔴 {CHART_STRATEGY_LABELS[sk]} Resistance")
+
+    # --- Envelope overlay ---
+    if checked_strats.get('env_strategy'):
+        addplots.append(mpf.make_addplot(plot_df['env_mid'], color='orange', width=1.2, panel=0, label='200-Day SMA'))
+        addplots.append(mpf.make_addplot(plot_df['env_high'], color='red', linestyle='--', width=1, panel=0, label='Upper Envelope (+10%)'))
+        addplots.append(mpf.make_addplot(plot_df['env_low'], color='green', linestyle='--', width=1, panel=0, label='Lower Envelope (-10%)'))
+        caption_parts.append("🟠 200-Day SMA   🔴 Upper Envelope (+10%)   🟢 Lower Envelope (-10%)")
+
+    # --- SMA overlay ---
+    if checked_strats.get('sma_strategy'):
+        addplots.append(mpf.make_addplot(plot_df['sma20'], color='dodgerblue', width=1, panel=0, label='SMA 20'))
+        addplots.append(mpf.make_addplot(plot_df['sma50'], color='orange', width=1, panel=0, label='SMA 50'))
+        show_sma200 = True
+        caption_parts.append("🔵 SMA 20   🟠 SMA 50")
+
+        if not sma_hist_data.empty and 'Ticker' in sma_hist_data.columns:
+            sma_t = sma_hist_data.copy()
+            sma_t['_clean_t'] = sma_t['Ticker'].astype(str).str.replace("NSE:", "").str.replace("-EQ", "").str.strip()
+            sma_t = sma_t[sma_t['_clean_t'] == ticker]
+            if not sma_t.empty and 'Buy Date' in sma_t.columns and 'Buy Price' in sma_t.columns:
+                buy_markers = pd.Series(np.nan, index=plot_df.index)
+                for _, r in sma_t.iterrows():
+                    bd = pd.to_datetime(r.get('Buy Date'), errors='coerce')
+                    if pd.notna(bd) and bd in buy_markers.index:
+                        buy_markers.loc[bd] = r.get('Buy Price')
+                if buy_markers.notna().any():
+                    addplots.append(mpf.make_addplot(buy_markers, type='scatter', markersize=60, marker='o', color='green', panel=0))
+                    caption_parts.append("🟢 SMA BUY")
+
+    # --- Super overlay: one sub-checkbox per trade ---
+    if checked_strats.get('super_strategy'):
+        show_sma200 = True
+        sup_t = pd.DataFrame()
+        if not super_hist_data.empty and 'Ticker' in super_hist_data.columns:
+            sup_t = super_hist_data.copy()
+            sup_t['_clean_t'] = sup_t['Ticker'].astype(str).str.replace("NSE:", "").str.replace("-EQ", "").str.strip()
+            sup_t = sup_t[sup_t['_clean_t'] == ticker].copy()
+            sup_t['_buy_dt'] = pd.to_datetime(sup_t['Buy_Date'], errors='coerce')
+            if 'Rally_Start_Date' in sup_t.columns:
+                sup_t['_line_start_dt'] = pd.to_datetime(sup_t['Rally_Start_Date'], errors='coerce')
+            else:
+                sup_t['_line_start_dt'] = pd.NaT
+            sup_t['_line_start_dt'] = sup_t['_line_start_dt'].fillna(sup_t['_buy_dt'])
+            sup_t = sup_t[sup_t['_buy_dt'].notna()].sort_values('_buy_dt', ascending=False)
+
+        if not sup_t.empty:
+            st.markdown("**Super — select trade(s) to show:**")
+            for i, (_, r) in enumerate(sup_t.iterrows()):
+                bd = r['_buy_dt']
+                sd = pd.to_datetime(r.get('Sell_Date'), errors='coerce')
+                status = f"closed {sd.date()}" if pd.notna(sd) else "open"
+                label = f"Buy {bd.date()} @ {r.get('Buy_Price')} → Target {r.get('Target_Price')} ({status})"
+                checked_default = (i == 0)
+                if st.checkbox(label, value=checked_default, key=f"unified_super_trade_{ticker}_{i}"):
+                    end_d = sd if pd.notna(sd) else plot_end
+                    start_pt = _nearest_in_range(r['_line_start_dt'])
+                    end_pt = _nearest_in_range(end_d)
+                    if start_pt is None or end_pt is None or start_pt == end_pt:
+                        continue
+                    buy_price, target_price = r.get('Buy_Price'), r.get('Target_Price')
+                    if pd.notna(buy_price):
+                        line_segments.append([(start_pt, float(buy_price)), (end_pt, float(buy_price))])
+                        line_colors.append('lightgreen')
+                    if pd.notna(target_price):
+                        line_segments.append([(start_pt, float(target_price)), (end_pt, float(target_price))])
+                        line_colors.append('lightcoral')
+            caption_parts.append("🟩 Buy Price   🟥 Target Price (per trade's own window)")
+
+    if show_sma200:
+        addplots.append(mpf.make_addplot(plot_df['sma200'], color='purple', width=1, panel=0, label='SMA 200'))
+        caption_parts.append("🟣 SMA 200")
+
+    # --- Knoxville Divergence overlay: anchor→signal lines, like TradingView ---
+    if checked_strats.get('knoxville_strategy') and not kv_hist_data.empty and 'Ticker' in kv_hist_data.columns:
+        kv_t = kv_hist_data.copy()
+        kv_t['_clean_t'] = kv_t['Ticker'].astype(str).str.replace("NSE:", "").str.replace("-EQ", "").str.strip()
+        kv_t = kv_t[kv_t['_clean_t'] == ticker]
+
+        if not kv_t.empty:
+            buy_markers = pd.Series(np.nan, index=plot_df.index)
+            sell_markers = pd.Series(np.nan, index=plot_df.index)
+
+            has_buy_anchor = {'Buy_Date', 'Buy_Price', 'Buy_Anchor_Date', 'Buy_Anchor_Price'} <= set(kv_t.columns)
+            has_sell_anchor = {'Sell_Date', 'Sell_Price', 'Sell_Anchor_Date', 'Sell_Anchor_Price'} <= set(kv_t.columns)
+
+            for _, r in kv_t.iterrows():
+                if has_buy_anchor:
+                    bd = _nearest_in_range(pd.to_datetime(r.get('Buy_Date'), errors='coerce'))
+                    bad = _nearest_in_range(pd.to_datetime(r.get('Buy_Anchor_Date'), errors='coerce'))
+                    bp, bap = r.get('Buy_Price'), r.get('Buy_Anchor_Price')
+                    if bd is not None:
+                        buy_markers.loc[bd] = bp
+                    if bd is not None and bad is not None and pd.notna(bp) and pd.notna(bap):
+                        line_segments.append([(bad, bap), (bd, bp)])
+                        line_colors.append('lime')
+
+                if has_sell_anchor:
+                    sd = _nearest_in_range(pd.to_datetime(r.get('Sell_Date'), errors='coerce'))
+                    sad = _nearest_in_range(pd.to_datetime(r.get('Sell_Anchor_Date'), errors='coerce'))
+                    sp, sap = r.get('Sell_Price'), r.get('Sell_Anchor_Price')
+                    if sd is not None:
+                        sell_markers.loc[sd] = sp
+                    if sd is not None and sad is not None and pd.notna(sp) and pd.notna(sap):
+                        line_segments.append([(sad, sap), (sd, sp)])
+                        line_colors.append('fuchsia')
+
+            if buy_markers.notna().any():
+                addplots.append(mpf.make_addplot(buy_markers, type='scatter', markersize=20, marker='o', color='lime', panel=0))
+            if sell_markers.notna().any():
+                addplots.append(mpf.make_addplot(sell_markers, type='scatter', markersize=20, marker='o', color='fuchsia', panel=0))
+            caption_parts.append("🟢 Knoxville BUY divergence   🟣 Knoxville SELL divergence")
+
+    plot_kwargs = dict(
+        type='candle',
+        style='yahoo',
+        volume='Volume' in plot_df.columns,
+        title=ticker,
+        returnfig=True,
+        figsize=(12, 6),
+        datetime_format='%Y-%m',
+        xrotation=45,
+        tight_layout=True,
+    )
+    if hlines:
+        plot_kwargs['hlines'] = dict(hlines=hlines, colors=hcolors, linestyle=hstyles, linewidths=1)
+    if addplots:
+        plot_kwargs['addplot'] = addplots
+    if line_segments:
+        plot_kwargs['alines'] = dict(alines=line_segments, colors=line_colors, linewidths=0.9)
+
+    fig, _ = mpf.plot(
+        plot_df[[c for c in ['Open', 'High', 'Low', 'Close', 'Volume'] if c in plot_df.columns]],
+        **plot_kwargs
+    )
+    if caption_parts:
+        st.caption("   ".join(caption_parts))
+    _chart_new_tab_link(fig)
+    st.pyplot(fig)
 
 # --- Main Section: Recommendations ---
 # --- Helper: Strategy Card ---
@@ -2393,6 +2941,7 @@ def draw_strategy_card(title, data, history_df, key_prefix, columns=None, help_t
                 'knoxville_strategy': ('Buy_Date', 'Sell_Date', 'Buy_Price', 'Sell_Price'),
                 'sma_strategy': ('Buy Date', 'Sell Date', 'Buy Price', 'Sell Price'),
                 'sattar_67_strategy': ('Entry_Date', 'Exit_Date', 'Entry_Price', 'Exit_Price'),
+                'be_strategy': ('Buy_Date', 'Sell_Date', 'Buy_Price', 'Sell_Price'),
                 # SnR Major/Swing: CS = number of distinct S/R level pairs per ticker
                 'snr_major_strategy': None,
                 'snr_swing_strategy': None,
@@ -2491,7 +3040,8 @@ def draw_strategy_card(title, data, history_df, key_prefix, columns=None, help_t
                     </style>
                 """, unsafe_allow_html=True)
             
-            hdr_b1, hdr_b2 = st.columns(2)
+            has_chart_btn = key_prefix in CHART_STRATEGY_LABELS
+            hdr_b1, hdr_b2, hdr_b3 = st.columns(3) if has_chart_btn else (*st.columns(2), None)
             with hdr_b1:
                 btn_label = "🔽 Un-Focus" if is_focused else "🔍 Focus"
                 if st.button(btn_label, key=f"{key_prefix}_focus_btn", help="Isolate this strategy to see more data comfortably", use_container_width=True):
@@ -2508,7 +3058,15 @@ def draw_strategy_card(title, data, history_df, key_prefix, columns=None, help_t
                         show_history_dialog(_sel_t, ticker_hist)
                     else:
                         st.info("Select a ticker first.")
-        
+            if has_chart_btn:
+                with hdr_b3:
+                    if st.button("📈 See on Chart", key=f"{key_prefix}_btn_chart", help="Show this ticker on a chart, with checkboxes for any strategy's signals", use_container_width=True):
+                        _sel_t = st.session_state.get(f"{key_prefix}_select")
+                        if _sel_t:
+                            show_unified_chart_dialog(_sel_t, key_prefix)
+                        else:
+                            st.info("Select a ticker first.")
+
         selected_ticker = None
         
         if not data.empty:
@@ -2642,6 +3200,10 @@ def draw_strategy_card(title, data, history_df, key_prefix, columns=None, help_t
                 if row_idx < len(data):
                     clicked_ticker = data.iloc[row_idx]['Ticker']
                     st.session_state.dashboard_details_ticker = clicked_ticker
+                    # Remember the exact clicked row (not just the ticker) so that
+                    # tickers with multiple S/R channels (SnR strategies) resolve
+                    # to the row the user actually selected, not just the first match.
+                    st.session_state[f"{key_prefix}_select_row"] = data.iloc[row_idx].to_dict()
 
             # Ticker selectbox (bottom action bar — Chk Hist moved to header)
             tickers_list = data['Ticker'].unique().tolist()
@@ -2760,11 +3322,15 @@ if not focus_strategy:
     row2 = st.columns(3)
     row3 = st.columns(3)
     row4 = st.columns(3)
+    row5 = st.columns(3)
+    row6 = st.columns(3)
 else:
     row1 = [st.container() for _ in range(3)]
     row2 = [st.container() for _ in range(3)]
     row3 = [st.container() for _ in range(3)]
     row4 = [st.container() for _ in range(3)]
+    row5 = [st.container() for _ in range(3)]
+    row6 = [st.container() for _ in range(3)]
 
 with row1[0]:
     # Fantastic Indicator Card
@@ -3169,6 +3735,133 @@ with row4[2]:
         help_text="Short-term S/R zones via 1-year zigzag pivots (≥5% swings). High-frequency intraday/weekly levels.",
         date_col='SnR_Sht_Run_Date',
         sig_col_name='SnR_Sht_Signal'
+    )
+
+with row5[0]:
+    # Bullish Engulfing Strategy Card
+    be_buy_df = pd.DataFrame()
+    if not rec_data.empty and 'BE_Signal' in rec_data.columns:
+        raw_be = rec_data[rec_data['BE_Signal'].isin(['BUY', 'SELL'])].copy()
+        if valid_tickers:
+            raw_be['clean_ticker'] = raw_be['Ticker'].astype(str).str.replace("NSE:", "").str.replace("-EQ", "").str.strip()
+            be_buy_df = raw_be[raw_be['clean_ticker'].isin(valid_tickers)]
+        else:
+            be_buy_df = raw_be if master_df.empty else pd.DataFrame()
+
+        if not be_buy_df.empty:
+            be_buy_df['Buy Date'] = be_buy_df.get('BE_Buy_Date', '')
+            be_buy_df['Sell Date'] = be_buy_df.get('BE_Sell_Date', '')
+
+    draw_strategy_card(
+        "🟡 Bullish Engulfing Strategy",
+        be_buy_df,
+        be_hist_data,
+        "be_strategy",
+        columns=[
+            'Ticker', 'BE_Signal', 'BE_Buy_Price', 'BE_Target_Price', 'BE_Stop_Price',
+            'Buy Date', 'BE_Sell_Price', 'Sell Date', 'BE_Exit_Type', 'BE_Pct_From_52W_High'
+        ],
+        help_text="On a Bullish Engulfing candle, if its High is broken the next day, we then watch (for up to 20 days) "
+                   "for price to pull back to the candle's midpoint (High+Low)/2 = Buy Price. "
+                   "Target = Buy + 2x(Buy - Low of that candle), Stop = Low of that candle — whichever is hit first closes the trade. "
+                   "If the Buy Price isn't reached within 20 days, the signal is dropped.",
+        date_col='BE_Last_Processed_Date',
+        sig_col_name='BE_Signal'
+    )
+
+with row5[1]:
+    # Bearish Engulfing Strategy Card
+    br_sell_df = pd.DataFrame()
+    if not rec_data.empty and 'BR_Signal' in rec_data.columns:
+        raw_br = rec_data[rec_data['BR_Signal'].isin(['BUY', 'SELL'])].copy()
+        if valid_tickers:
+            raw_br['clean_ticker'] = raw_br['Ticker'].astype(str).str.replace("NSE:", "").str.replace("-EQ", "").str.strip()
+            br_sell_df = raw_br[raw_br['clean_ticker'].isin(valid_tickers)]
+        else:
+            br_sell_df = raw_br if master_df.empty else pd.DataFrame()
+
+        if not br_sell_df.empty:
+            br_sell_df['Buy Date'] = br_sell_df.get('BR_Buy_Date', '')
+
+    draw_strategy_card(
+        "🔴 Bearish Engulfing Strategy",
+        br_sell_df,
+        br_hist_data,
+        "br_strategy",
+        columns=[
+            'Ticker', 'BR_Signal', 'BR_Buy_Price', 'BR_Target_Price', 'BR_Stop_Price',
+            'Buy Date', 'BR_Pct_From_52W_High'
+        ],
+        help_text="On a Bearish Engulfing candle (Mother Candle), if its Low is broken we short at the Mother "
+                   "Candle's Low — confirmation and entry can happen the same day. "
+                   "Target = Entry - 3x(Stop - Entry), Stop = High of the Mother Candle — whichever is hit first closes the trade. "
+                   "If the entry price isn't reached within 20 days, the signal is dropped.",
+        date_col='BR_Last_Processed_Date',
+        sig_col_name='BR_Signal'
+    )
+
+with row6[0]:
+    # Doji Buy Strategy Card
+    db_buy_df = pd.DataFrame()
+    if not rec_data.empty and 'DB_Signal' in rec_data.columns:
+        raw_db = rec_data[rec_data['DB_Signal'].isin(['BUY', 'SELL'])].copy()
+        if valid_tickers:
+            raw_db['clean_ticker'] = raw_db['Ticker'].astype(str).str.replace("NSE:", "").str.replace("-EQ", "").str.strip()
+            db_buy_df = raw_db[raw_db['clean_ticker'].isin(valid_tickers)]
+        else:
+            db_buy_df = raw_db if master_df.empty else pd.DataFrame()
+
+        if not db_buy_df.empty:
+            db_buy_df['Buy Date'] = db_buy_df.get('DB_Buy_Date', '')
+            db_buy_df['Sell Date'] = db_buy_df.get('DB_Sell_Date', '')
+
+    draw_strategy_card(
+        "🟢 Doji Buy Strategy",
+        db_buy_df,
+        db_hist_data,
+        "db_strategy",
+        columns=[
+            'Ticker', 'DB_Signal', 'DB_Buy_Price', 'DB_Target_Price', 'DB_Stop_Price',
+            'Buy Date', 'DB_Sell_Price', 'Sell Date', 'DB_Exit_Type', 'DB_Pct_From_52W_High'
+        ],
+        help_text="On a long-leg Dragonfly Doji (long lower wick, little/no upper wick), we wait for a decisive CLOSE "
+                   "above the doji's high (a fresh doji forming while we wait widens the zone). Once confirmed we watch "
+                   "for price to pull back to the zone's midpoint = Buy Price. "
+                   "Target = Buy + 2x(Buy - zone low), Stop = zone low — whichever is hit first closes the trade.",
+        date_col='DB_Last_Processed_Date',
+        sig_col_name='DB_Signal'
+    )
+
+with row6[1]:
+    # Doji Short Strategy Card
+    ds_sell_df = pd.DataFrame()
+    if not rec_data.empty and 'DS_Signal' in rec_data.columns:
+        raw_ds = rec_data[rec_data['DS_Signal'].isin(['BUY', 'SELL'])].copy()
+        if valid_tickers:
+            raw_ds['clean_ticker'] = raw_ds['Ticker'].astype(str).str.replace("NSE:", "").str.replace("-EQ", "").str.strip()
+            ds_sell_df = raw_ds[raw_ds['clean_ticker'].isin(valid_tickers)]
+        else:
+            ds_sell_df = raw_ds if master_df.empty else pd.DataFrame()
+
+        if not ds_sell_df.empty:
+            ds_sell_df['Buy Date'] = ds_sell_df.get('DS_Buy_Date', '')
+            ds_sell_df['Sell Date'] = ds_sell_df.get('DS_Sell_Date', '')
+
+    draw_strategy_card(
+        "🟠 Doji Short Strategy",
+        ds_sell_df,
+        ds_hist_data,
+        "ds_strategy",
+        columns=[
+            'Ticker', 'DS_Signal', 'DS_Buy_Price', 'DS_Target_Price', 'DS_Stop_Price',
+            'Buy Date', 'DS_Sell_Price', 'Sell Date', 'DS_Exit_Type', 'DS_Pct_From_52W_High'
+        ],
+        help_text="On a long-leg Gravestone Doji (long upper wick, little/no lower wick), we wait for a decisive CLOSE "
+                   "below the doji's low (a fresh doji forming while we wait widens the zone). Once confirmed we watch "
+                   "for price to pull back to the zone's midpoint = Entry Price. "
+                   "Target = Entry - 3x(zone high - Entry), Stop = zone high — whichever is hit first closes the trade.",
+        date_col='DS_Last_Processed_Date',
+        sig_col_name='DS_Signal'
     )
 
 # --- Render Stock Details using dynamic state ---

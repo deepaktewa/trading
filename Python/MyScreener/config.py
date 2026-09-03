@@ -3,11 +3,19 @@ MyScreener Configuration
 Update SESSION_ID and CSRF_TOKEN by inspecting your browser cookies on screener.in
 """
 
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Loads secrets (e.g. ANTHROPIC_API_KEY) from a local .env file into the
+# environment. Copy .env.example -> .env and fill in your key; .env is
+# gitignored and never committed. Does nothing if .env doesn't exist.
+load_dotenv(Path(__file__).parent / ".env")
+
 # ── Auth Cookies ──────────────────────────────────────────────────────────────
 # Open screener.in in Chrome → F12 → Application → Cookies
 COOKIES = {
-    "sessionid": "3ig4t215fw2txi526zse33grc2wgjqss",   # <-- update this
-    "csrftoken": "6d97JXlmuEhRD8C70BVrBLOyxqfUy3sG",   # <-- update this
+    "sessionid": "5p6pa8wy774lf23oa3vf2n598hykvyse",   # <-- update this
+    "csrftoken": "nuvwQtlQ1CVGfPQ3e7pVWmqs11SqsO1Q",   # <-- update this
 }
 
 # ── URLs ──────────────────────────────────────────────────────────────────────
@@ -39,6 +47,11 @@ SHAREHOLDERS_API = (
     "?classification={classification}&period={period}"
 )
 
+# "Read More" modal (About + Key Points wiki commentary). Triggered by the
+# Read More button's data-url attribute. Requires an authenticated (logged-in)
+# session — screener.in redirects anonymous/expired sessions to /register/.
+COMMENTARY_API = "{base}/wiki/company/{company_id}/commentary/v2/"
+
 # ── Scraper Behaviour ─────────────────────────────────────────────────────────
 MAX_PAGES          = 50      # pages on the listing screen (50 stocks/page = 2500 stocks max)
 REQUEST_DELAY      = 1.5     # seconds between company page requests
@@ -65,3 +78,32 @@ SHAREHOLDER_CLASSES = ["promoters", "foreign_institutions", "domestic_institutio
 
 # ── Storage ───────────────────────────────────────────────────────────────────
 DB_PATH = "screener_data.db"
+
+# ── AI Analyser (OpenAI) ─────────────────────────────────────────────────────
+# Requires OPENAI_API_KEY. Copy .env.example to .env in this folder and
+# fill in your key (get one at https://platform.openai.com/api-keys) — .env is
+# gitignored and loaded automatically at the top of this file. Never hardcode
+# the key here.
+OPENAI_MODEL = "gpt-4o-mini"
+
+# Predetermined questions run automatically for every stock on the
+# "🤖 AI Analyser" screen, in addition to any ad-hoc question you type there.
+# Empty by default — add your own, e.g.:
+#   ANALYSER_QUESTIONS = [
+#       "What is the company's competitive moat?",
+#       "What are the key risks mentioned in the annual report?",
+#   ]
+ANALYSER_QUESTIONS: list[str] = [
+    # Companies Act, 2013 caps total managerial remuneration at 11% of net profit.
+    "Is management salary (total managerial remuneration) less than 11% of net profit?",
+]
+
+# Annual reports can be hundreds of pages and blow past the model's context
+# window. When this list is non-empty, only PDF pages whose extracted text
+# contains at least one of these keywords (case-insensitive) are uploaded —
+# the rest of the report is dropped before it ever reaches the model. Leave
+# empty to send the full PDF (subject to the automatic context-length fallback
+# in analyser.ask_question).
+ANALYSER_PDF_KEYWORDS: list[str] = [
+    "salary", "remuneration", "managerial personnel", "kmp", "compensation",
+]

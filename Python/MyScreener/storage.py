@@ -63,6 +63,8 @@ CREATE TABLE IF NOT EXISTS stocks (
     sector          TEXT,
     industry        TEXT,
     is_consolidated INTEGER DEFAULT 0,
+    about           TEXT,
+    key_points      TEXT,
     first_seen      TEXT,
     last_scraped    TEXT
 );
@@ -95,6 +97,32 @@ CREATE TABLE IF NOT EXISTS shareholding (
     data        TEXT    NOT NULL    -- JSON
 );
 
+-- Registered documents for the "Analyse Documents" feature (annual reports,
+-- concalls, credit ratings, …). One row per (company_id, doc_type) — re-registering
+-- replaces the previous entry so this table always reflects the latest known link.
+CREATE TABLE IF NOT EXISTS documents (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    company_id  INTEGER NOT NULL REFERENCES stocks(company_id),
+    doc_type    TEXT    NOT NULL,   -- 'annual_report' | ...
+    label       TEXT,               -- e.g. 'Financial Year 2026'
+    url         TEXT    NOT NULL,
+    registered_at TEXT  NOT NULL,
+    UNIQUE(company_id, doc_type)
+);
+
+-- AI analyser answers (Claude) — one row per (company_id, question). Re-running
+-- a question replaces the cached answer so repeat visits don't re-spend tokens
+-- unless the user explicitly refreshes.
+CREATE TABLE IF NOT EXISTS analyser_answers (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    company_id  INTEGER NOT NULL REFERENCES stocks(company_id),
+    question    TEXT    NOT NULL,
+    answer      TEXT    NOT NULL,
+    model       TEXT    NOT NULL,
+    created_at  TEXT    NOT NULL,
+    UNIQUE(company_id, question)
+);
+
 -- Scrape progress log  (lets us resume interrupted runs)
 CREATE TABLE IF NOT EXISTS scrape_log (
     symbol      TEXT    PRIMARY KEY,
@@ -109,12 +137,25 @@ CREATE INDEX IF NOT EXISTS idx_ratios_company      ON ratios(company_id);
 CREATE INDEX IF NOT EXISTS idx_fin_company_section ON financial_tables(company_id, section);
 CREATE INDEX IF NOT EXISTS idx_shp_company         ON shareholding(company_id);
 CREATE INDEX IF NOT EXISTS idx_scrape_log_status   ON scrape_log(status);
+CREATE INDEX IF NOT EXISTS idx_documents_company   ON documents(company_id);
+CREATE INDEX IF NOT EXISTS idx_analyser_company     ON analyser_answers(company_id);
 """
+
+
+def _migrate(conn: sqlite3.Connection):
+    """Add columns to pre-existing tables that predate them (SQLite has no ADD COLUMN IF NOT EXISTS)."""
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(stocks)").fetchall()}
+    if "about" not in cols:
+        conn.execute("ALTER TABLE stocks ADD COLUMN about TEXT")
+    if "key_points" not in cols:
+        conn.execute("ALTER TABLE stocks ADD COLUMN key_points TEXT")
+    conn.commit()
 
 
 def _create_tables(conn: sqlite3.Connection):
     conn.executescript(_CREATE_SQL)
     conn.commit()
+    _migrate(conn)
     log.debug("Database tables ensured.")
 
 
@@ -171,6 +212,92 @@ def save_shareholding(company_id: int, data: dict):
         (company_id, _now(), json.dumps(data, ensure_ascii=False)),
     )
     conn.commit()
+
+
+def save_about(company_id: int, about: str):
+    conn = get_connection()
+    conn.execute("UPDATE stocks SET about=? WHERE company_id=?", (about, company_id))
+    conn.commit()
+
+
+def get_about(company_id: int) -> str:
+    conn = get_connection()
+    row = conn.execute("SELECT about FROM stocks WHERE company_id=?", (company_id,)).fetchone()
+    return (row["about"] or "") if row else ""
+
+
+def save_key_points(company_id: int, key_points: str):
+    conn = get_connection()
+    conn.execute("UPDATE stocks SET key_points=? WHERE company_id=?", (key_points, company_id))
+    conn.commit()
+
+
+def get_key_points(company_id: int) -> str:
+    conn = get_connection()
+    row = conn.execute("SELECT key_points FROM stocks WHERE company_id=?", (company_id,)).fetchone()
+    return (row["key_points"] or "") if row else ""
+
+
+def save_analyser_answer(company_id: int, question: str, answer: str, model: str):
+    conn = get_connection()
+    conn.execute(
+        """
+        INSERT INTO analyser_answers (company_id, question, answer, model, created_at)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(company_id, question) DO UPDATE SET
+            answer = excluded.answer, model = excluded.model, created_at = excluded.created_at
+        """,
+        (company_id, question, answer, model, _now()),
+    )
+    conn.commit()
+
+
+def get_analyser_answer(company_id: int, question: str) -> dict | None:
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT * FROM analyser_answers WHERE company_id=? AND question=?",
+        (company_id, question),
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def get_analyser_answers(company_id: int) -> list[dict]:
+    conn = get_connection()
+    rows = conn.execute(
+        "SELECT * FROM analyser_answers WHERE company_id=? ORDER BY created_at", (company_id,)
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def save_document(company_id: int, doc_type: str, label: str, url: str):
+    conn = get_connection()
+    conn.execute(
+        """
+        INSERT INTO documents (company_id, doc_type, label, url, registered_at)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(company_id, doc_type) DO UPDATE SET
+            label = excluded.label, url = excluded.url, registered_at = excluded.registered_at
+        """,
+        (company_id, doc_type, label, url, _now()),
+    )
+    conn.commit()
+
+
+def get_document(company_id: int, doc_type: str) -> dict | None:
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT * FROM documents WHERE company_id=? AND doc_type=?",
+        (company_id, doc_type),
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def get_documents(company_id: int) -> list[dict]:
+    conn = get_connection()
+    rows = conn.execute(
+        "SELECT * FROM documents WHERE company_id=? ORDER BY doc_type", (company_id,)
+    ).fetchall()
+    return [dict(r) for r in rows]
 
 
 # ── Scrape log helpers ────────────────────────────────────────────────────────

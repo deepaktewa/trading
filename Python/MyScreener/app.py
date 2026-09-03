@@ -25,6 +25,7 @@ import scraper
 import parser as p
 import parameters as prm
 import screener_filters as sf
+import analyser
 from bs4 import BeautifulSoup
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -280,6 +281,54 @@ def render_parameters(company_id: int):
             )
 
 
+def register_documents(symbol: str) -> tuple[bool, str]:
+    """Lightweight fetch — just (re)registers the Documents section links, no full rescrape."""
+    stock = next((s for s in storage.get_all_stocks() if s["symbol"] == symbol), None)
+    if not stock:
+        return False, f"{symbol} not scraped yet."
+    company_id = stock["company_id"]
+
+    session = scraper.build_session()
+    resp, _ = scraper.fetch_company_page(symbol, session, mode="auto")
+    if resp is None:
+        return False, "Could not fetch page. Check cookies in ⚙️ Settings."
+
+    soup = BeautifulSoup(resp.content, "lxml")
+
+    about = p.parse_about(soup)
+    if about:
+        storage.save_about(company_id, about)
+
+    annual_report = p.parse_annual_report_link(soup)
+    if annual_report:
+        storage.save_document(company_id, "annual_report", annual_report["label"], annual_report["url"])
+
+    commentary_html = scraper.fetch_commentary(company_id, session, page_url=resp.url)
+    key_points = ""
+    if commentary_html:
+        commentary = p.parse_commentary(commentary_html)
+        if commentary.get("about"):
+            about = commentary["about"]
+            storage.save_about(company_id, about)
+        key_points = commentary.get("key_points", "")
+        if key_points:
+            storage.save_key_points(company_id, key_points)
+
+    if not annual_report and not about:
+        return False, "No annual report link or About text found on the page."
+
+    parts = []
+    if annual_report:
+        parts.append(f"annual report ({annual_report['label']})")
+    if about:
+        parts.append("about text")
+    if key_points:
+        parts.append("key points")
+    else:
+        parts.append("key points unavailable — session may not be logged in (check cookies)")
+    return True, f"Registered: {', '.join(parts)}"
+
+
 def delete_stock_data(symbol: str) -> str:
     conn   = storage.get_connection()
     symbol = symbol.upper()
@@ -291,7 +340,8 @@ def delete_stock_data(symbol: str) -> str:
     cid = stock["company_id"]
     for tbl, col in [
         ("ratios", "company_id"), ("financial_tables", "company_id"),
-        ("shareholding", "company_id"), ("stocks", "company_id"),
+        ("shareholding", "company_id"), ("documents", "company_id"),
+        ("analyser_answers", "company_id"), ("stocks", "company_id"),
     ]:
         conn.execute(f"DELETE FROM {tbl} WHERE {col}=?", (cid,))
     conn.execute("DELETE FROM scrape_log WHERE symbol=?", (symbol,))
@@ -403,6 +453,35 @@ def scrape_and_save(symbol: str, log_area, mode: str = "auto", debug: bool = Fal
     storage.save_shareholding(company_id, shp_data)
     emit("     💾  Shareholding saved")
 
+    # Documents (Analyse Documents feature) — register latest Annual Report link + About text
+    emit("📡  Documents …")
+    annual_report = p.parse_annual_report_link(soup)
+    if annual_report:
+        storage.save_document(company_id, "annual_report", annual_report["label"], annual_report["url"])
+        emit(f"     💾  Annual report registered: {annual_report['label']}")
+    else:
+        emit("     ⚠️  No annual report link found")
+
+    about = p.parse_about(soup)
+    if about:
+        storage.save_about(company_id, about)
+        emit(f"     💾  About text saved ({len(about)} chars)")
+    else:
+        emit("     ⚠️  No About text found")
+
+    commentary_html = scraper.fetch_commentary(company_id, session, page_url=resp.url)
+    if commentary_html:
+        commentary = p.parse_commentary(commentary_html)
+        if commentary.get("about"):
+            storage.save_about(company_id, commentary["about"])
+        if commentary.get("key_points"):
+            storage.save_key_points(company_id, commentary["key_points"])
+            emit(f"     💾  Key Points saved ({len(commentary['key_points'])} chars)")
+        else:
+            emit("     ⚠️  No Key Points found in commentary")
+    else:
+        emit("     ⚠️  Key Points unavailable — session may not be logged in (check cookies in ⚙️ Settings)")
+
     storage.log_done(symbol)
     emit(f"\n✅  {symbol} scrape complete!")
     return True
@@ -416,7 +495,8 @@ with st.sidebar:
     st.markdown("---")
     page = st.radio(
         "Navigate",
-        ["📊 Dashboard", "🔍 Stock Viewer", "🧮 Screener / Filters", "➕ Scrape Stock", "🗑️ Delete Stock", "⚙️ Settings"],
+        ["📊 Dashboard", "🔍 Stock Viewer", "🧮 Screener / Filters", "🧾 Analyse Documents",
+         "➕ Scrape Stock", "🗑️ Delete Stock", "⚙️ Settings"],
         label_visibility="collapsed",
     )
     st.markdown("---")
@@ -743,6 +823,142 @@ elif page == "🧮 Screener / Filters":
             "⬇️ Export to CSV", data=csv_bytes,
             file_name="screener_results.csv", mime="text/csv",
         )
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# PAGE: Analyse Documents
+# ═════════════════════════════════════════════════════════════════════════════
+elif page == "🧾 Analyse Documents":
+    st.title("🧾 Analyse documents")
+    st.markdown(
+        "Content registered from each stock's page: the **Documents → Annual reports** PDF link "
+        "and the full **About** description (the text shown behind \"Read more\"). "
+        "More document types and analysis sub-features will be added here over time."
+    )
+
+    if not all_stocks:
+        st.warning("No stocks in DB yet.")
+        st.stop()
+
+    symbols_ad = sorted([s["symbol"] for s in all_stocks])
+    ad_col1, ad_col2 = st.columns([2, 5])
+    with ad_col1:
+        ad_search   = st.text_input("Filter symbol", key="ad_search")
+        ad_filtered = [s for s in symbols_ad if ad_search.upper() in s] if ad_search else symbols_ad
+        ad_selected = st.selectbox("Stock", ad_filtered, key="ad_select")
+
+    ad_stock = next((s for s in all_stocks if s["symbol"] == ad_selected), None)
+    if not ad_stock:
+        st.stop()
+    ad_company_id = ad_stock["company_id"]
+
+    with ad_col2:
+        st.markdown(f"### {ad_stock.get('name', ad_selected)}")
+        if st.button("🔄 Register / refresh documents", key="ad_register_btn"):
+            with st.spinner(f"Fetching Documents section for {ad_selected} …"):
+                ok, msg = register_documents(ad_selected)
+            (st.success if ok else st.error)(msg)
+            if ok:
+                st.rerun()
+
+    st.markdown("---")
+
+    docs = storage.get_documents(ad_company_id)
+    annual_report = next((d for d in docs if d["doc_type"] == "annual_report"), None)
+
+    st.markdown("##### 📄 Annual report")
+    if annual_report:
+        st.markdown(f"**{annual_report['label']}**")
+        st.link_button("Open PDF", annual_report["url"])
+        st.caption(f"Registered at: {annual_report['registered_at'][:19]}  ·  {annual_report['url']}")
+    else:
+        st.info(
+            "No annual report registered yet. Click **🔄 Register / refresh documents** above, "
+            "or re-scrape the stock — registration also happens automatically during scraping."
+        )
+
+    st.markdown("---")
+
+    st.markdown("##### ℹ️ About")
+    about_text = storage.get_about(ad_company_id)
+    if about_text:
+        st.markdown(about_text)
+        st.caption(f"{len(about_text)} characters")
+    else:
+        st.info(
+            "No About text registered yet. Click **🔄 Register / refresh documents** above, "
+            "or re-scrape the stock — registration also happens automatically during scraping."
+        )
+
+    st.markdown("---")
+
+    st.markdown("##### 🔑 Key points  (full \"Read More\" content)")
+    key_points_text = storage.get_key_points(ad_company_id)
+    if key_points_text:
+        st.markdown(key_points_text)
+        st.caption(f"{len(key_points_text)} characters")
+    else:
+        st.info(
+            "No Key Points registered yet. This content requires a **logged-in** screener.in "
+            "session — make sure `sessionid` / `csrftoken` in ⚙️ Settings are from an active, "
+            "logged-in browser session, then click **🔄 Register / refresh documents** above."
+        )
+
+    st.markdown("---")
+
+    st.markdown("##### 🤖 AI analyser  (OpenAI)")
+    if not analyser.is_configured():
+        st.warning(
+            "AI Analyser isn't configured yet. Install the `openai` package "
+            "(`pip install openai`) and set `OPENAI_API_KEY` in `.env`, "
+            f"then restart the app. Model in use: `{config.OPENAI_MODEL}`."
+        )
+    else:
+        use_web = st.checkbox("Allow live web search", value=True, key="ad_use_web")
+
+        if config.ANALYSER_QUESTIONS:
+            st.markdown("**Predetermined questions**")
+            st.caption(
+                "Each question sends only the Annual Report PDF pages matching its keyword "
+                f"filter (default: {', '.join(config.ANALYSER_PDF_KEYWORDS)}) to keep the "
+                "request small and cheap."
+            )
+            for i, pq in enumerate(config.ANALYSER_QUESTIONS):
+                cached = storage.get_analyser_answer(ad_company_id, pq)
+                with st.container(border=True):
+                    pq_col1, pq_col2 = st.columns([5, 1])
+                    with pq_col1:
+                        st.markdown(f"**{pq}**")
+                    with pq_col2:
+                        clicked = st.button(
+                            "🔄 Refresh" if cached else "▶️ Ask",
+                            key=f"ad_pq_btn_{i}",
+                        )
+                    if clicked:
+                        with st.spinner("Asking OpenAI …"):
+                            answer = analyser.ask_question(ad_company_id, pq, use_web_search=use_web)
+                        storage.save_analyser_answer(ad_company_id, pq, answer, config.OPENAI_MODEL)
+                        cached = storage.get_analyser_answer(ad_company_id, pq)
+                    if cached:
+                        st.markdown(cached["answer"])
+                        st.caption(f"Model: {cached['model']}  ·  Answered: {cached['created_at'][:19]}")
+        else:
+            st.caption(
+                "No predetermined questions configured yet — add them to "
+                "`config.ANALYSER_QUESTIONS`. In the meantime, ask an ad-hoc question below."
+            )
+
+        st.markdown("**Ask a question**")
+        ad_question = st.text_area("Question", key="ad_question", label_visibility="collapsed",
+                                    placeholder="e.g. What is the company's competitive moat?")
+        if st.button("🚀 Ask", key="ad_ask_btn") and ad_question.strip():
+            with st.spinner("Asking OpenAI …"):
+                answer = analyser.ask_question(ad_company_id, ad_question.strip(), use_web_search=use_web)
+            st.session_state["ad_adhoc_answer"] = (ad_question.strip(), answer)
+        if "ad_adhoc_answer" in st.session_state:
+            q, a = st.session_state["ad_adhoc_answer"]
+            st.markdown(f"**Q: {q}**")
+            st.markdown(a)
 
 
 # ═════════════════════════════════════════════════════════════════════════════
